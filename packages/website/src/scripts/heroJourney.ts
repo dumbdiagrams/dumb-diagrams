@@ -32,8 +32,8 @@ journeys.forEach((journey) => {
 
   const messages = [
     "Create a project, then open it with your coding agent to draft a .dgm file.",
-    "Describe your architecture in your favorite code editor with an integrated LLM.",
-    "Open the file in Studio and use its layout, routing, styling, and source tools to adjust the result.",
+    "Describe your architecture in your favourite code editor with an integrated LLM.",
+    "Studio picks up the file and keeps it in live sync. Move, route and export, then commit.",
   ];
 
   function updateControls() {
@@ -50,16 +50,16 @@ journeys.forEach((journey) => {
       else panel.removeAttribute("data-entering");
     });
     if (current === 0) {
-      nextStepNumberElement.textContent = "NEXT · 02";
+      nextStepNumberElement.textContent = "Next";
       nextLabelElement.textContent = "Open project with agent";
       statusElement.textContent = messages[0];
     } else if (current === 1) {
-      nextStepNumberElement.textContent = "NEXT · 03";
+      nextStepNumberElement.textContent = "Next";
       nextLabelElement.textContent = "Open the file in Studio";
       statusElement.textContent = messages[1];
     } else {
-      nextStepNumberElement.textContent = "REPLAY · 01";
-      nextLabelElement.textContent = "Replay journey";
+      nextStepNumberElement.textContent = "Again";
+      nextLabelElement.textContent = "Watch again";
       statusElement.textContent = messages[2];
     }
   }

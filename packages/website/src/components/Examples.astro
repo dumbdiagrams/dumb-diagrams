@@ -20,13 +20,13 @@ const examples = loadLandingExamples().map(example => {
 });
 ---
 <section class="examples section" aria-labelledby="examples-title">
-  <div class="section-heading examples-heading" id="how-it-works"><div><span class="eyebrow">01 / FROM REQUEST TO DIAGRAM</span><h2 id="examples-title">Describe the system.<br /><span class="muted">See how it becomes a diagram.</span></h2></div><p>Write a normal technical request. The agent interprets the architecture, produces reviewable&nbsp;<code>.dgm</code> code, and Dumb Diagrams renders the result.</p></div>
+  <div class="section-heading examples-heading" id="how-it-works"><div><p class="eyebrow"><i></i>From request to diagram</p><h2 id="examples-title">Describe the system.<br /><span class="muted">See how it becomes a diagram.</span></h2></div><p>Write a normal technical request. The agent interprets the architecture, produces reviewable&nbsp;<code>.dgm</code> code, and Dumb Diagrams renders the result.</p></div>
   <div class="example-tabs" role="tablist" aria-label="Example diagram" data-tabs>
-    {examples.map((example, index) => <button id={`tab-${example.id}`} type="button" role="tab" aria-selected={index === 0 ? 'true' : 'false'} aria-controls={`example-${example.id}`} tabindex={index === 0 ? 0 : -1}><span class="mono">0{index + 1}</span>{example.title}</button>)}
+    {examples.map((example, index) => <button id={`tab-${example.id}`} type="button" role="tab" aria-selected={index === 0 ? 'true' : 'false'} aria-controls={`example-${example.id}`} tabindex={index === 0 ? 0 : -1}><span class="tab-num">{index + 1}</span><span class="tab-title">{example.title}</span></button>)}
   </div>
   <div class="example-panels">
   {examples.map((example, index) => <div id={`example-${example.id}`} role="tabpanel" aria-labelledby={`tab-${example.id}`} hidden={index !== 0} inert={index !== 0} class="example-panel">
-    <div class="example-description"><p>{example.description}</p><span class="mono">HUMAN PROMPT <span aria-hidden="true">→</span> ENGINE INTERPRETATION <span aria-hidden="true">→</span> .DGM CODE <span aria-hidden="true">→</span> RESULT</span></div>
+    <div class="example-description"><p>{example.description}</p><span class="pipeline">Human prompt <span aria-hidden="true">→</span> Engine interpretation <span aria-hidden="true">→</span> .dgm code <span aria-hidden="true">→</span> Result</span></div>
     <div class="example-workspace">
       <div class="example-input">
         <div class="input-tabs" role="tablist" aria-label={`${example.title} input`} data-tabs>
@@ -36,19 +36,19 @@ const examples = loadLandingExamples().map(example => {
           <span aria-hidden="true">↗</span>
         </div>
         <div id={`prompt-${example.id}`} role="tabpanel" aria-labelledby={`prompt-tab-${example.id}`} class="prompt-pane">
-          <div class="input-caption"><span>TRY THIS WITH YOUR AGENT</span><CopyButton target={`prompt-text-${example.id}`} label={`Copy ${example.title} prompt`} dark /></div>
+          <div class="input-caption"><span>Try this with your agent</span><CopyButton target={`prompt-text-${example.id}`} label={`Copy ${example.title} prompt`} dark /></div>
           <pre id={`prompt-text-${example.id}`} class="prompt-text" tabindex="0" aria-label={`${example.title} natural prompt`}>{example.prompt}</pre>
-          <div class="input-footer"><span>NATURAL PROMPT</span></div>
+          <div class="input-footer"><span>Natural prompt</span></div>
         </div>
         <div id={`interpretation-${example.id}`} role="tabpanel" aria-labelledby={`interpretation-tab-${example.id}`} class="interpretation-pane" hidden>
-          <div class="input-caption"><span>ENGINE INTERPRETATION</span><CopyButton target={`interpretation-text-${example.id}`} label={`Copy ${example.title} interpretation`} dark /></div>
+          <div class="input-caption"><span>Engine interpretation</span><CopyButton target={`interpretation-text-${example.id}`} label={`Copy ${example.title} interpretation`} dark /></div>
           <pre id={`interpretation-text-${example.id}`} class="prompt-text interpretation-text" tabindex="0" aria-label={`${example.title} architecture interpretation`}>{example.interpretation}</pre>
-          <div class="input-footer"><span>ARCHITECTURE BRIEF</span></div>
+          <div class="input-footer"><span>Architecture brief</span></div>
         </div>
         <div id={`source-${example.id}`} role="tabpanel" aria-labelledby={`source-tab-${example.id}`} class="source-pane" hidden>
           <div class="mac-titlebar"><WindowControls /><span class="mac-window-title">{example.id}.dgm</span><CopyButton class="source-copy" target={`source-text-${example.id}`} label={`Copy ${example.title} source`} dark /></div>
           <div id={`source-text-${example.id}`} class="source-code" tabindex="0" aria-label={`${example.title} generated source`}><Code code={example.source.trimEnd()} lang={dgmLanguage} theme="github-dark" /></div>
-          <div class="input-footer"><span>REVIEWABLE SOURCE</span><a href={url(`diagrams/${example.id}.dgm`)} download>Save .dgm ↓</a><a href={url(`diagrams/${example.id}.requirements.json`)} download>Save requirements ↓</a></div>
+          <div class="input-footer"><span>Reviewable source</span><a href={url(`diagrams/${example.id}.dgm`)} download>Save .dgm ↓</a><a href={url(`diagrams/${example.id}.requirements.json`)} download>Save requirements ↓</a></div>
         </div>
       </div>
       <DiagramViewer id={example.id} title={example.title} description={example.description} src={url(`diagrams/${example.id}-preview.svg`)} downloadSrc={url(`diagrams/${example.id}.svg`)} width={example.previewWidth} height={example.previewHeight} loading={index === 0 ? 'eager' : 'lazy'} />

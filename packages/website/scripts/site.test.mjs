@@ -419,7 +419,7 @@ test('architecture-as-code metadata, structured data, and production rendering s
   assert.match(html, /<meta name="description" content="Create architecture diagrams as code with your coding agent\. Automatic layout, local visual editing, and SVG, PNG or PDF exports\. Free and open source\."/);
   assert.match(html, /<h1 id="hero-title">A little opinionated\.<br\s*\/?><span>A lot clearer<span class="hero-period">\.<\/span><\/span><\/h1>/);
   assert.match(html, /Architecture diagrams as code for AI coding agents\. Let an LLM write reviewable source/);
-  assert.match(html, /LLM-FIRST ARCHITECTURE DIAGRAMS/);
+  assert.match(html, /LLM-first architecture diagrams/);
   assert.match(html, /dumb<span class="dd-wordmark__light">diagrams<\/span>/);
   assert.match(html, /Let an LLM write reviewable source/);
   assert.match(html, /Yes, in practice\. We recommend using a coding agent/);
@@ -518,11 +518,11 @@ test('privacy notice and footer controls are available with and without analytic
 test('homepage explains the engine and attributes examples without altering their sources', async () => {
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   for (const name of ['plain-English request', 'architecture brief', 'A* search', 'manual route']) assert.ok(html.includes(name), name);
-  assert.match(html, /TRY THIS WITH YOUR AGENT/);
-  assert.match(html, /HUMAN PROMPT/);
-  assert.match(html, /ENGINE INTERPRETATION/);
-  assert.match(html, /\.DGM CODE/);
-  assert.match(html, /RESULT/);
+  assert.match(html, /Try this with your agent/);
+  assert.match(html, /Human prompt/);
+  assert.match(html, /Engine interpretation/);
+  assert.match(html, /\.dgm code/);
+  assert.match(html, />Result</);
   assert.doesNotMatch(html, /same or nearly the same output/);
   assert.match(html, /<div class="section-heading examples-heading" id="how-it-works"/);
   assert.doesNotMatch(html, /<section[^>]+id="how-it-works"/);

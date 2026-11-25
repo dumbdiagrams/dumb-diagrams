@@ -10,7 +10,7 @@ async function copyText(button: HTMLButtonElement, text: string) {
   const original = copyLabels.get(button) ?? button.innerHTML;
   copyLabels.set(button, original);
   window.clearTimeout(copyResets.get(button));
-  const compact = button.classList.contains("copy-button");
+  const compact = button.classList.contains("copy-button") && !button.classList.contains("copy-button--labeled");
   const label = button.querySelector<HTMLElement>("[data-copy-label]");
   const showFeedback = (message: string) => {
     if (label) label.textContent = message;
