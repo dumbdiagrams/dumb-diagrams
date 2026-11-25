@@ -112,6 +112,29 @@ async function transition(root: Explainer, state: MotionState, next: HTMLElement
   }
 }
 
+function updateNav(root: Explainer, controls: HTMLButtonElement[], index: number) {
+  const nav = root.querySelector<HTMLElement>("[data-explainer-nav]");
+  if (!nav) return;
+  nav.hidden = false;
+  const label = (control?: HTMLButtonElement) => control?.textContent?.replace(/^\d+/, "").trim() ?? "";
+  const prev = nav.querySelector<HTMLButtonElement>('[data-nav="prev"]');
+  const next = nav.querySelector<HTMLButtonElement>('[data-nav="next"]');
+  const before = controls[index - 1];
+  const after = controls[index + 1];
+  if (prev) {
+    prev.disabled = !before;
+    prev.dataset.target = before?.dataset.explainerControl ?? "";
+    const text = prev.querySelector("[data-nav-label]");
+    if (text) text.textContent = before ? `Route back to ${label(before)}` : "Start of the pipeline";
+  }
+  if (next) {
+    next.disabled = !after;
+    next.dataset.target = after?.dataset.explainerControl ?? "";
+    const text = next.querySelector("[data-nav-label]");
+    if (text) text.textContent = after ? `Next: ${label(after)}` : "End of the pipeline";
+  }
+}
+
 function activate(root: Explainer, id: string, focus = false, animate = false) {
   const state = states.get(root);
   const next = [...root.querySelectorAll<HTMLElement>("[data-explainer-panel]")].find(
@@ -119,12 +142,16 @@ function activate(root: Explainer, id: string, focus = false, animate = false) {
   );
   if (!state || !next) return;
   const unchanged = root.dataset.active === id;
-  for (const control of root.querySelectorAll<HTMLButtonElement>("[data-explainer-control]")) {
+  const allControls = [...root.querySelectorAll<HTMLButtonElement>("[data-explainer-control]")];
+  const activeIndex = allControls.findIndex((control) => control.dataset.explainerControl === id);
+  for (const [position, control] of allControls.entries()) {
     const selected = control.dataset.explainerControl === id;
+    control.toggleAttribute("data-done", position < activeIndex);
     control.setAttribute("aria-selected", String(selected));
     control.tabIndex = selected ? 0 : -1;
     if (selected && focus) control.focus();
   }
+  updateNav(root, allControls, activeIndex);
   if (unchanged && animate) return;
   root.dataset.active = id;
   const revision = ++state.revision;
@@ -156,6 +183,11 @@ for (const root of document.querySelectorAll<Explainer>("[data-explainer]")) {
   states.set(root, { panel, revision: 0, fades: [] });
   root.dataset.enhanced = "true";
   activate(root, initial);
+  for (const button of root.querySelectorAll<HTMLButtonElement>("[data-explainer-nav] [data-nav]")) {
+    button.addEventListener("click", () => {
+      if (button.dataset.target) activate(root, button.dataset.target, false, true);
+    });
+  }
   controls.forEach((control, index) => {
     control.addEventListener("click", () => activate(root, control.dataset.explainerControl || "", false, true));
     control.addEventListener("keydown", (event) => {
