@@ -23,7 +23,8 @@ journeys.forEach((journey) => {
   let typingFrame = 0;
   let promptStarted = false;
   // The journey plays 1 -> 2 -> 3 once on its own, then waits. Any manual choice ends the autoplay.
-  const stepDurations = [7500, 9000];
+  // Step 2's staged reveal (typing, code lines, agent steps) settles at ~5.5s; hold briefly, then advance.
+  const stepDurations = [7500, 6600];
   let autoTimer = 0;
   let autoplay = !reduced.matches;
   let visible = !("IntersectionObserver" in window);

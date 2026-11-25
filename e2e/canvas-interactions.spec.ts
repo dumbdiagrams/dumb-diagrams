@@ -1343,6 +1343,54 @@ test("keeps rewired endpoints on explicit icon ports", async ({ page }) => {
   expect(first[1]).toBeCloseTo(portPoint.y, 4);
 });
 
+test("snaps a rewired endpoint to the middle dot when the pointer lands slightly off it", async ({ page }) => {
+  await openAsyncDocs(page);
+  const edge = await selectE3(page);
+
+  const handle = page.locator('[data-endpoint-handle="e3:source"]');
+  await expect(handle).toHaveCount(1);
+  const handleBox = await handle.boundingBox();
+  expect(handleBox).not.toBeNull();
+  await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
+  await page.mouse.down();
+
+  const port = page.locator('[data-node-id="api_alb"][data-port-side="w"][data-port-offset="0.5"]');
+  await expect(port).toHaveCount(1);
+  const portBox = await port.boundingBox();
+  expect(portBox).not.toBeNull();
+  const svgPoint = (clientX: number, clientY: number) =>
+    port.evaluate(
+      (element, [x, y]) => {
+        const svg = (element as SVGCircleElement).ownerSVGElement!;
+        const box = svg.getBoundingClientRect();
+        const viewBox = svg.viewBox.baseVal;
+        return {
+          x: viewBox.x + ((x! - box.left) / box.width) * viewBox.width,
+          y: viewBox.y + ((y! - box.top) / box.height) * viewBox.height,
+        };
+      },
+      [clientX, clientY],
+    );
+  const centerX = portBox!.x + portBox!.width / 2;
+  const centerY = portBox!.y + portBox!.height / 2;
+  const middle = await svgPoint(centerX, centerY);
+  // Neighbouring dots sit 12 units apart. Landing 4.5 units below the middle dot is still nearest to it, but it used
+  // to fall inside the lower neighbour's overlapping hit circle, which won by DOM order.
+  const pxPerUnit = await port.evaluate((element) => {
+    const svg = (element as SVGCircleElement).ownerSVGElement!;
+    return svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+  });
+  await page.mouse.move(centerX, centerY + 4.5 * pxPerUnit, { steps: 8 });
+  await page.mouse.up();
+
+  await expect
+    .poll(async () => {
+      const first = (await edge.getAttribute("points"))!.trim().split(/\s+/)[0]!.split(",").map(Number);
+      return Math.abs(first[1]! - middle.y) < 0.5 && Math.abs(first[0]! - middle.x) < 0.5;
+    })
+    .toBe(true);
+});
+
 test("infers the top face and previews the routed path when an endpoint is dropped on an icon", async ({ page }) => {
   await openAsyncDocs(page);
   const edge = await selectE3(page);
