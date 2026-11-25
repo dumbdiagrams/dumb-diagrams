@@ -62,8 +62,11 @@ export function ExportMenu({
                 role="menuitem"
                 onClick={() => choose(format.value)}
               >
-                <span className="export-format-name">{format.label}</span>
-                <span className="export-format-description">{format.description}</span>
+                <span className="export-format-badge">.{format.extension}</span>
+                <span className="export-format-text">
+                  <span className="export-format-name">{format.label}</span>
+                  <span className="export-format-description">{format.description}</span>
+                </span>
               </button>
             ))}
           </div>
