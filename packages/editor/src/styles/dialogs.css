@@ -1357,3 +1357,223 @@
 .export-dialog-footer .modal-actions .primary-button:hover {
   background: color-mix(in srgb, var(--accent) 86%, var(--ink));
 }
+
+/* refresh: menus, popovers, dialogs and keys */
+.app .top-menu-dropdown,
+.app .top-menu-submenu,
+.app .context-menu,
+.app .entity-navigator-popover,
+.app .issue-journal-popover,
+.app .export-dropdown {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+
+.app .top-menu-item,
+.app .context-menu-item {
+  min-height: 36px;
+  gap: 24px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+
+.app .top-menu-item:hover,
+.app .top-menu-item:focus-visible,
+.app .context-menu-item:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+
+.app .top-menu-item.is-danger,
+.app .context-menu-item.is-danger {
+  color: var(--danger);
+}
+
+
+.app .top-menu-item.is-danger:hover,
+.app .context-menu-item.is-danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+
+.app .top-menu-separator,
+.app .context-menu-separator {
+  margin: 5px 4px;
+  background: var(--line);
+}
+
+
+/* One key style everywhere: menus, help, command palette. */
+.app .top-menu-item kbd,
+.app .context-menu-item kbd,
+.app .shortcut-row kbd,
+.app .command-list kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--artboard);
+  color: var(--muted);
+  font: 600 11px/1 var(--font-brand, "Manrope", sans-serif);
+  white-space: nowrap;
+}
+
+
+.app .entity-navigator-item,
+.app .entity-navigator-focus {
+  border-radius: 8px;
+}
+
+
+.app .entity-navigator-item:hover,
+.app .entity-navigator-item:focus-visible,
+.app .entity-navigator-focus:hover,
+.app .entity-navigator-focus:focus-visible {
+  background: var(--surface-hover);
+}
+
+
+.app .modal-backdrop {
+  background: color-mix(in srgb, #112d51 42%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+
+.app .modal-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-lg);
+}
+
+
+.app .modal-header {
+  align-items: center;
+  padding: 18px 20px 16px 22px;
+}
+
+
+.app .modal-header h2 {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+
+.app .modal-header p {
+  margin-top: 3px;
+  font-size: 12.5px;
+}
+
+
+.app .modal-header .icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+
+.app .modal-header .icon-button:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+
+.app .modal-body {
+  padding: 18px 22px 22px;
+}
+
+
+.app .modal-actions {
+  gap: 10px;
+}
+
+
+.app .modal-actions .primary-button,
+.app .modal-dialog .primary-button {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+
+.app .modal-actions .secondary-button,
+.app .modal-actions .text-button {
+  min-height: 38px;
+  border-radius: var(--radius-control);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+
+.app .command-palette > input {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  font-size: 15px;
+}
+
+
+.app .command-palette > input:focus {
+  border-color: var(--highlight);
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--highlight) 16%, transparent);
+  outline: none;
+}
+
+
+.app .command-list button {
+  padding: 9px 11px;
+  border-radius: 9px;
+}
+
+
+.app .command-list button:hover,
+.app .command-list button.is-selected {
+  background: var(--highlight-soft);
+  color: var(--highlight);
+}
+
+
+.app .command-list button strong {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+
+.app .command-list button small {
+  font-size: 11.5px;
+}
+
+
+.app .help-examples-callout {
+  border-radius: 12px;
+  background: var(--highlight-soft);
+}
+
+
+.app .help-examples-callout p {
+  color: var(--highlight);
+}
+
+
+.app .example-card {
+  border-radius: 14px;
+}
