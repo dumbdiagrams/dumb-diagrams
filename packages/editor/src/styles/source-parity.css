@@ -1,0 +1,41 @@
+/* Source drawer parity: icon toolbar, status footer, active line */
+.source-drawer .code-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  border-radius: 9px;
+}
+.source-drawer .code-actions button svg {
+  flex: none;
+}
+.source-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.source-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f9e6b;
+}
+.source-status--error {
+  color: var(--ink);
+}
+.source-status--error .source-status__dot {
+  background: #d4452f;
+}
+.source-drawer .cm-content,
+.source-drawer .cm-line {
+  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-size: 13px;
+}
+:root[data-theme="dark"] .source-drawer .cm-activeLine,
+:root[data-theme="dark"] .source-drawer .cm-activeLineGutter {
+  background: rgba(255, 255, 255, 0.05);
+}

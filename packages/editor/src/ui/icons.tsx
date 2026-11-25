@@ -358,3 +358,30 @@ export function IconCompass(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconBraces(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M7 3.5C5.5 3.5 5.5 4.5 5.5 6V7.5C5.5 8.3 5 9 4 9C5 9 5.5 9.7 5.5 10.5V12C5.5 13.5 5.5 14.5 7 14.5" />
+      <path d="M11 3.5C12.5 3.5 12.5 4.5 12.5 6V7.5C12.5 8.3 13 9 14 9C13 9 12.5 9.7 12.5 10.5V12C12.5 13.5 12.5 14.5 11 14.5" />
+    </IconBase>
+  );
+}
+
+export function IconCopy(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="6" y="6" width="8.5" height="8.5" rx="1.8" />
+      <path d="M12 6V4.8C12 4.1 11.4 3.5 10.7 3.5H4.8C4.1 3.5 3.5 4.1 3.5 4.8V10.7C3.5 11.4 4.1 12 4.8 12H6" />
+    </IconBase>
+  );
+}
+
+export function IconReset(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M4 8A5 5 0 1 1 5.5 12.5" />
+      <path d="M4 3.8V8H8.2" />
+    </IconBase>
+  );
+}

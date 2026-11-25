@@ -160,6 +160,7 @@ const INITIAL_VIEWPORT = defaultViewportForContent(0, 0);
 const TAB_CLOSE_FALLBACK_MS = 500;
 const LEFT_DRAWER_CLOSE_FALLBACK_MS = 220;
 const LEFT_DRAWER_WIDTH = 420;
+const SOURCE_DRAWER_WIDTH = 540;
 
 function endpointLabel(doc: DiagramDocument, id: string): string {
   const resource = doc.resources.find((candidate) => candidate.id === id);
@@ -2450,11 +2451,11 @@ function App() {
           <FloatingPanel
             className="drawer-sheet source-sheet"
             title="Source"
-            subtitle="Valid edits sync to the canvas"
+            subtitle="Valid edits sync to the canvas as you type"
             onClose={() => requestLeftDrawerClose("code")}
             onCloseAnimationEnd={() => finishLeftDrawerClose("code")}
             closing={closingLeftDrawer === "code"}
-            width={LEFT_DRAWER_WIDTH}
+            width={SOURCE_DRAWER_WIDTH}
           >
             <Suspense
               fallback={
