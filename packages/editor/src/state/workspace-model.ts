@@ -15,6 +15,8 @@ export interface WorkspaceTab {
   filename?: string;
   /** A bounded render snapshot used only while the tab is in the recycle bin. */
   previewSvg?: string;
+  /** When the tab was moved to the recycle bin (ms since epoch). */
+  closedAt?: number;
   origin: DocumentOrigin;
   viewport: Viewport;
   viewportCustomized: boolean;
@@ -163,7 +165,10 @@ export function closeWorkspaceTabs(
         : current.activeTabId;
   const closedIds = new Set(archived.map((tab) => tab.id));
   const recentlyClosed = [
-    ...archived.slice().reverse(),
+    ...archived
+      .slice()
+      .reverse()
+      .map((tab) => ({ ...tab, closedAt: Date.now() })),
     ...current.recentlyClosed.filter((tab) => !closedIds.has(tab.id)),
   ].slice(0, MAX_RECENTLY_CLOSED);
 
@@ -178,7 +183,7 @@ export function restoreWorkspaceTab(current: WorkspaceState, tabId: string): Wor
   if (current.tabs.length >= MAX_WORKSPACE_TABS) return null;
   const index = current.recentlyClosed.findIndex((tab) => tab.id === tabId);
   if (index < 0) return null;
-  const restored = current.recentlyClosed[index]!;
+  const { closedAt: _closedAt, ...restored } = current.recentlyClosed[index]!;
   return {
     ...current,
     tabs: [...current.tabs, { ...restored, viewport: { ...restored.viewport } }],
@@ -286,6 +291,7 @@ function normalizeTab(input: unknown): WorkspaceTab | null {
     savedSource,
     filename: normalizeSourceFilename(typeof tab.filename === "string" ? tab.filename : undefined),
     ...(previewSvg ? { previewSvg } : {}),
+    ...(typeof tab.closedAt === "number" && Number.isFinite(tab.closedAt) ? { closedAt: tab.closedAt } : {}),
     origin,
     viewport: { panX: viewport.panX, panY: viewport.panY, zoom: viewport.zoom },
     viewportCustomized: tab.viewportCustomized === true,

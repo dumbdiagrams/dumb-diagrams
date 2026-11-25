@@ -148,7 +148,7 @@ test("bulk closes tabs with visible progress without recovering empty drafts", a
     return progress?.getAttribute("max") === "4"
       && (status?.textContent ?? "").includes("Closing diagrams");
   });
-  await confirmation.getByRole("button", { name: "Close tabs", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Close 4 tabs", exact: true }).click();
   await sawProgress;
   await expect(page.getByRole("tab")).toHaveCount(1);
 

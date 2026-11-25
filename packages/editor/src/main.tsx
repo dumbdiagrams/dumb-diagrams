@@ -237,6 +237,7 @@ type BulkCloseRequest = {
   tabId: string;
   tabCount: number;
   dirtyCount: number;
+  names: string[];
 } | null;
 type OperationState = {
   label: string;
@@ -858,6 +859,7 @@ function App() {
       tabId,
       tabCount: targets.length,
       dirtyCount: targets.filter((tab) => isTabDirty(tab)).length,
+      names: targets.map((tab) => tabLabel(tab)),
     });
   };
 
@@ -2823,7 +2825,7 @@ function App() {
               <button type="button" className="text-button" onClick={() => setFileConflictRequest(null)}>
                 Cancel
               </button>
-              <button type="button" className="text-button" onClick={() => void reloadConflictingFile()}>
+              <button type="button" className="secondary-button" onClick={() => void reloadConflictingFile()}>
                 Reload from disk
               </button>
               <button type="button" className="danger-button" onClick={() => void overwriteConflictingFile()}>
@@ -2854,13 +2856,25 @@ function App() {
             ) : (
               <p>These diagrams have no unsaved changes and will be closed.</p>
             )}
-            <p>The recycle bin keeps the latest 10 closed diagrams.</p>
+            <ul className="confirm-list" aria-label="Diagrams that will be closed">
+              {bulkCloseRequest?.names.map((name, index) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat across tabs.
+                <li key={`${index}-${name}`}>{name}</li>
+              ))}
+            </ul>
+            <p className="confirm-note">The recycle bin keeps the latest 10 closed diagrams.</p>
             <div className="modal-actions modal-actions-spread">
               <button type="button" className="text-button" onClick={() => setBulkCloseRequest(null)}>
                 Cancel
               </button>
-              <button type="button" className="danger-button" onClick={() => void confirmBulkClose()}>
-                {bulkCloseRequest?.dirtyCount ? "Discard and close" : "Close tabs"}
+              <button
+                type="button"
+                className={bulkCloseRequest?.dirtyCount ? "danger-button" : "primary-button"}
+                onClick={() => void confirmBulkClose()}
+              >
+                {bulkCloseRequest?.dirtyCount
+                  ? "Discard and close"
+                  : `Close ${bulkCloseRequest?.tabCount ?? 0} tab${bulkCloseRequest?.tabCount === 1 ? "" : "s"}`}
               </button>
             </div>
           </div>
