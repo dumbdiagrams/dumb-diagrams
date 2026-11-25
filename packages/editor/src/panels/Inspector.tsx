@@ -13,7 +13,7 @@ import type {
   TextAlign,
 } from "@dumb-diagrams/runtime/core";
 import { DIAGRAM_LIMITS, characterLength, EDGE_COLOR_VALUES } from "@dumb-diagrams/runtime/core";
-import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
 import {
   primarySelection,
@@ -24,6 +24,8 @@ import {
 } from "../editor-model";
 import type { Selection, SelectionItem } from "../model/types";
 import { FloatingPanel } from "../ui/FloatingPanel";
+import { Keycaps } from "../ui/Keycaps";
+import { IconNote, IconResources } from "../ui/icons";
 import { rejectOversizedPaste } from "../ui/text-input";
 import { TextFormattingControls, NoteStyleOptions } from "./AnnotationControls";
 
@@ -157,9 +159,20 @@ export function Inspector({
     setGroupLabelPositionDraft(authoredGroupLabelPosition);
   }, [group?.id, authoredGroupLabelPosition]);
 
+  const catalogType = resource?.type ?? group?.type;
+  const catalogEntry = catalogType ? getCatalogEntry(catalogType) : undefined;
+  const headerIcon = catalogEntry ? (
+    <img src={catalogIconUrl(catalogEntry.browserPath)} alt="" width={28} height={28} />
+  ) : annotation ? (
+    <IconNote aria-hidden="true" />
+  ) : resource || group ? (
+    <IconResources aria-hidden="true" />
+  ) : undefined;
+
   return (
     <FloatingPanel
       className="inspector-sheet"
+      icon={headerIcon}
       title={title}
       subtitle={
         selection.length > 1
@@ -171,7 +184,7 @@ export function Inspector({
             : "Selection"
       }
       onClose={onClose}
-      width={280}
+      width={332}
     >
       {selection.length > 1 && (
         <div className="property-section">
@@ -207,10 +220,16 @@ export function Inspector({
         </div>
       )}
       {(resource || group || edge || annotation) && (
-        <div className="property-section">
-          <label htmlFor="inspector-label">
-            {annotation ? "Content" : isCustomResource ? "Main title" : "Display label"}
-          </label>
+        <div className="property-section inspector-label-section">
+          <div className="inspector-label-row">
+            <label htmlFor="inspector-label">
+              {annotation ? "Content" : isCustomResource ? "Main title" : "Display label"}
+            </label>
+            <span id="inspector-label-limit" className="input-limit" aria-live="polite">
+              {characterLength(labelDraft)} /{" "}
+              {annotation ? DIAGRAM_LIMITS.annotationCharacters : DIAGRAM_LIMITS.labelCharacters}
+            </span>
+          </div>
           {annotation ? (
             <textarea
               ref={labelTextareaRef}
@@ -263,10 +282,6 @@ export function Inspector({
               aria-describedby="inspector-label-limit"
             />
           )}
-          <span id="inspector-label-limit" className="input-limit" aria-live="polite">
-            {characterLength(labelDraft)} /{" "}
-            {annotation ? DIAGRAM_LIMITS.annotationCharacters : DIAGRAM_LIMITS.labelCharacters}
-          </span>
         </div>
       )}
       {annotation && (
@@ -318,19 +333,28 @@ export function Inspector({
       )}
       {resource && (
         <div className="property-section">
-          <label htmlFor="resource-label-position">Display label position</label>
-          <select
-            id="resource-label-position"
-            value={resourceLabelPositionDraft}
-            onChange={(event) => {
-              const position = event.target.value as ResourceLabelPosition;
-              setResourceLabelPositionDraft(position);
-              onSetResourceLabelPosition(position);
-            }}
-          >
-            <option value="top">Above icon</option>
-            <option value="bottom">Below icon</option>
-          </select>
+          <label id="resource-label-position-label">Display label position</label>
+          <div className="button-pair" role="group" aria-labelledby="resource-label-position-label">
+            {(
+              [
+                ["bottom", "Below icon"],
+                ["top", "Above icon"],
+              ] as const
+            ).map(([position, text]) => (
+              <button
+                key={position}
+                type="button"
+                className={resourceLabelPositionDraft === position ? "is-active" : ""}
+                aria-pressed={resourceLabelPositionDraft === position}
+                onClick={() => {
+                  setResourceLabelPositionDraft(position);
+                  onSetResourceLabelPosition(position);
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
           <p className="property-hint">
             Automatic connectors avoid the side occupied by the label unless a straight line to an aligned icon fits.
           </p>
@@ -338,19 +362,28 @@ export function Inspector({
       )}
       {group && (
         <div className="property-section">
-          <label htmlFor="group-label-position">Display label position</label>
-          <select
-            id="group-label-position"
-            value={groupLabelPositionDraft}
-            onChange={(event) => {
-              const position = event.target.value as GroupLabelPosition;
-              setGroupLabelPositionDraft(position);
-              onSetGroupLabelPosition(position);
-            }}
-          >
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-          </select>
+          <label id="group-label-position-label">Display label position</label>
+          <div className="button-pair" role="group" aria-labelledby="group-label-position-label">
+            {(
+              [
+                ["top-left", "Top left"],
+                ["top-right", "Top right"],
+              ] as const
+            ).map(([position, text]) => (
+              <button
+                key={position}
+                type="button"
+                className={groupLabelPositionDraft === position ? "is-active" : ""}
+                aria-pressed={groupLabelPositionDraft === position}
+                onClick={() => {
+                  setGroupLabelPositionDraft(position);
+                  onSetGroupLabelPosition(position);
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {group && (
@@ -505,6 +538,10 @@ export function Inspector({
               <code className="readonly-value">{resource.type}</code>
             </div>
             <div className="inspector-detail">
+              <span className="inspector-detail-label">Source id</span>
+              <code className="readonly-value">{resource.id}</code>
+            </div>
+            <div className="inspector-detail">
               <span className="inspector-detail-label">Parent group</span>
               <div className="readonly-value">
                 {resource.parent
@@ -555,6 +592,9 @@ export function Inspector({
         <button className="danger-button" type="button" onClick={onDelete}>
           Delete
         </button>
+        <span className="inspector-footer-hint">
+          <Keycaps shortcut="⌫" /> also deletes
+        </span>
       </div>
     </FloatingPanel>
   );

@@ -9,6 +9,7 @@ export function FloatingPanel({
   className = "",
   width = 300,
   closing = false,
+  icon,
 }: {
   title: string;
   subtitle?: string;
@@ -18,6 +19,7 @@ export function FloatingPanel({
   className?: string;
   width?: number;
   closing?: boolean;
+  icon?: React.ReactNode;
 }) {
   const isLeftDrawer =
     className.includes("drawer-sheet") && !className.includes("edge-sheet") && !className.includes("inspector-sheet");
@@ -40,6 +42,7 @@ export function FloatingPanel({
       }}
     >
       <header className="floating-panel-header">
+        {icon && <span className="floating-panel-icon">{icon}</span>}
         <div>
           <h2 title={title}>{title}</h2>
           {subtitle && <p>{subtitle}</p>}

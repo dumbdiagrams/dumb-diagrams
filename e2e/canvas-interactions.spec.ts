@@ -315,13 +315,11 @@ test("anchors a group display label at the selected corner", async ({ page }) =>
 
   const inspector = page.getByRole("dialog", { name: "Async Queue Tier", exact: true });
   await expect(inspector).toHaveCount(1);
-  await expect(inspector.locator("#group-label-position option")).toHaveText([
-    "Top left",
-    "Top right",
-  ]);
+  const groupPosition = inspector.getByRole("group", { name: "Display label position" });
+  await expect(groupPosition.getByRole("button")).toHaveText(["Top left", "Top right"]);
   const renderedLabel = page.locator("#group-queues text");
   const beforeX = await renderedLabel.getAttribute("x");
-  await inspector.locator("#group-label-position").selectOption("top-right");
+  await groupPosition.getByRole("button", { name: "Top right", exact: true }).click();
 
   await expect.poll(() => renderedLabel.getAttribute("x")).not.toBe(beforeX);
   expect(await renderedLabel.getAttribute("text-anchor")).toBe("end");
@@ -336,9 +334,9 @@ test("offers only above and below for resource display labels", async ({ page })
 
   await page.locator('[data-entity-kind="resource"][data-entity-id="apiA"]').click();
 
-  await expect(page.locator("#resource-label-position option")).toHaveText([
-    "Above icon",
+  await expect(page.getByRole("group", { name: "Display label position" }).getByRole("button")).toHaveText([
     "Below icon",
+    "Above icon",
   ]);
 });
 
