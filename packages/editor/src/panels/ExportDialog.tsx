@@ -79,6 +79,25 @@ export function ExportDialog({
     setGrid(false);
   }, [canvasHeight, canvasWidth, initialFormat, open, selection.length]);
 
+  const [previewHref, setPreviewHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setPreviewHref(null);
+    void getPortableSvg().match(
+      (svg) => {
+        if (!cancelled) setPreviewHref(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+      },
+      () => {
+        if (!cancelled) setPreviewHref(null);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [open, getPortableSvg]);
+
   const bounds = useMemo(() => getExportBounds(doc, layout, selection, scope), [doc, layout, scope, selection]);
   const automaticWidth = Math.max(1, Math.round((bounds.w * zoom) / 100));
   const automaticHeight = Math.max(1, Math.round((bounds.h * zoom) / 100));
@@ -140,7 +159,7 @@ export function ExportDialog({
       subtitle="Choose what to include, then tune the finish for your audience."
       onClose={onClose}
       className="export-dialog"
-      width={760}
+      width={920}
     >
       <form
         className="export-dialog-form"
@@ -150,221 +169,242 @@ export function ExportDialog({
           void submit();
         }}
       >
-        <section className="export-dialog-section export-format-section">
-          <div className="export-section-heading">
-            <div>
-              <h3>Export as</h3>
-              <p>Pick a format, then use the same export studio for every output.</p>
-            </div>
-            <span className="export-file-extension">.{formatDetails.extension}</span>
-          </div>
-          <label className="export-select-label">
-            <span>Format</span>
-            <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
-              {EXPORT_FORMATS.filter((candidate) => isExportFormatSupported(candidate.value)).map((candidate) => (
-                <option key={candidate.value} value={candidate.value}>
-                  {candidate.label} — {candidate.description}
-                </option>
-              ))}
-            </select>
-          </label>
-        </section>
-
-        {formatCapabilities.visual && (
-          <section className="export-dialog-section">
-            <div className="export-section-heading">
-              <div>
-                <h3>What to include</h3>
-                <p>Moving items updates the live artboard; these bounds are filled from that current layout.</p>
-              </div>
-            </div>
-            <div className="export-scope-grid">
-              <button
-                type="button"
-                className={`export-choice-card ${scope === "all" ? "selected" : ""}`}
-                onClick={() => {
-                  setScope("all");
-                  if (size !== "custom") setSize("diagram");
-                }}
-              >
-                <span className="export-choice-kicker">Canvas</span>
-                <strong>Entire diagram</strong>
-                <span>
-                  {Math.ceil(canvasWidth)} × {Math.ceil(canvasHeight)} px
-                </span>
-              </button>
-              <button
-                type="button"
-                className={`export-choice-card ${scope === "selection" ? "selected" : ""}`}
-                disabled={!hasSelection}
-                onClick={() => {
-                  setScope("selection");
-                  if (size !== "custom") setSize("selection");
-                }}
-              >
-                <span className="export-choice-kicker">Focused view</span>
-                <strong>Selection only</strong>
-                <span>
-                  {hasSelection
-                    ? `${selection.length} item${selection.length === 1 ? "" : "s"} selected`
-                    : "Select items on the canvas first"}
-                </span>
-              </button>
-            </div>
-          </section>
-        )}
-
-        {formatCapabilities.visual && (
-          <section className="export-dialog-section export-appearance-section">
-            <div className="export-section-heading">
-              <div>
-                <h3>Appearance</h3>
-                <p>
-                  {formatCapabilities.visual
-                    ? "Make the exported canvas match the way you present it."
-                    : "Appearance is applied when this format supports a visual canvas."}
-                </p>
-              </div>
-            </div>
-            <div className="export-appearance-row">
-              <div className="export-segmented" role="group" aria-label="Appearance">
-                {(["light", "dark"] as const).map((candidate) => (
-                  <button
-                    key={candidate}
-                    type="button"
-                    className={appearance === candidate ? "selected" : ""}
-                    onClick={() => setAppearance(candidate)}
-                  >
-                    {candidate === "light" ? "Light" : "Dark"}
-                  </button>
-                ))}
-              </div>
-              <label className="export-check-row">
-                <input
-                  type="checkbox"
-                  checked={transparentBackground}
-                  onChange={(event) => setTransparentBackground(event.target.checked)}
-                />
-                <span>Transparent background</span>
-              </label>
-              {formatCapabilities.sourceOption && (
-                <label className="export-check-row">
-                  <input
-                    type="checkbox"
-                    checked={includeSource}
-                    onChange={(event) => setIncludeSource(event.target.checked)}
-                  />
-                  <span>Include a copy of my diagram</span>
-                </label>
+        <div className="export-dialog-body">
+          <aside className="export-preview" aria-label="Export preview">
+            <div
+              className={`export-preview-sheet${appearance === "dark" ? " is-dark" : ""}${transparentBackground ? " is-transparent" : ""}`}
+            >
+              {previewHref ? (
+                <img src={previewHref} alt="Preview of the exported diagram" />
+              ) : (
+                <span className="export-preview-empty">Preparing preview…</span>
               )}
             </div>
-          </section>
-        )}
-
-        {formatCapabilities.visual && (
-          <details className="export-advanced">
-            <summary>
-              <span>Advanced</span>
-              <span className="export-advanced-summary">
-                {width} × {height}px · {dpi} dpi
+            <div className="export-preview-caption">
+              <span>Preview · {appearance === "dark" ? "Dark" : "Light"}</span>
+              <span>
+                {width} × {height} px
               </span>
-            </summary>
-            <div className="export-advanced-grid">
-              <label className="export-input-label">
-                <span>Zoom</span>
-                <div className="export-input-with-suffix">
-                  <input
-                    type="number"
-                    min={25}
-                    max={400}
-                    value={zoom}
-                    onChange={(event) => setNumeric(setZoom, event.target.value, 25)}
-                  />
-                  <b>%</b>
+            </div>
+          </aside>
+          <div className="export-controls">
+            <section className="export-dialog-section export-format-section">
+              <div className="export-section-heading">
+                <div>
+                  <h3>Export as</h3>
+                  <p>Pick a format, then use the same export studio for every output.</p>
                 </div>
-              </label>
-              <label className="export-input-label">
-                <span>Size</span>
-                <select
-                  value={size}
-                  onChange={(event) => {
-                    const next = event.target.value as ExportSize;
-                    setSize(next);
-                    if (next === "diagram") setScope("all");
-                    if (next === "selection" && hasSelection) setScope("selection");
-                  }}
-                >
-                  <option value="diagram">Entire diagram</option>
-                  <option value="selection" disabled={!hasSelection}>
-                    Selection
-                  </option>
-                  <option value="custom">Custom dimensions</option>
+                <span className="export-file-extension">.{formatDetails.extension}</span>
+              </div>
+              <label className="export-select-label">
+                <span>Format</span>
+                <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
+                  {EXPORT_FORMATS.filter((candidate) => isExportFormatSupported(candidate.value)).map((candidate) => (
+                    <option key={candidate.value} value={candidate.value}>
+                      {candidate.label} — {candidate.description}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label className="export-input-label">
-                <span>Width</span>
-                <div className="export-input-with-suffix">
-                  <input
-                    type="number"
-                    min={1}
-                    max={rasterFormat ? rasterLogicalAxisLimit : undefined}
-                    value={width}
-                    readOnly={size !== "custom"}
-                    onChange={(event) => {
-                      setSize("custom");
-                      setNumeric(setCustomWidth, event.target.value, 1);
+            </section>
+
+            {formatCapabilities.visual && (
+              <section className="export-dialog-section">
+                <div className="export-section-heading">
+                  <div>
+                    <h3>What to include</h3>
+                    <p>Moving items updates the live artboard; these bounds are filled from that current layout.</p>
+                  </div>
+                </div>
+                <div className="export-scope-grid">
+                  <button
+                    type="button"
+                    className={`export-choice-card ${scope === "all" ? "selected" : ""}`}
+                    onClick={() => {
+                      setScope("all");
+                      if (size !== "custom") setSize("diagram");
                     }}
-                  />
-                  <b>px</b>
-                </div>
-              </label>
-              <label className="export-input-label">
-                <span>Height</span>
-                <div className="export-input-with-suffix">
-                  <input
-                    type="number"
-                    min={1}
-                    max={rasterFormat ? rasterLogicalAxisLimit : undefined}
-                    value={height}
-                    readOnly={size !== "custom"}
-                    onChange={(event) => {
-                      setSize("custom");
-                      setNumeric(setCustomHeight, event.target.value, 1);
+                  >
+                    <span className="export-choice-kicker">Canvas</span>
+                    <strong>Entire diagram</strong>
+                    <span>
+                      {Math.ceil(canvasWidth)} × {Math.ceil(canvasHeight)} px
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`export-choice-card ${scope === "selection" ? "selected" : ""}`}
+                    disabled={!hasSelection}
+                    onClick={() => {
+                      setScope("selection");
+                      if (size !== "custom") setSize("selection");
                     }}
-                  />
-                  <b>px</b>
+                  >
+                    <span className="export-choice-kicker">Focused view</span>
+                    <strong>Selection only</strong>
+                    <span>
+                      {hasSelection
+                        ? `${selection.length} item${selection.length === 1 ? "" : "s"} selected`
+                        : "Select items on the canvas first"}
+                    </span>
+                  </button>
                 </div>
-              </label>
-              <label className="export-input-label">
-                <span>DPI</span>
-                <select value={dpi} onChange={(event) => setNumeric(setDpi, event.target.value, 36)}>
-                  <option value={72}>72 dpi</option>
-                  <option value={100}>100 dpi</option>
-                  <option value={150}>150 dpi</option>
-                  <option value={300}>300 dpi</option>
-                </select>
-              </label>
-              <label className="export-input-label">
-                <span>Border width</span>
-                <div className="export-input-with-suffix">
-                  <input
-                    type="number"
-                    min={0}
-                    value={borderWidth}
-                    onChange={(event) => setNumeric(setBorderWidth, event.target.value, 0)}
-                  />
-                  <b>px</b>
+              </section>
+            )}
+
+            {formatCapabilities.visual && (
+              <section className="export-dialog-section export-appearance-section">
+                <div className="export-section-heading">
+                  <div>
+                    <h3>Appearance</h3>
+                    <p>
+                      {formatCapabilities.visual
+                        ? "Make the exported canvas match the way you present it."
+                        : "Appearance is applied when this format supports a visual canvas."}
+                    </p>
+                  </div>
                 </div>
-              </label>
-            </div>
-            <div className="export-advanced-checks">
-              <label className="export-check-row">
-                <input type="checkbox" checked={grid} onChange={(event) => setGrid(event.target.checked)} />
-                <span>Grid</span>
-              </label>
-            </div>
-          </details>
-        )}
+                <div className="export-appearance-row">
+                  <div className="export-segmented" role="group" aria-label="Appearance">
+                    {(["light", "dark"] as const).map((candidate) => (
+                      <button
+                        key={candidate}
+                        type="button"
+                        className={appearance === candidate ? "selected" : ""}
+                        onClick={() => setAppearance(candidate)}
+                      >
+                        {candidate === "light" ? "Light" : "Dark"}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="export-check-row">
+                    <input
+                      type="checkbox"
+                      checked={transparentBackground}
+                      onChange={(event) => setTransparentBackground(event.target.checked)}
+                    />
+                    <span>Transparent background</span>
+                  </label>
+                  {formatCapabilities.sourceOption && (
+                    <label className="export-check-row">
+                      <input
+                        type="checkbox"
+                        checked={includeSource}
+                        onChange={(event) => setIncludeSource(event.target.checked)}
+                      />
+                      <span>Include a copy of my diagram</span>
+                    </label>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {formatCapabilities.visual && (
+              <details className="export-advanced">
+                <summary>
+                  <span>Advanced</span>
+                  <span className="export-advanced-summary">
+                    {width} × {height}px · {dpi} dpi
+                  </span>
+                </summary>
+                <div className="export-advanced-grid">
+                  <label className="export-input-label">
+                    <span>Zoom</span>
+                    <div className="export-input-with-suffix">
+                      <input
+                        type="number"
+                        min={25}
+                        max={400}
+                        value={zoom}
+                        onChange={(event) => setNumeric(setZoom, event.target.value, 25)}
+                      />
+                      <b>%</b>
+                    </div>
+                  </label>
+                  <label className="export-input-label">
+                    <span>Size</span>
+                    <select
+                      value={size}
+                      onChange={(event) => {
+                        const next = event.target.value as ExportSize;
+                        setSize(next);
+                        if (next === "diagram") setScope("all");
+                        if (next === "selection" && hasSelection) setScope("selection");
+                      }}
+                    >
+                      <option value="diagram">Entire diagram</option>
+                      <option value="selection" disabled={!hasSelection}>
+                        Selection
+                      </option>
+                      <option value="custom">Custom dimensions</option>
+                    </select>
+                  </label>
+                  <label className="export-input-label">
+                    <span>Width</span>
+                    <div className="export-input-with-suffix">
+                      <input
+                        type="number"
+                        min={1}
+                        max={rasterFormat ? rasterLogicalAxisLimit : undefined}
+                        value={width}
+                        readOnly={size !== "custom"}
+                        onChange={(event) => {
+                          setSize("custom");
+                          setNumeric(setCustomWidth, event.target.value, 1);
+                        }}
+                      />
+                      <b>px</b>
+                    </div>
+                  </label>
+                  <label className="export-input-label">
+                    <span>Height</span>
+                    <div className="export-input-with-suffix">
+                      <input
+                        type="number"
+                        min={1}
+                        max={rasterFormat ? rasterLogicalAxisLimit : undefined}
+                        value={height}
+                        readOnly={size !== "custom"}
+                        onChange={(event) => {
+                          setSize("custom");
+                          setNumeric(setCustomHeight, event.target.value, 1);
+                        }}
+                      />
+                      <b>px</b>
+                    </div>
+                  </label>
+                  <label className="export-input-label">
+                    <span>DPI</span>
+                    <select value={dpi} onChange={(event) => setNumeric(setDpi, event.target.value, 36)}>
+                      <option value={72}>72 dpi</option>
+                      <option value={100}>100 dpi</option>
+                      <option value={150}>150 dpi</option>
+                      <option value={300}>300 dpi</option>
+                    </select>
+                  </label>
+                  <label className="export-input-label">
+                    <span>Border width</span>
+                    <div className="export-input-with-suffix">
+                      <input
+                        type="number"
+                        min={0}
+                        value={borderWidth}
+                        onChange={(event) => setNumeric(setBorderWidth, event.target.value, 0)}
+                      />
+                      <b>px</b>
+                    </div>
+                  </label>
+                </div>
+                <div className="export-advanced-checks">
+                  <label className="export-check-row">
+                    <input type="checkbox" checked={grid} onChange={(event) => setGrid(event.target.checked)} />
+                    <span>Grid</span>
+                  </label>
+                </div>
+              </details>
+            )}
+          </div>
+        </div>
 
         <div className="export-dialog-footer">
           <div className="export-dimension-note">
