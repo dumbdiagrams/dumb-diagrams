@@ -2858,3 +2858,180 @@
   left: var(--tool-rail-width);
   height: calc(100% - var(--studio-chrome-height));
 }
+
+/* refresh: floating panels, drawers and fields */
+.app .floating-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-md);
+}
+
+
+.app .floating-panel.drawer-sheet:not(.edge-sheet) {
+  top: calc(var(--studio-chrome-height) + 12px);
+  bottom: 12px;
+  left: calc(var(--tool-rail-width) + 12px);
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-md);
+}
+
+
+.app .floating-panel.drawer-sheet.edge-sheet,
+.app .floating-panel.inspector-sheet {
+  top: calc(var(--studio-chrome-height) + 12px);
+  right: 12px;
+  bottom: 76px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-md);
+}
+
+
+.app .floating-panel-header {
+  align-items: center;
+  padding: 14px 10px 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+
+.app .floating-panel-header h2 {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+
+.app .floating-panel-header p {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+}
+
+
+.app .floating-panel-header .icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+
+.app .floating-panel-header .icon-button:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+
+.app .drawer-search-input,
+.app .category-select select,
+.app .layers-search {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+  font-size: 14px;
+}
+
+
+.app .drawer-search-input:focus,
+.app .category-select select:focus,
+.app .layers-search:focus {
+  border-color: var(--highlight);
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--highlight) 16%, transparent);
+}
+
+
+.app .floating-panel .secondary-button,
+.app .layers-toolbar button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+
+.app .floating-panel .secondary-button:hover,
+.app .layers-toolbar button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+
+.app .provider-tabs {
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+
+.app .provider-tabs button {
+  border: 0;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+
+.app .provider-tabs button.is-active {
+  border: 0;
+  background: var(--artboard);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+}
+
+
+.app .asset-filters button {
+  border-radius: var(--radius-pill);
+  font-weight: 650;
+}
+
+
+.app .palette-card {
+  border-radius: 12px;
+  background: var(--surface-solid);
+}
+
+
+.app .palette-card:hover,
+.app .palette-card:focus-within {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+
+.app .layer-row {
+  border-radius: var(--radius-control);
+}
+
+
+.app .layer-row:hover {
+  background: var(--surface-muted);
+}
+
+
+.app .layer-row.is-selected {
+  background: var(--highlight-soft);
+}
+
+
+.app .layer-kind {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 1;
+  color: var(--muted);
+  text-transform: lowercase;
+}
+
+
+.app .layer-kind::first-letter {
+  text-transform: uppercase;
+}
