@@ -176,8 +176,17 @@ function FontSizeField({ id, value, onChange }: { id: string; value: number; onC
   const listId = `${id}-presets`;
   const hintId = `${id}-hint`;
   const [draft, setDraft] = useState(String(value));
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
+  const menu = useRef<HTMLDivElement>(null);
+  const combo = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
   const lastValid = useRef(value);
+  const root = useRef<HTMLDivElement>(null);
+  const presets = FONT_SIZE_PRESETS.filter(
+    (size) => size >= ANNOTATION_SIZE_RANGE.min && size <= ANNOTATION_SIZE_RANGE.max,
+  );
 
   useEffect(() => {
     if (!focused.current) {
@@ -185,6 +194,46 @@ function FontSizeField({ id, value, onChange }: { id: string; value: number; onC
       setDraft(String(value));
     }
   }, [value]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    // Close only when the field actually moved: scroll events from bringing the field into view can arrive late.
+    const anchor = combo.current?.getBoundingClientRect();
+    const dismiss = (event: Event) => {
+      if (menu.current?.contains(event.target as Node)) return;
+      const now = combo.current?.getBoundingClientRect();
+      if (
+        event.type === "scroll" &&
+        anchor &&
+        now &&
+        Math.abs(now.top - anchor.top) < 1 &&
+        Math.abs(now.left - anchor.left) < 1
+      )
+        return;
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    window.addEventListener("resize", dismiss);
+    window.addEventListener("scroll", dismiss, true);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      window.removeEventListener("resize", dismiss);
+      window.removeEventListener("scroll", dismiss, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    // Scroll only the list itself; scrollIntoView could also scroll the inspector, which would dismiss it.
+    const list = menu.current;
+    const item = list?.querySelector<HTMLElement>(".is-active");
+    if (!open || !list || !item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop - 4;
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight + 4;
+  }, [open, active]);
 
   const parse = (raw: string) => {
     const normalized = raw.trim();
@@ -195,65 +244,139 @@ function FontSizeField({ id, value, onChange }: { id: string; value: number; onC
       : null;
   };
 
+  const apply = (size: number) => {
+    lastValid.current = size;
+    onChange(size);
+    setDraft(String(size));
+  };
+
   const commit = (raw: string) => {
     const size = parse(raw);
-    if (size !== null) {
-      lastValid.current = size;
-      onChange(size);
-      setDraft(String(size));
-    } else {
-      setDraft(String(lastValid.current));
+    if (size !== null) apply(size);
+    else setDraft(String(lastValid.current));
+  };
+
+  const openList = () => {
+    // Fixed positioning lets the list escape the scrolling inspector, which would otherwise clip it.
+    const rect = combo.current?.getBoundingClientRect();
+    if (rect) {
+      const below = window.innerHeight - rect.bottom - 12;
+      const above = rect.top - 12;
+      const openUp = below < 180 && above > below;
+      setMenuStyle({
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.max(120, Math.min(224, openUp ? above : below)),
+        ...(openUp ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+      });
     }
+    setActive(Math.max(0, presets.indexOf(lastValid.current)));
+    setOpen(true);
   };
 
   return (
-    <div className="font-size-field">
-      <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        list={listId}
-        value={draft}
-        aria-describedby={hintId}
-        onFocus={() => {
-          focused.current = true;
-        }}
-        onChange={(event) => {
-          const next = event.target.value;
-          setDraft(next);
-          const size = parse(next);
-          if (size !== null) {
-            lastValid.current = size;
-            onChange(size);
-          }
-        }}
-        onBlur={() => {
-          focused.current = false;
-          setDraft(String(lastValid.current));
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            commit(draft);
-            event.currentTarget.blur();
-          } else if (event.key === "Escape") {
-            event.preventDefault();
+    <div className="font-size-field" ref={root}>
+      <div className="font-size-combo" ref={combo}>
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="none"
+          value={draft}
+          aria-describedby={hintId}
+          onFocus={() => {
+            focused.current = true;
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            setDraft(next);
+            const size = parse(next);
+            if (size !== null) {
+              lastValid.current = size;
+              onChange(size);
+            }
+          }}
+          onBlur={() => {
+            focused.current = false;
             setDraft(String(lastValid.current));
-            event.currentTarget.blur();
-          }
-        }}
-      />
-      <span aria-hidden="true">px</span>
-      <datalist id={listId}>
-        {FONT_SIZE_PRESETS.filter((size) => size >= ANNOTATION_SIZE_RANGE.min && size <= ANNOTATION_SIZE_RANGE.max).map(
-          (size) => (
-            <option key={size} value={size} />
-          ),
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              if (!open) {
+                openList();
+                return;
+              }
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setActive((index) => (index + step + presets.length) % presets.length);
+            } else if (event.key === "Enter") {
+              event.preventDefault();
+              if (open && active >= 0) apply(presets[active]);
+              else commit(draft);
+              setOpen(false);
+              event.currentTarget.blur();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              setOpen(false);
+              setDraft(String(lastValid.current));
+              event.currentTarget.blur();
+            }
+          }}
+        />
+        <button
+          type="button"
+          className="font-size-toggle"
+          tabIndex={-1}
+          aria-label="Show preset sizes"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => (open ? setOpen(false) : openList())}
+        >
+          <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12">
+            <path
+              d="m3 4.5 3 3 3-3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        {open && (
+          <div
+            className="font-size-menu"
+            ref={menu}
+            style={menuStyle}
+            id={listId}
+            role="listbox"
+            aria-label="Preset sizes"
+          >
+            {presets.map((size, index) => (
+              <div
+                key={size}
+                role="option"
+                aria-selected={size === lastValid.current}
+                className={`${size === lastValid.current ? "is-current" : ""}${index === active ? " is-active" : ""}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => {
+                  apply(size);
+                  setOpen(false);
+                }}
+              >
+                {size}
+              </div>
+            ))}
+          </div>
         )}
-      </datalist>
+      </div>
+      <span aria-hidden="true">px</span>
       <span className="sr-only" id={hintId}>
-        Enter a size from {ANNOTATION_SIZE_RANGE.min} to {ANNOTATION_SIZE_RANGE.max} pixels. Preset sizes are available.
+        Enter a size from {ANNOTATION_SIZE_RANGE.min} to {ANNOTATION_SIZE_RANGE.max} pixels, or pick a preset.
       </span>
     </div>
   );

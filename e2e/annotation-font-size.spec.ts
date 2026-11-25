@@ -18,7 +18,14 @@ test("annotation size fields accept presets and precise custom values", async ({
   await text.click();
   const size = page.locator("#inspector-text-font-size");
   await expect(size).toHaveValue("12");
-  await expect(page.locator("#inspector-text-font-size-presets option[value='6']")).toHaveCount(1);
+  // The preset list always shows every size, with the current one highlighted, and a pick applies it.
+  await page.locator("#inspector-text-font-size").locator("xpath=..").locator(".font-size-toggle").click();
+  const presets = page.getByRole("listbox", { name: "Preset sizes" });
+  await expect(presets.getByRole("option")).toHaveCount(19);
+  await expect(presets.getByRole("option", { name: "12", exact: true })).toHaveAttribute("aria-selected", "true");
+  await presets.getByRole("option", { name: "24", exact: true }).click();
+  await expect(size).toHaveValue("24");
+  await expect.poll(() => page.locator(".diagram-svg #annotation-note_text text").evaluate((el) => getComputedStyle(el).fontSize)).toBe("24px");
 
   await size.fill("8");
   await expect.poll(() => page.locator(".diagram-svg #annotation-note_text text").evaluate((el) => getComputedStyle(el).fontSize)).toBe("8px");
