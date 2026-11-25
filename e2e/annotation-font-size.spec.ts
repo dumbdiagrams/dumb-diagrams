@@ -75,13 +75,13 @@ test("composer exposes the same editable size control and fits a narrow viewport
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(640);
-  await composer.getByRole("button", { name: "Place text", exact: true }).click();
+  await composer.getByRole("button", { name: "Add text", exact: true }).click();
   await expect(page.locator('.diagram-svg [data-annotation-style="text"] text')).toHaveAttribute("font-size", "8.5");
 
   await page.getByRole("button", { name: "Add note", exact: true }).click();
   const noteComposer = page.getByRole("dialog", { name: "Choose note style", exact: true });
   await expect(noteComposer.getByRole("button", { name: "Paper", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await noteComposer.getByRole("button", { name: "Create Paper", exact: true }).click();
+  await noteComposer.getByRole("button", { name: "Place note", exact: true }).click();
   const paperSize = page.locator("#inspector-text-font-size");
   await paperSize.fill("8.5");
   await expect.poll(() => page.locator('.diagram-svg [data-annotation-style="paper"] text').last().evaluate((el) => getComputedStyle(el).fontSize)).toBe("8.5px");

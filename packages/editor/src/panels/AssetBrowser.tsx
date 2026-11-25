@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   listBrowsableAssets,
@@ -12,6 +13,7 @@ import {
 import { DIAGRAM_LIMITS, type GroupKind } from "@dumb-diagrams/runtime/core";
 
 import { CatalogAssetCard } from "./CatalogAssetCard";
+import { IconImport, IconPlus, IconSearch } from "../ui/icons";
 import { ProviderMark } from "./ProviderMark";
 
 const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
@@ -136,10 +138,32 @@ export function AssetBrowser({
   const [importingSvg, setImportingSvg] = useState(false);
   const [visibleCount, setVisibleCount] = useState(ASSET_PAGE_SIZE);
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLDivElement>(null);
   const categoryTypeahead = useRef("");
   const categoryTypeaheadTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    setActionSlot(
+      rootRef.current?.closest(".floating-panel")?.querySelector<HTMLElement>("[data-panel-actions]") ?? null,
+    );
+  }, []);
+
+  // "/" jumps to the catalog search, like the key badge in the field promises.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const categories = useMemo(() => listCategories(provider, mode), [provider, mode]);
   const allEntries = useMemo(
@@ -166,8 +190,7 @@ export function AssetBrowser({
         )
         .sort((a, b) => a.serviceName.localeCompare(b.serviceName));
     } else {
-      entries =
-        mode === "groups" || !category ? allEntries : allEntries.filter((entry) => entry.categories.includes(category));
+      entries = !category ? allEntries : allEntries.filter((entry) => entry.categories.includes(category));
     }
     if (filter === "favorites") entries = entries.filter((entry) => favorites.includes(entry.type));
     if (filter === "recent") entries = entries.filter((entry) => recents.includes(entry.type));
@@ -227,57 +250,73 @@ export function AssetBrowser({
   };
 
   return (
-    <div className="asset-browser">
-      <div className={`asset-browser-toolbar${mode === "groups" ? " groups-toolbar" : ""}`}>
-        {mode === "groups" && onAddBoundary && (
-          <button
-            type="button"
-            className="secondary-button add-boundary-button"
-            onClick={onAddBoundary}
-            title="Add a movable boundary"
-          >
-            <span className="add-boundary-button__mark" aria-hidden="true" />
-            <span className="add-boundary-button__label">Add boundary</span>
-          </button>
-        )}
-        <input
-          className="drawer-search-input"
-          value={query}
-          maxLength={DIAGRAM_LIMITS.searchCharacters}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => event.stopPropagation()}
-          placeholder={mode === "groups" ? "Search boundaries across providers" : "Search services across providers"}
-          aria-label="Search catalog"
-        />
-        {mode === "resources" && (
-          <>
+    <div className="asset-browser" ref={rootRef}>
+      {actionSlot &&
+        createPortal(
+          mode === "groups" ? (
+            onAddBoundary && (
+              <button
+                type="button"
+                className="drawer-header-action add-boundary-button"
+                onClick={onAddBoundary}
+                title="Add a movable boundary"
+              >
+                <IconPlus aria-hidden="true" />
+                <span className="add-boundary-button__label">Add boundary</span>
+              </button>
+            )
+          ) : (
             <button
               type="button"
-              className="secondary-button"
+              className="drawer-header-action"
               disabled={importingSvg}
               onClick={() => fileRef.current?.click()}
             >
+              <IconImport aria-hidden="true" />
               {importingSvg ? "Importing…" : "Import SVG"}
             </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".svg,image/svg+xml"
-              hidden
-              onChange={async (event) => {
-                const file = event.target.files?.[0];
-                event.currentTarget.value = "";
-                if (!file) return;
-                setImportingSvg(true);
-                try {
-                  await onImportSvg(file);
-                } finally {
-                  setImportingSvg(false);
-                }
-              }}
-            />
-          </>
+          ),
+          actionSlot,
         )}
+      {mode === "resources" && (
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".svg,image/svg+xml"
+          hidden
+          onChange={async (event) => {
+            const file = event.target.files?.[0];
+            event.currentTarget.value = "";
+            if (!file) return;
+            setImportingSvg(true);
+            try {
+              await onImportSvg(file);
+            } finally {
+              setImportingSvg(false);
+            }
+          }}
+        />
+      )}
+      <div className={`asset-browser-toolbar${mode === "groups" ? " groups-toolbar" : ""}`}>
+        <label className="drawer-search">
+          <IconSearch aria-hidden="true" />
+          <input
+            ref={searchRef}
+            className="drawer-search-input"
+            value={query}
+            maxLength={DIAGRAM_LIMITS.searchCharacters}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              if (event.key === "Escape") event.currentTarget.blur();
+            }}
+            placeholder={mode === "groups" ? "Search boundaries" : "Search services across providers"}
+            aria-label="Search catalog"
+          />
+          <span className="drawer-search-key" aria-hidden="true">
+            <kbd>/</kbd>
+          </span>
+        </label>
       </div>
 
       <div className="asset-browser-controls">
@@ -300,7 +339,7 @@ export function AssetBrowser({
           ))}
         </div>
 
-        {mode === "resources" && categories.length > 0 && (
+        {categories.length > 0 && (
           <div className="category-picker" ref={categoryRef}>
             <button
               type="button"
@@ -322,19 +361,18 @@ export function AssetBrowser({
                 if (selectCategoryByTyping(event.key)) event.preventDefault();
               }}
             >
-              <span>
-                {category || (mode === "resources" ? "All categories" : categories[0])}
-                <small>
-                  {category
-                    ? allEntries.filter((entry) => entry.categories.includes(category)).length
-                    : allEntries.length}
-                </small>
-              </span>
+              <span>{category || "All categories"}</span>
               <span className="category-picker__chevron" aria-hidden="true" />
             </button>
+            <span className="category-picker__count">
+              {(category
+                ? allEntries.filter((entry) => entry.categories.includes(category)).length
+                : allEntries.length
+              ).toLocaleString("en-US")}
+            </span>
             {categoryOpen && (
               <div className="category-picker__menu" role="listbox" aria-label="Category">
-                {mode === "resources" && (
+                {
                   <button
                     type="button"
                     role="option"
@@ -348,7 +386,7 @@ export function AssetBrowser({
                     <span>All categories</span>
                     <small>{allEntries.length}</small>
                   </button>
-                )}
+                }
                 {categories.map((item) => (
                   <button
                     key={item}
@@ -370,32 +408,27 @@ export function AssetBrowser({
           </div>
         )}
 
-        {mode === "groups" && <p className="asset-browser-count">{allEntries.length + 1} boundaries available</p>}
-        {(favorites.length > 0 || recents.length > 0) && (
+        {
           <div className="asset-filters" role="group" aria-label="Catalog filters">
             <button type="button" className={filter === "all" ? "is-active" : ""} onClick={() => setFilter("all")}>
               All
             </button>
-            {favorites.length > 0 && (
-              <button
-                type="button"
-                className={filter === "favorites" ? "is-active" : ""}
-                onClick={() => setFilter("favorites")}
-              >
-                Favorites
-              </button>
-            )}
-            {recents.length > 0 && (
-              <button
-                type="button"
-                className={filter === "recent" ? "is-active" : ""}
-                onClick={() => setFilter("recent")}
-              >
-                Recent
-              </button>
-            )}
+            <button
+              type="button"
+              className={filter === "favorites" ? "is-active" : ""}
+              onClick={() => setFilter("favorites")}
+            >
+              Favorites
+            </button>
+            <button
+              type="button"
+              className={filter === "recent" ? "is-active" : ""}
+              onClick={() => setFilter("recent")}
+            >
+              Recent
+            </button>
           </div>
-        )}
+        }
       </div>
 
       <div className="asset-browser-body">
@@ -411,19 +444,9 @@ export function AssetBrowser({
             );
           }}
         />
-        {filteredEntries.length > ASSET_PAGE_SIZE && (
-          <div
-            className="asset-browser-more"
-            aria-live="polite"
-            aria-label={hasMore ? "Loading more catalog items" : "All catalog items loaded"}
-          >
-            <span>
-              {hasMore
-                ? `Showing ${visibleEntries.length} of ${filteredEntries.length} · scroll for more`
-                : `All ${filteredEntries.length} items loaded`}
-            </span>
-          </div>
-        )}
+      </div>
+      <div className="asset-browser-footer" aria-live="polite">
+        {`Showing ${visibleEntries.length} of ${filteredEntries.length}${hasMore ? " · scroll for more" : ""}`}
       </div>
     </div>
   );

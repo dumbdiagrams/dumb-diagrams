@@ -691,8 +691,9 @@ test("aligns left drawers with the tool rail and animates closed", async ({ page
   const drawerBox = await drawer.boundingBox();
   expect(toolBox).not.toBeNull();
   expect(drawerBox).not.toBeNull();
-  expect(drawerBox!.y).toBe(toolBox!.y);
-  expect(drawerBox!.x).toBe(toolBox!.x + toolBox!.width);
+  // Drawers float 12px inside the rail and the chrome, as on the design boards.
+  expect(drawerBox!.y).toBe(toolBox!.y + 12);
+  expect(drawerBox!.x).toBe(toolBox!.x + toolBox!.width + 12);
 
   await drawer.evaluate((element) => {
     const observer = new MutationObserver(() => {
@@ -726,11 +727,11 @@ test("supports paper, code, callout, and checklist note styles", async ({ page }
   expect(drawerLayer).toBeLessThan(toolDockLayer);
   const composerBox = await composer.boundingBox();
   expect(composerBox).not.toBeNull();
-  expect(composerBox!.x).toBe(48);
-  expect(composerBox!.y).toBe(96);
+  expect(composerBox!.x).toBe(72);
+  expect(composerBox!.y).toBe(108);
   expect(composerBox!.width).toBe(420);
   expect(composerBox!.x).toBeLessThan(stageBox!.x + stageBox!.width / 2);
-  await expect(composer.locator(".note-style-grid-with-previews [data-note-style-preview]")).toHaveCount(4);
+  await expect(composer.locator(".note-style-grid-with-previews [data-note-style-preview]")).toHaveCount(5);
   const selectedNote = page.locator('[data-entity-kind="annotation"][aria-selected="true"]');
   await expect(selectedNote).toHaveCount(0);
   await expect(composer.getByRole("button", { name: "Paper", exact: true })).toHaveAttribute(
@@ -744,7 +745,7 @@ test("supports paper, code, callout, and checklist note styles", async ({ page }
   }
 
   await composer.getByRole("button", { name: "Code snippet", exact: true }).click();
-  await composer.getByRole("button", { name: "Create Code snippet", exact: true }).click();
+  await composer.getByRole("button", { name: "Place note", exact: true }).click();
   await expect(composer).toHaveCount(0);
   await expect(selectedNote).toHaveCount(1);
   await expect(page.locator('[data-annotation-style="code"]')).toHaveCount(1);
@@ -764,11 +765,11 @@ test("formats plain text from the composer and selection inspector", async ({ pa
   const composer = page.getByRole("dialog", { name: "Add text", exact: true });
   await expect(composer).toBeVisible();
   await composer.getByRole("textbox", { name: "Text content" }).fill("Architecture note");
-  await composer.getByLabel("Font", { exact: true }).selectOption("serif");
+  await composer.getByRole("button", { name: "Serif", exact: true }).click();
   await composer.getByLabel("Size", { exact: true }).fill("20");
   await composer.getByLabel("Size", { exact: true }).press("Enter");
   await composer.getByRole("button", { name: "Center", exact: true }).click();
-  await composer.getByRole("button", { name: "Place text", exact: true }).click();
+  await composer.getByRole("button", { name: "Add text", exact: true }).click();
 
   const renderedText = page.locator('.diagram-svg [data-annotation-style="text"] text');
   await expect(renderedText).toHaveAttribute("font-family", /Georgia/);

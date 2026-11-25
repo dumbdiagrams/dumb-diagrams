@@ -378,6 +378,7 @@ function App() {
   const [layersQuery, setLayersQuery] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
   const [noteComposerStyle, setNoteComposerStyle] = useState<AnnotationStyle>("paper");
+  const [noteComposerTheme, setNoteComposerTheme] = useState("");
   const [textDraft, setTextDraft] = useState("Text");
   const [textFont, setTextFont] = useState<TextFontFamily>("sans");
   const [textFontSize, setTextFontSize] = useState(14);
@@ -1275,6 +1276,7 @@ function App() {
 
   const openNoteComposer = () => {
     setNoteComposerStyle("paper");
+    setNoteComposerTheme("");
     setPendingPort(null);
     setTool("note");
   };
@@ -1283,8 +1285,14 @@ function App() {
     if (!compiled.ok) return;
     const size = annotationSize(style);
     const at = snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, size.w), snapToGrid);
-    const result = addAnnotation(compiled.doc, "Note", at, undefined, style);
-    if (!updateDocument(result.doc)) return;
+    const result =
+      style === "text"
+        ? addText(compiled.doc, "Text", at, { font: "sans", fontSize: 14, align: "left" })
+        : addAnnotation(compiled.doc, "Note", at, undefined, style);
+    const themed = noteComposerTheme
+      ? updateTextFormat(result.doc, result.id, { theme: noteComposerTheme })
+      : result.doc;
+    if (!updateDocument(themed)) return;
     setSelection([{ kind: "annotation", id: result.id }]);
     setTool("select");
   };
@@ -2264,8 +2272,14 @@ function App() {
           >
             <NoteComposer
               style={noteComposerStyle}
-              onStyleChange={setNoteComposerStyle}
+              theme={noteComposerTheme}
+              onStyleChange={(next) => {
+                setNoteComposerStyle(next);
+                setNoteComposerTheme("");
+              }}
+              onThemeChange={setNoteComposerTheme}
               onCreate={() => createNote(noteComposerStyle)}
+              onCancel={() => requestLeftDrawerClose("note")}
             />
           </FloatingPanel>
         )}
@@ -2290,6 +2304,7 @@ function App() {
               onFontSizeChange={setTextFontSize}
               onAlignChange={setTextAlign}
               onCreate={createText}
+              onCancel={() => requestLeftDrawerClose("text")}
             />
           </FloatingPanel>
         )}

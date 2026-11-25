@@ -44,6 +44,7 @@ export function FloatingPanel({
           <h2 title={title}>{title}</h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
+        <div className="floating-panel-actions" data-panel-actions />
         {onClose && (
           <button type="button" className="icon-button subtle" onClick={onClose} aria-label="Close">
             <IconClose />

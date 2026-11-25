@@ -538,3 +538,22 @@ body,
     overflow: visible;
   }
 }
+
+/* The refreshed toolbar is one 52px row on wide screens; on narrow ones it wraps
+ * into the 132px / 124px footprint declared above instead of sliding under the tab strip. */
+@media (max-width: 1119px) {
+  .app .floating-topbar {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 4px 6px;
+    padding: 5px 10px;
+  }
+
+  .app .topbar-right {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

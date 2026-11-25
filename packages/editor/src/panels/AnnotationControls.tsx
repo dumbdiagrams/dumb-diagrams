@@ -9,33 +9,43 @@ import "../styles/annotation-controls.css";
 
 export function NoteComposer({
   style,
+  theme,
   onStyleChange,
+  onThemeChange,
   onCreate,
+  onCancel,
 }: {
   style: AnnotationStyle;
+  theme: string;
   onStyleChange: (style: AnnotationStyle) => void;
+  onThemeChange: (theme: string) => void;
   onCreate: () => void;
+  onCancel: () => void;
 }) {
-  const selected = ANNOTATION_STYLES.find((candidate) => candidate.id === style) ?? ANNOTATION_STYLES[0]!;
-
   return (
     <div className="note-composer">
-      <div className="note-composer-intro">
-        <NoteStylePreview style={style} className="note-composer-preview" />
-        <div>
-          <strong>{selected.label}</strong>
-          <p>{selected.description}</p>
+      <div className="note-composer-scroll">
+        <div className="property-section note-composer-section">
+          <label>Choose a note type</label>
+          <NoteStyleOptions selectedStyle={style} onStyleChange={onStyleChange} showPreviews />
         </div>
+        {themesForStyle(style).length > 0 && (
+          <div className="property-section note-composer-section">
+            <AnnotationThemeSwatches
+              id="note-composer-theme"
+              style={style}
+              activeThemeId={theme}
+              onChange={onThemeChange}
+            />
+          </div>
+        )}
       </div>
-
-      <div className="property-section note-composer-section">
-        <label>Choose a note type</label>
-        <NoteStyleOptions selectedStyle={style} onStyleChange={onStyleChange} showPreviews includeText={false} />
-      </div>
-
       <div className="note-composer-footer">
+        <button type="button" className="text-button" onClick={onCancel}>
+          Cancel
+        </button>
         <button type="button" className="primary-button note-create-button" onClick={onCreate}>
-          Create {selected.label}
+          Place note
         </button>
       </div>
     </div>
@@ -52,6 +62,7 @@ export function TextComposer({
   onFontSizeChange,
   onAlignChange,
   onCreate,
+  onCancel,
 }: {
   value: string;
   font: TextFontFamily;
@@ -62,47 +73,54 @@ export function TextComposer({
   onFontSizeChange: (fontSize: number) => void;
   onAlignChange: (align: TextAlign) => void;
   onCreate: () => void;
+  onCancel: () => void;
 }) {
   return (
     <div className="text-composer">
-      <div className="property-section">
-        <label htmlFor="text-composer-content">Text content</label>
-        <textarea
-          id="text-composer-content"
-          data-autofocus
-          value={value}
-          maxLength={DIAGRAM_LIMITS.annotationCharacters}
-          rows={5}
-          placeholder="Type something…"
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if ((event.metaKey || event.ctrlKey) && event.key === "Enter") onCreate();
+      <div className="note-composer-scroll">
+        <div className="property-section">
+          <label htmlFor="text-composer-content">Text content</label>
+          <textarea
+            id="text-composer-content"
+            data-autofocus
+            value={value}
+            maxLength={DIAGRAM_LIMITS.annotationCharacters}
+            rows={5}
+            placeholder="Type something…"
+            onChange={(event) => onChange(event.target.value)}
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") onCreate();
+            }}
+            aria-describedby="text-composer-hint"
+          />
+          <p id="text-composer-hint" className="property-hint">
+            Press ⌘Enter or Ctrl+Enter to place. You can edit or drag it afterward.
+          </p>
+        </div>
+        <TextFormattingControls
+          layout="composer"
+          idPrefix="composer"
+          font={font}
+          fontSize={fontSize}
+          align={align}
+          onChange={({ font: nextFont, fontSize: nextSize, align: nextAlign }) => {
+            if (nextFont !== undefined) onFontChange(nextFont);
+            if (nextSize !== undefined) onFontSizeChange(nextSize);
+            if (nextAlign !== undefined) onAlignChange(nextAlign);
           }}
-          aria-describedby="text-composer-hint"
         />
-        <p id="text-composer-hint" className="property-hint">
-          Press ⌘Enter or Ctrl+Enter to place. You can edit or drag it afterward.
-        </p>
       </div>
-      <TextFormattingControls
-        idPrefix="composer"
-        font={font}
-        fontSize={fontSize}
-        align={align}
-        onChange={({ font: nextFont, fontSize: nextSize, align: nextAlign }) => {
-          if (nextFont !== undefined) onFontChange(nextFont);
-          if (nextSize !== undefined) onFontSizeChange(nextSize);
-          if (nextAlign !== undefined) onAlignChange(nextAlign);
-        }}
-      />
       <div className="note-composer-footer">
+        <button type="button" className="text-button" onClick={onCancel}>
+          Cancel
+        </button>
         <button
           type="button"
           className="primary-button note-create-button"
           onClick={onCreate}
           disabled={!normalizeMultilineText(value)}
         >
-          Place text
+          Add text
         </button>
       </div>
     </div>
@@ -110,6 +128,7 @@ export function TextComposer({
 }
 
 export function TextFormattingControls(props: {
+  layout?: "stacked" | "composer";
   idPrefix: string;
   font: TextFontFamily;
   fontSize: number;
@@ -118,8 +137,68 @@ export function TextFormattingControls(props: {
   themeSource?: Pick<Annotation, "background" | "color" | "style">;
   onChange: (format: { font?: TextFontFamily; fontSize?: number; align?: TextAlign; theme?: string }) => void;
 }) {
-  const { idPrefix, font, fontSize, align, noteStyle, themeSource, onChange } = props;
+  const { layout = "stacked", idPrefix, font, fontSize, align, noteStyle, themeSource, onChange } = props;
   const activeTheme = themeSource ? matchAnnotationTheme(themeSource) : null;
+  if (layout === "composer") {
+    return (
+      <div className="property-section text-formatting is-composer">
+        <div>
+          <span className="property-control-label" id={`${idPrefix}-font-label`}>
+            Font
+          </span>
+          <div className="segmented-control" role="group" aria-labelledby={`${idPrefix}-font-label`}>
+            {(
+              [
+                ["sans", "Sans serif"],
+                ["serif", "Serif"],
+                ["mono", "Monospace"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={font === value ? "is-active" : ""}
+                aria-pressed={font === value}
+                onClick={() => onChange({ font: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="text-formatting-row">
+          <div>
+            <label className="property-control-label" htmlFor={`${idPrefix}-text-font-size`}>
+              Size
+            </label>
+            <FontSizeField
+              id={`${idPrefix}-text-font-size`}
+              value={fontSize}
+              onChange={(size) => onChange({ fontSize: size })}
+            />
+          </div>
+          <div>
+            <span className="property-control-label" id={`${idPrefix}-align-label`}>
+              Alignment
+            </span>
+            <div className="segmented-control" role="group" aria-labelledby={`${idPrefix}-align-label`}>
+              {(["left", "center", "right"] as const).map((candidate) => (
+                <button
+                  key={candidate}
+                  type="button"
+                  className={align === candidate ? "is-active" : ""}
+                  aria-pressed={align === candidate}
+                  onClick={() => onChange({ align: candidate })}
+                >
+                  {candidate[0]!.toUpperCase() + candidate.slice(1)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="property-section text-formatting">
       <div className="property-control-row">
