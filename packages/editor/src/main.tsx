@@ -29,7 +29,7 @@ import {
   normalizeMultilineText,
   normalizeSingleLineText,
 } from "@dumb-diagrams/runtime/core";
-import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
 import { getAnnotationBounds, renderPortableSvg } from "@dumb-diagrams/runtime/render";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
@@ -160,6 +160,19 @@ const INITIAL_VIEWPORT = defaultViewportForContent(0, 0);
 const TAB_CLOSE_FALLBACK_MS = 500;
 const LEFT_DRAWER_CLOSE_FALLBACK_MS = 220;
 const LEFT_DRAWER_WIDTH = 420;
+
+function endpointLabel(doc: DiagramDocument, id: string): string {
+  const resource = doc.resources.find((candidate) => candidate.id === id);
+  if (resource) return resource.label.role ?? resource.label.service ?? resource.type;
+  return doc.groups.find((candidate) => candidate.id === id)?.label ?? id;
+}
+
+function endpointIcon(doc: DiagramDocument, id: string): string | undefined {
+  const type =
+    doc.resources.find((candidate) => candidate.id === id)?.type ?? doc.groups.find((c) => c.id === id)?.type;
+  const entry = type ? getCatalogEntry(type) : undefined;
+  return entry ? catalogIconUrl(entry.browserPath) : undefined;
+}
 
 const HOSTED_STUDIO = typeof __DUMB_DIAGRAMS_HOSTED__ !== "undefined" && __DUMB_DIAGRAMS_HOSTED__;
 
@@ -2401,6 +2414,10 @@ function App() {
                 <EdgePanel
                   edge={edge}
                   routePinned={routePinned}
+                  sourceLabel={endpointLabel(compiled.doc, edge.source)}
+                  targetLabel={endpointLabel(compiled.doc, edge.target)}
+                  sourceIconUrl={endpointIcon(compiled.doc, edge.source)}
+                  targetIconUrl={endpointIcon(compiled.doc, edge.target)}
                   onUpdateLabel={(label) =>
                     mutateCurrent((doc) => renameEdge(doc, edge.id, normalizeSingleLineText(label)))
                   }

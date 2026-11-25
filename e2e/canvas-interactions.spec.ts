@@ -263,7 +263,7 @@ test("highlights the nearest canvas target and edits a movable numbered edge bad
   await expect(numberInput).toHaveCount(1);
   await expect(numberInput).toHaveAttribute("min", "0");
   await expect(numberInput).toHaveAttribute("max", "99");
-  await expect(page.getByText("0–99", { exact: true })).toBeVisible();
+  await expect(page.getByText("Optional · 0–99", { exact: true })).toBeVisible();
   await numberInput.fill("7");
   await numberInput.fill("100");
   await expect(numberInput).toHaveValue("7");

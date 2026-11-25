@@ -284,6 +284,15 @@ export function IconImport(props: IconProps) {
   );
 }
 
+export function IconSwap(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3.5 7H14L11.5 4.5" />
+      <path d="M14.5 11H4L6.5 13.5" />
+    </IconBase>
+  );
+}
+
 export function IconSearch(props: IconProps) {
   return (
     <IconBase {...props}>
