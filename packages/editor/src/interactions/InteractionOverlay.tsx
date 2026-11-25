@@ -329,9 +329,13 @@ function InteractionOverlayComponent({
     clientX: number,
     clientY: number,
     preferred?: RewireTarget | null,
-  ): RewireTarget | null =>
-    portAt(clientX, clientY) ??
-    nearestNodePortAt(pointFromClient(svg, clientX, clientY, zoom), layout.nodes, 24, preferred);
+  ): RewireTarget | null => {
+    const nearest = nearestNodePortAt(pointFromClient(svg, clientX, clientY, zoom), layout.nodes, 24, preferred);
+    const hit = portAt(clientX, clientY);
+    // Neighbouring dots on a face sit 12 units apart and their hit circles overlap, so DOM order decides which
+    // one the browser reports. The geometrically nearest dot is what the user aimed at.
+    return hit && nearest && hit.nodeId === nearest.nodeId ? nearest : (hit ?? nearest);
+  };
 
   const beginRewire = (event: React.PointerEvent<SVGElement>, edgeId: string, endpoint: "source" | "target") => {
     const handle = event.currentTarget;
@@ -1282,7 +1286,7 @@ function InteractionOverlayComponent({
                   className="port-hit-area"
                   cx={point.x}
                   cy={point.y}
-                  r={compact ? 6 : 8}
+                  r={PORT_HIT_RADIUS}
                   onPointerDown={(event) => {
                     if (!isPrimaryPointerButton(event)) return;
                     event.stopPropagation();
@@ -1322,6 +1326,16 @@ function InteractionOverlayComponent({
                   r={compact ? 4.5 : 4}
                 />
               </g>
+            ))}
+            {attachmentPoints(node.id, node.icon, layout.edges).map((point) => (
+              <circle
+                key={`${node.id}-attached-${point.x}-${point.y}`}
+                className="port-handle port-attached"
+                data-port-attached
+                cx={point.x}
+                cy={point.y}
+                r={compact ? 4.5 : 4}
+              />
             ))}
           </g>
         );
@@ -1943,6 +1957,34 @@ function beginPointMove(
     onCleanup: preview.cancel,
     onDispose: cancel,
   });
+}
+
+/** Hit circles stay inside half the 12-unit spacing between neighbouring dots so they never overlap. */
+const PORT_HIT_RADIUS = 5.5;
+
+/**
+ * Connector ends the router placed between the three standard dots, for example to keep a connector straight
+ * or to separate two connectors on one face. Showing a dot there keeps every arrow visibly attached to one.
+ */
+function attachmentPoints(
+  nodeId: string,
+  icon: { x: number; y: number; w: number; h: number },
+  edges: ReadonlyArray<{ source: string; target: string; points: Point[] }>,
+): Point[] {
+  const anchors = portAnchors(icon);
+  const found = new Map<string, Point>();
+  for (const edge of edges) {
+    const ends = [
+      ...(edge.source === nodeId && edge.points[0] ? [edge.points[0]] : []),
+      ...(edge.target === nodeId && edge.points.length > 1 ? [edge.points[edge.points.length - 1]!] : []),
+    ];
+    for (const end of ends) {
+      if (anchors.some((anchor) => Math.abs(anchor.point.x - end.x) < 0.75 && Math.abs(anchor.point.y - end.y) < 0.75))
+        continue;
+      found.set(`${Math.round(end.x * 2)}:${Math.round(end.y * 2)}`, end);
+    }
+  }
+  return [...found.values()];
 }
 
 function portPoints(rect: { x: number; y: number; w: number; h: number }) {
