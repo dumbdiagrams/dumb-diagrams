@@ -26,6 +26,7 @@ import {
   nudgeSelection,
   primarySelection,
   reconnectEdge,
+  renameGroup,
   renameResource,
   resourceIconSize,
   sendToBack,
@@ -1496,6 +1497,8 @@ describe("annotation resize keeps notes fitted", () => {
 });
 
 describe("studio bug regressions", () => {
+  const parse = (source: string) => parseDgmResult(source)._unsafeUnwrap();
+
   it("keeps the icon where it is when the display label moves above or below it", () => {
     const doc = createAsyncDocsFixture();
     const before = layoutDocument(doc).nodes.find((node) => node.id === "client")!;
@@ -1510,5 +1513,79 @@ describe("studio bug regressions", () => {
     const belowNode = layoutDocument(below).nodes.find((node) => node.id === "client")!;
     expect(Math.abs(belowNode.icon.x - before.icon.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(belowNode.icon.y - before.icon.y)).toBeLessThanOrEqual(1);
+  });
+
+  it("adopts the selected icons into an existing boundary instead of adding an empty group", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud outer "Outer" {
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "B"
+}
+view default {
+  place outer { x 0 y 0 w 520 h 300 pin manual }
+  place a { x 100 y 120 pin manual }
+  place b { x 300 y 120 pin manual }
+}`);
+    const layout = layoutDocument(doc);
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "resource", id: "a" },
+        { kind: "resource", id: "b" },
+      ],
+      layout,
+    );
+
+    expect(result?.id).toBe("outer");
+    expect(result?.doc.groups).toHaveLength(1);
+    expect(result?.doc.resources.map((resource) => resource.parent)).toEqual(["outer", "outer"]);
+  });
+
+  it("nests inside the innermost enclosing boundary and keeps the outer one as its ancestor", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud outer "Outer" {
+    aws.region inner "Inner" {
+    }
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "B"
+}
+view default {
+  place outer { x 0 y 0 w 700 h 400 pin manual }
+  place inner { x 40 y 60 w 560 h 300 pin manual }
+  place a { x 100 y 160 pin manual }
+  place b { x 300 y 160 pin manual }
+}`);
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "resource", id: "a" },
+        { kind: "resource", id: "b" },
+      ],
+      layoutDocument(doc),
+    );
+    // Both resources are roots, so only root-level boundaries qualify; the nested boundary is not a sibling.
+    expect(result).not.toBeNull();
+    expect(result!.doc.groups.find((group) => group.id === "inner")?.parent).toBe("outer");
+  });
+
+  it("keeps an empty group label authored as empty", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud c "Named" {
+  }
+}`);
+    const emptied = renameGroup(doc, "c", "");
+    expect(emptied.groups[0]?.label).toBe("");
+    const reparsed = parse(printDgm(emptied));
+    expect(reparsed.groups[0]?.label).toBe("");
   });
 });

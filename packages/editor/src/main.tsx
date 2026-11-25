@@ -1177,7 +1177,11 @@ function App() {
   const navigableEntities = useMemo<NavigableEntity[]>(() => {
     if (!compiled.ok) return [];
     return [
-      ...compiled.doc.groups.map((group) => ({ kind: "group" as const, id: group.id, label: group.label })),
+      ...compiled.doc.groups.map((group) => ({
+        kind: "group" as const,
+        id: group.id,
+        label: group.label || "Unlabeled boundary",
+      })),
       ...compiled.doc.resources.map((resource) => ({
         kind: "resource" as const,
         id: resource.id,
@@ -2528,7 +2532,9 @@ function App() {
             onSetResourceLabelPosition={(position) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
-              mutateCurrent((doc) => setResourceLabelPosition(doc, resource.id, position, compiled.layout ?? undefined));
+              mutateCurrent((doc) =>
+                setResourceLabelPosition(doc, resource.id, position, compiled.layout ?? undefined),
+              );
             }}
             onSetGroupLabelPosition={(position) => {
               const group = selection.find((item) => item.kind === "group");

@@ -248,7 +248,7 @@ export function Inspector({
             <input
               id="inspector-label"
               value={labelDraft}
-              placeholder={resource ? (isCustomResource ? "Custom" : "Optional label") : undefined}
+              placeholder={resource ? (isCustomResource ? "Custom" : "Optional label") : group ? "No label" : undefined}
               maxLength={DIAGRAM_LIMITS.labelCharacters}
               onChange={(event) => setLabelDraft(event.target.value)}
               onPaste={(event) =>

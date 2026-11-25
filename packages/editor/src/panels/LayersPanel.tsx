@@ -35,7 +35,7 @@ export function LayersPanel({
   const rows: Array<{ item: SelectionItem; label: string; depth: number }> = [];
 
   for (const group of doc.groups) {
-    const label = group.label;
+    const label = group.label || "Unlabeled boundary";
     if (needle && !label.toLowerCase().includes(needle) && !group.id.includes(needle)) {
       continue;
     }

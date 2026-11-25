@@ -128,9 +128,18 @@ export function groupSelection(
         };
   }
 
-  // If one selected sibling group already encloses every other selected item,
-  // treat that boundary as the intended parent.
-  const enclosingGroup = records
+  // A boundary that already encloses every selected item is the intended parent, whether or not it was
+  // part of the selection. Only same-level siblings qualify, so existing nesting is kept: with several
+  // candidates the innermost (smallest) one wins and the rest stay its ancestors.
+  const selectedRects = records.map((record) => layoutById.get(record.item.id)!);
+  const enclosingCandidates = doc.groups
+    .filter((candidate) => candidate.parent === parentId && !descendantIds.has(candidate.id))
+    .map((candidate) => ({ group: candidate, bounds: layoutById.get(candidate.id) }))
+    .filter(
+      (candidate): candidate is { group: (typeof doc.groups)[number]; bounds: Rect } =>
+        Boolean(candidate.bounds) && selectedRects.every((rect) => rectContainsRect(candidate.bounds!, rect)),
+    );
+  const selectedEnclosers = records
     .filter((record): record is typeof record & { group: NonNullable<typeof record.group> } => Boolean(record.group))
     .filter((record) => {
       const outer = layoutById.get(record.group.id)!;
@@ -139,11 +148,10 @@ export function groupSelection(
           candidate.item.id === record.group.id || rectContainsRect(outer, layoutById.get(candidate.item.id)!),
       );
     })
-    .sort((a, b) => {
-      const aBounds = layoutById.get(a.group.id)!;
-      const bBounds = layoutById.get(b.group.id)!;
-      return aBounds.w * aBounds.h - bBounds.w * bBounds.h;
-    })[0];
+    .map((record) => ({ group: record.group, bounds: layoutById.get(record.group.id)! }));
+  const enclosingGroup = [...selectedEnclosers, ...enclosingCandidates].sort(
+    (a, b) => a.bounds.w * a.bounds.h - b.bounds.w * b.bounds.h,
+  )[0];
 
   if (enclosingGroup) {
     const destinationId = enclosingGroup.group.id;
