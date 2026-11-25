@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Install from '../components/Install.astro';
 import HeroJourney from '../components/HeroJourney.astro';
+import EngineExhibit from '../components/EngineExhibit.astro';
 import Examples from '../components/Examples.astro';
 import ProviderStrip from '../components/ProviderStrip.astro';
 import { Image } from 'astro:assets';
@@ -39,7 +40,7 @@ const structuredData = {
     <Examples />
 
     <section class="manifesto section" data-reveal aria-labelledby="manifesto-title">
-      <div class="manifesto-main"><span class="eyebrow">02 / LESS GUESSWORK, MORE ENGINE</span><h2 id="manifesto-title">Describe the architecture.<br /><em>Let the engine place it.</em></h2><p>Give the model the architecture rather than a canvas full of coordinates. The engine handles placement and connector routes, producing a repeatable first render that you can adjust.</p><a class="button light" href={url('docs/routing/')}>Inside the engine <span aria-hidden="true">↗</span></a></div>
+      <div class="manifesto-main"><span class="eyebrow">02 / LESS GUESSWORK, MORE ENGINE</span><h2 id="manifesto-title">Describe the architecture.<br /><em>Let the engine place it.</em></h2><p>Give the model the architecture rather than a canvas full of coordinates. The engine handles placement and connector routes, producing a repeatable first render that you can adjust.</p><a class="button light" href={url('docs/routing/')}>Inside the engine <span aria-hidden="true">↗</span></a><EngineExhibit /></div>
       <div class="manifesto-notes"><article><span class="mono">01 / DETERMINISTIC ROUTING</span><h3>The same setup produces a repeatable render.</h3><p>The document, engine and catalog versions, and saved view determine the output. Routes are scored for obstacles, crossings, bends, and distance, with A* search when simple paths are blocked. Dense cases can still need review; warnings flag where the result may need attention.</p></article><article><span class="mono">02 / YOUR FINAL SAY</span><h3>You can still adjust the result.</h3><p>Move a service, choose a port, or draw a manual route in Studio. Your positions and visual overrides stay in the <code>.dgm</code> file, so the next render preserves your decisions.</p></article><article><span class="mono">03 / PRIVATE BY DESIGN</span><h3>Your diagrams. Yours alone.</h3><p>Local Studio saves files on your device, and the browser editor keeps work in browser storage. We commit that Dumb Diagrams servers will never receive or store your diagrams, including in the planned in-browser Studio. <a href={url('privacy/')}>Read the privacy details.</a></p></article><article><span class="mono">04 / LLM-FIRST, TOKEN-CONSCIOUS</span><h3>Use tokens for the architecture.</h3><p>Ask an agent to write compact source instead of issuing repeated shape-by-shape MCP tool calls. Letting the engine handle layout can reduce token use and make lighter models practical. Savings depend on the model, context, and workflow.</p></article></div>
     </section>
 
