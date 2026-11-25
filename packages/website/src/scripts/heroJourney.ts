@@ -23,9 +23,9 @@ journeys.forEach((journey) => {
   let typingFrame = 0;
   let promptStarted = false;
   // The journey plays 1 -> 2 -> 3 once on its own, then waits. Any manual choice ends the autoplay.
-  // Step 1 holds only briefly after the terminal finishes typing; step 2 waits for the prompt.
+  // Step 1 holds only briefly after the terminal finishes typing; step 2 likewise after the prompt.
   const terminalHold = 1400;
-  const stepDurations = [terminalHold, 9000];
+  const stepDurations = [terminalHold, 1600];
   let autoTimer = 0;
   let autoplay = !reduced.matches;
   let visible = !("IntersectionObserver" in window);
@@ -71,6 +71,7 @@ journeys.forEach((journey) => {
     promptElement.scrollTop = promptElement.scrollHeight;
     updateControls();
     journey.dispatchEvent(new CustomEvent("hero-journey:prompt-complete", { bubbles: true }));
+    if (current === 1) scheduleAdvance();
   }
 
   function typePrompt() {
@@ -104,6 +105,8 @@ journeys.forEach((journey) => {
     if (!autoplay || !visible || current >= 2) return;
     // Do not start the step-1 clock until the terminal run has finished.
     if (current === 0 && terminal && terminal.dataset.terminalComplete !== "true") return;
+    // Same for step 2: the clock starts once the prompt has finished typing.
+    if (current === 1 && !promptDone) return;
     const duration = stepDurations[current];
     journey.style.setProperty("--journey-step-ms", `${duration}ms`);
     // Restart the progress line for the current step.
