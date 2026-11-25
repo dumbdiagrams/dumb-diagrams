@@ -127,3 +127,13 @@
   @container (max-width: 390px) { .journey-stage-nav { gap: 3px; font-size: 11px; letter-spacing: 0; } .journey-stage-nav button { padding: 0 8px 0 4px; gap: 5px; } .journey-stage-number { width: 24px; height: 24px; font-size: 12px; } .journey-stage-progress { left: 32px; right: 8px; } .ide-editor { display: none; } .ide-agent { width: 100%; border-left: 0; } .studio-tools { display: none; } .studio-source { width: 46%; min-width: 120px; } .studio-source-actions span:nth-child(3) { display: none; } .studio-code { font-size: 6px; } .studio-canvas-label { padding-inline: 8px; font-size: 7px; } }
   @media (prefers-reduced-motion: reduce) { .hero-journey.is-enhanced .journey-stage-panel[data-entering], .hero-journey.is-enhanced [data-stage-panel][data-active] :is(.ide-code .line, .ide-agent-steps li) { animation: none; opacity: 1; } .journey-next, .journey-stage-progress { transition: none; animation: none !important; } }
 }
+@layer components {
+  @container (max-width: 550px) {
+    .studio-doc, .studio-ghost { display: none; }
+    .studio-toolbar { padding-inline: 12px; }
+    .studio-tabstrip { gap: 10px; padding-inline: 10px; }
+    .studio-brand .dd-wordmark { display: none; }
+    .ide-prompt { height: 120px; }
+    .ide-agent { padding: 12px; gap: 10px; }
+  }
+}
