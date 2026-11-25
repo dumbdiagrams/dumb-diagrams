@@ -1478,3 +1478,242 @@
     gap: 8px;
   }
 }
+
+/* refresh: tab strip */
+.app .studio-tabbar {
+  min-height: 44px;
+  border-bottom: 0;
+  background: var(--tab-ground);
+}
+
+
+.app .studio-tabbar-leading {
+  gap: 4px;
+  padding: 0 6px 0 6px;
+}
+
+
+.app .studio-tabbar-leading .top-menu-trigger {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+}
+
+
+.app .studio-tabbar-leading .top-menu-trigger:hover,
+.app .studio-tabbar-leading .top-menu-trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+
+.app .workspace-tabs {
+  gap: 0;
+  padding-left: 8px;
+}
+
+
+.app .workspace-tab-scroll {
+  align-items: flex-end;
+  gap: 2px;
+  padding-top: 0;
+}
+
+
+.app .workspace-tab {
+  --workspace-tab-active: var(--surface-solid);
+  min-height: 30px;
+  height: 30px;
+  margin-bottom: 3px;
+  overflow: visible;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+
+.app .workspace-tab-select {
+  min-height: 30px;
+  height: 100%;
+  gap: 8px;
+  padding-left: 12px;
+  border-radius: 8px;
+  font-weight: inherit;
+}
+
+
+.app .workspace-tab-label {
+  font-size: 13px;
+}
+
+
+.app .workspace-tab-filename {
+  color: var(--muted);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+
+.app .workspace-tab:not(.is-active):hover {
+  background: color-mix(in srgb, var(--surface-solid) 60%, transparent);
+  color: var(--ink);
+}
+
+
+.app .workspace-tab:not(.is-active) + .workspace-tab:not(.is-active)::before {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -1px;
+  width: 1px;
+  background: var(--line-strong);
+  content: "";
+}
+
+
+.app .workspace-tab.is-active {
+  height: 36px;
+  min-height: 36px;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+
+.app .workspace-tab.is-active .workspace-tab-select {
+  min-height: 36px;
+  border-radius: 10px 0 0 0;
+}
+
+
+/* Chrome-style flares that join the active tab to the toolbar below. */
+.app .workspace-tab.is-active::before,
+.app .workspace-tab.is-active::after {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  height: 10px;
+  background: none;
+  content: "";
+  pointer-events: none;
+}
+
+
+.app .workspace-tab.is-active::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--surface-solid) 10px);
+}
+
+
+.app .workspace-tab.is-active::after {
+  top: auto;
+  right: -10px;
+  left: auto;
+  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--surface-solid) 10px);
+}
+
+
+.app .workspace-tab-close {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  margin-right: 7px;
+  border-radius: 6px;
+  opacity: 0.7;
+}
+
+
+.app .workspace-tab.is-active .workspace-tab-close:hover,
+.app .workspace-tab-close:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  box-shadow: none;
+  opacity: 1;
+}
+
+
+.app .workspace-tab-dirty {
+  background: #f0531e;
+}
+
+
+.app .workspace-tab-new-control {
+  height: 36px;
+  align-self: flex-end;
+  margin-bottom: 0;
+}
+
+
+.app .workspace-tab-new {
+  flex-basis: 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+
+.app .workspace-tab-new:hover,
+.app .workspace-tab-new:focus-visible {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  transform: none;
+}
+
+
+.app .studio-tabbar-actions {
+  gap: 4px;
+  padding: 0 10px 0 6px;
+}
+
+
+.app .studio-tabbar-actions .icon-button,
+.app .studio-tabbar-actions .top-menu-trigger {
+  height: 32px;
+  min-height: 32px;
+  border-radius: var(--radius-control);
+}
+
+
+.app .studio-tabbar-actions .icon-button:hover,
+.app .studio-tabbar-actions .top-menu-trigger:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+
+.app .hosted-privacy-trigger {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 9px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+
+.app .hosted-privacy-trigger::before {
+  width: 13px;
+  height: 13px;
+  background: var(--success);
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+
+.app .hosted-privacy-trigger:hover {
+  background: var(--surface-hover);
+}
