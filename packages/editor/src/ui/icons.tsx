@@ -313,3 +313,11 @@ export function IconFile(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconUngroup(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="2.5" y="4" width="13" height="10" rx="1.5" strokeDasharray="2.4 2.2" />
+    </IconBase>
+  );
+}
