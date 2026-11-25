@@ -17,6 +17,13 @@ const prompt = readFileSync(resolve(heroBundle, 'user-prompt.md'), 'utf8').trimE
 const source = readFileSync(resolve(heroBundle, 'diagram.dgm'), 'utf8').trimEnd();
 // Each source line carries its index so the editor can reveal them one after another.
 const lineIndex = [{ line(node: { properties: Record<string, unknown> }, line: number) { node.properties.style = `--i: ${line - 1}`; } }];
+const previewSource = readFileSync(resolve('public/diagrams/aws-medium-image-thumbnail-pipeline-preview.svg'), 'utf8');
+// Inline the real rendered diagram so Studio can draw it in: edges trace, icons and step badges pop.
+let drawIndex = 0;
+const inlineDiagram = previewSource
+  .replace(/<svg\b([^>]*?)\swidth="\d+"\s+height="\d+"/, '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS image thumbnail pipeline diagram" preserveAspectRatio="xMidYMid meet"')
+  .replace(/(<g id="edge-[^"]*" class="edge[^"]*">\s*)<path /g, (_m, g) => `${g}<path pathLength="1" style="--i:${drawIndex++}" `)
+  .replace(/<(image|circle class="edge-badge-circle"|text class="edge-badge-text")/g, (_m, t) => `<${t} style="--p:${drawIndex++ % 9}"`);
 const preview = readFileSync(resolve('public/diagrams/aws-medium-image-thumbnail-pipeline-preview.svg'), 'utf8');
 const dimensions = preview.match(/<svg\b[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/);
 if (!dimensions) throw new Error('Missing Image thumbnail pipeline preview dimensions');
@@ -87,24 +94,35 @@ const previewHeight = Number(dimensions[2]);
 
     <section id="journey-stage-studio" class="journey-stage-panel" role="tabpanel" aria-labelledby="journey-stage-tab-2" data-stage-panel="2" aria-hidden="true">
       <div class="studio-window" aria-label="Dumb Diagrams Studio preview">
-        <div class="studio-titlebar">
+        <div class="studio-tabstrip">
           <span class="studio-brand"><Image src={logo} width={28} alt="" loading="lazy" decoding="async" /> <span class="dd-wordmark">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span></span>
-          <span class="studio-tabs"><span>Async Docs</span><span class="studio-tab-active">Image thumbnail pipeline</span><span aria-hidden="true">＋</span></span>
-          <span class="studio-title-actions" aria-hidden="true">☼ &nbsp;? Help</span>
+          <span class="studio-tabs"><span class="studio-tab">Async docs</span><span class="studio-tab studio-tab-active">Image thumbnail pipeline</span><span class="studio-tab-new" aria-hidden="true"><JourneyIcon name="plus" size={14} /></span></span>
+          <span class="studio-title-actions" aria-hidden="true"><JourneyIcon name="sun" size={16} /><span>Help</span></span>
         </div>
-        <div class="studio-toolbar"><strong>Image thumbnail pipeline</strong><span class="studio-file-name">diagram.dgm</span><span class="studio-toolbar-spacer"></span><span class="studio-edit-tools"><span>⌁ Auto-fix</span><span>▦ Snap to grid</span></span><span class="studio-valid">● Valid</span><span class="studio-export">↓ Export</span></div>
+        <div class="studio-toolbar">
+          <span class="studio-doc"><strong>Image thumbnail pipeline</strong><span class="studio-file-name">diagram.dgm</span></span>
+          <span class="studio-toolbar-spacer"></span>
+          <span class="studio-pill studio-live"><i></i>Live</span>
+          <span class="studio-pill studio-valid"><JourneyIcon name="check" size={13} stroke={2.4} />Valid</span>
+          <span class="studio-ghost"><JourneyIcon name="wand" size={15} />Auto-fix</span>
+          <span class="studio-ghost"><JourneyIcon name="magnet" size={15} />Snap</span>
+          <span class="studio-export"><JourneyIcon name="download" size={15} />Export<JourneyIcon name="chev" size={13} /></span>
+        </div>
         <div class="studio-body">
-          <div class="studio-tools" aria-label="Studio editing tools"><span class="is-active" title="Select">↖</span><span title="Boundaries">▭</span><span title="Resources">▦</span><span title="Text">T</span><span title="Notes">▤</span><span title="Styles">⌁</span><span title="Layers">▱</span><i></i><span class="studio-source-tool" title="Source">‹›</span></div>
-          <aside class="studio-source" aria-label="Diagram source">
-            <div class="studio-source-head"><strong>Source</strong><span aria-hidden="true">×</span></div>
-            <div class="studio-source-actions"><span>Format</span><span>Copy</span><span>Reset example</span></div>
-            <pre class="studio-code" tabindex="0" aria-label="Diagram source code"><code>{source}</code></pre>
-          </aside>
-          <div class="studio-canvas" aria-label="Rendered image thumbnail pipeline diagram">
-            <div class="studio-canvas-grid"></div>
-            <div class="studio-canvas-label">Image thumbnail pipeline <span>·</span> automatic layout</div>
-            <img src={url('diagrams/aws-medium-image-thumbnail-pipeline-preview.svg')} alt="Rendered AWS image thumbnail pipeline diagram" width={previewWidth} height={previewHeight} loading="lazy" decoding="async" />
-            <div class="studio-zoom" aria-hidden="true"><span>⌗</span><span>100%</span><span>−</span><span>＋</span></div>
+          <div class="studio-tools" aria-label="Studio editing tools">
+            <span class="is-active" title="Select"><JourneyIcon name="pointer" size={18} /></span>
+            <span title="Boundaries"><JourneyIcon name="frame" size={18} /></span>
+            <span title="Resources"><JourneyIcon name="grid4" size={18} /></span>
+            <span title="Text"><JourneyIcon name="type" size={18} /></span>
+            <span title="Notes"><JourneyIcon name="note" size={18} /></span>
+            <span title="Styles"><JourneyIcon name="wand" size={18} /></span>
+            <span title="Layers"><JourneyIcon name="layers" size={18} /></span>
+            <i></i>
+            <span class="studio-source-tool" title="Source"><JourneyIcon name="code" size={18} /></span>
+          </div>
+          <div class="studio-canvas">
+            <div class="studio-artboard"><Fragment set:html={inlineDiagram} /></div>
+            <div class="studio-zoom" aria-hidden="true"><span><JourneyIcon name="minus" size={14} /></span><span class="studio-zoom-readout">100%</span><span><JourneyIcon name="plus" size={14} /></span><span class="studio-zoom-fit"><JourneyIcon name="fit" size={14} /></span></div>
           </div>
         </div>
       </div>
