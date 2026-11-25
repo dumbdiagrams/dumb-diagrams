@@ -22,6 +22,11 @@ journeys.forEach((journey) => {
   let promptDone = reduced.matches;
   let typingFrame = 0;
   let promptStarted = false;
+  // The journey plays 1 -> 2 -> 3 once on its own, then waits. Any manual choice ends the autoplay.
+  const stepDurations = [7500, 9000];
+  let autoTimer = 0;
+  let autoplay = !reduced.matches;
+  let visible = !("IntersectionObserver" in window);
 
   const messages = [
     "Create a project, then open it with your coding agent to draft a .dgm file.",
@@ -85,11 +90,31 @@ journeys.forEach((journey) => {
     typingFrame = requestAnimationFrame(frame);
   }
 
-  function setStage(stage: number) {
+  function stopAutoplay() {
+    autoplay = false;
+    window.clearTimeout(autoTimer);
+    journey.classList.remove("is-timing");
+  }
+
+  function scheduleAdvance() {
+    window.clearTimeout(autoTimer);
+    journey.classList.remove("is-timing");
+    if (!autoplay || !visible || current >= 2) return;
+    const duration = stepDurations[current];
+    journey.style.setProperty("--journey-step-ms", `${duration}ms`);
+    // Restart the progress line for the current step.
+    void journey.offsetWidth;
+    journey.classList.add("is-timing");
+    autoTimer = window.setTimeout(() => setStage(current + 1, true), duration);
+  }
+
+  function setStage(stage: number, auto = false) {
+    if (!auto) stopAutoplay();
     const target = Math.max(0, Math.min(2, stage));
     current = target;
     if (current === 1) typePrompt();
     updateControls();
+    scheduleAdvance();
   }
 
   journey.classList.add("is-enhanced");
@@ -118,11 +143,23 @@ journeys.forEach((journey) => {
       promptStarted = false;
       promptDone = reduced.matches;
       promptElement.textContent = fullPrompt;
-      setStage(0);
+      autoplay = !reduced.matches;
+      setStage(0, true);
     }
   });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) scheduleAdvance();
+        else window.clearTimeout(autoTimer);
+      },
+      { threshold: 0.4 },
+    ).observe(journey);
+  }
   reduced.addEventListener("change", () => {
     if (reduced.matches) {
+      stopAutoplay();
       cancelAnimationFrame(typingFrame);
       finishPrompt();
       updateControls();
@@ -130,4 +167,5 @@ journeys.forEach((journey) => {
   });
 
   updateControls();
+  scheduleAdvance();
 });
