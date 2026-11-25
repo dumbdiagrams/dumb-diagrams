@@ -321,3 +321,21 @@ export function IconUngroup(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconTerminal(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="2" y="3" width="14" height="12" rx="2" />
+      <path d="M5 7.2 7.4 9 5 10.8M9 11h3.5" />
+    </IconBase>
+  );
+}
+
+export function IconCompass(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="9" cy="9" r="6.5" />
+      <path d="m11.6 6.4-1.4 3.8-3.8 1.4 1.4-3.8z" />
+    </IconBase>
+  );
+}

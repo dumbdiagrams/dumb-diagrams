@@ -1,0 +1,264 @@
+/* Welcome dialog from the Claude Design board: story on the left, setup on the right. */
+.app .hosted-welcome-modal {
+  position: relative;
+  width: min(900px, calc(100vw - 32px)) !important;
+  max-height: calc(100vh - 28px);
+  overflow: hidden;
+  border-radius: var(--radius-dialog);
+}
+
+/* Keep the accessible title and Escape/close behaviour, but let the layout own the visible heading. */
+.app .hosted-welcome-modal .modal-header {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.app .hosted-welcome-modal .modal-header > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app .hosted-welcome-modal .modal-body {
+  padding: 0;
+  overflow: auto;
+}
+
+.welcome-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+
+.welcome-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 32px 32px 28px;
+}
+
+.welcome-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.welcome-eyebrow strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.welcome-eyebrow strong::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-warm);
+}
+
+.welcome-title {
+  margin: 0;
+  color: var(--accent);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.welcome-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.welcome-point {
+  display: flex;
+  gap: 14px;
+}
+
+.welcome-point-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  color: var(--accent);
+}
+
+.welcome-point-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.welcome-point h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.welcome-point p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.welcome-links {
+  display: flex;
+  gap: 20px;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.welcome-links a {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration-color: var(--accent-warm);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.welcome-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 32px 28px 24px;
+  border-left: 1px solid var(--line);
+  background: var(--surface-muted);
+}
+
+.welcome-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--brand-navy-deep, #112d51);
+  color: #fff;
+}
+
+.welcome-agent h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.welcome-agent h4 svg {
+  width: 18px;
+  height: 18px;
+}
+
+.welcome-agent p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.welcome-agent code:not(.welcome-command) {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.welcome-command {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.welcome-command span {
+  color: #f7982c;
+}
+
+.welcome-browser {
+  padding: 16px 18px;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px;
+  background: var(--surface-solid) !important;
+}
+
+.welcome-browser strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.welcome-browser p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.welcome-browser code {
+  font-size: 12px;
+}
+
+.welcome-check {
+  margin-top: 2px;
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.welcome-actions .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.welcome-actions .text-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 760px) {
+  .welcome-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-side {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .welcome-title {
+    font-size: 30px;
+  }
+}

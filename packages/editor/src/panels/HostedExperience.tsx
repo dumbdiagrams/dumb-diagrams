@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CreditsNotice } from "./CreditsNotice";
+import { IconCompass, IconLock, IconMonitor, IconTerminal } from "../ui/icons";
 import { Modal } from "../ui/Modal";
 import {
   BrowserCompatibilityMessage,
@@ -187,60 +188,97 @@ export function HostedExperience({
         subtitle="A browser editor for your local diagrams."
         onClose={closeWelcome}
         className="hosted-welcome-modal"
-        width={620}
+        width={900}
       >
-        <div className="hosted-privacy-copy">
-          <p className="hosted-privacy-lead">Your diagrams stay on your device.</p>
-          <p>
-            Studio opens, edits, renders, and saves diagrams in your browser or files you choose. We never upload,
-            collect, store, or process your diagram contents on our servers. Studio has no analytics or diagram
-            telemetry.
-          </p>
-          <p>Workspace recovery uses local browser storage. Saving and exporting create files on your device.</p>
-          <p>
-            Hosting requests deliver the application and bundled icons and expose ordinary request metadata and
-            requested icon paths. They do not include your diagram source or imported file contents. Clearing browser
-            storage can remove browser-saved work, so keep important diagrams in local <code>.dgm</code> files.
-          </p>
-          <div className="hosted-agent-note">
-            <strong>Pair Studio with your coding agent</strong>
-            <p>
-              Install the CLI and run <code>dgm init</code> in your project. Your agent writes the <code>.dgm</code>{" "}
-              file and Studio draws it live. You can still browse examples and open a local file here without setup.
+        <div className="welcome-layout">
+          <div className="welcome-main">
+            <p className="welcome-eyebrow">
+              <strong>Studio runs locally</strong>
+              <span>A browser editor for your local diagrams</span>
+            </p>
+            <h3 className="welcome-title">
+              Your diagrams stay
+              <br />
+              on your device.
+            </h3>
+            <p className="welcome-lead">
+              Studio opens, edits, renders, and saves diagrams in your browser or files you choose. We never upload,
+              collect, store, or process your diagram contents on our servers. Studio has no analytics or diagram
+              telemetry.
+            </p>
+            <div className="welcome-point">
+              <span className="welcome-point-icon" aria-hidden="true">
+                <IconMonitor />
+              </span>
+              <div>
+                <h4>Workspace recovery uses local browser storage</h4>
+                <p>
+                  Saving and exporting create files on your device. Clearing browser storage can remove browser-saved
+                  work, so keep important diagrams in local <code>.dgm</code> files.
+                </p>
+              </div>
+            </div>
+            <div className="welcome-point">
+              <span className="welcome-point-icon" aria-hidden="true">
+                <IconLock />
+              </span>
+              <div>
+                <h4>Hosting only delivers the app and icons</h4>
+                <p>
+                  Requests expose ordinary request metadata and requested icon paths, never your diagram source or
+                  imported file contents.
+                </p>
+              </div>
+            </div>
+            <p className="welcome-links">
+              <a href={DOCS_URL} target="_blank" rel="noreferrer">
+                Read the setup guide
+              </a>
+              <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+                View the source code
+              </a>
             </p>
           </div>
-          {!isCurrentBrowserStrictGoogleChrome() && (
-            <div className="hosted-setup-note browser-compatibility-inline" role="note">
-              <strong>Google Chrome is recommended.</strong>
-              <BrowserCompatibilityMessage />
+          <div className="welcome-side">
+            <div className="welcome-agent">
+              <h4>
+                <IconTerminal aria-hidden="true" />
+                Pair Studio with your coding agent
+              </h4>
+              <p>
+                Dumb Diagrams is LLM-first: your agent writes the <code>.dgm</code>, Studio is where you review and
+                refine it. Install the CLI and run init in your project.
+              </p>
+              <code className="welcome-command">
+                <span aria-hidden="true">$</span> npm i -g create-dumb-diagrams && dumbdiagrams init
+              </code>
+              <p>You can still browse examples and open a local file here without setup.</p>
             </div>
-          )}
-          <p className="hosted-links">
-            <a href={DOCS_URL} target="_blank" rel="noreferrer">
-              Read the setup guide
-            </a>
-            <span aria-hidden="true"> · </span>
-            <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
-              View the source code
-            </a>
-          </p>
-          <label className="hosted-check">
-            <input
-              type="checkbox"
-              checked={welcomeDontShow}
-              onChange={(event) => setWelcomeDontShow(event.target.checked)}
-            />{" "}
-            Don’t show this welcome again
-          </label>
-          <div className="modal-actions modal-actions-spread">
-            {!preferences.tourDismissed && (
-              <button type="button" className="text-button" onClick={startTour}>
-                Start quick tour
-              </button>
+            {!isCurrentBrowserStrictGoogleChrome() && (
+              <div className="welcome-browser browser-compatibility-inline" role="note">
+                <strong>Google Chrome is recommended.</strong>
+                <BrowserCompatibilityMessage />
+              </div>
             )}
-            <button type="button" className="primary-button" onClick={closeWelcome}>
-              Continue to Studio
-            </button>
+            <label className="hosted-check welcome-check">
+              <input
+                type="checkbox"
+                checked={welcomeDontShow}
+                onChange={(event) => setWelcomeDontShow(event.target.checked)}
+              />{" "}
+              Don’t show this welcome again
+            </label>
+            <div className="welcome-actions">
+              {!preferences.tourDismissed && (
+                <button type="button" className="text-button" onClick={startTour}>
+                  <IconCompass aria-hidden="true" />
+                  Start quick tour
+                </button>
+              )}
+              <button type="button" className="primary-button" onClick={closeWelcome}>
+                Continue to Studio
+              </button>
+            </div>
           </div>
         </div>
       </Modal>
