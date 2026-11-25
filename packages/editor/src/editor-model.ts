@@ -119,15 +119,37 @@ export function setResourceIconSize(doc: DiagramDocument, id: string, size: Reso
   return next;
 }
 
+/** Vertical gap between a resource icon and its label; mirrors the runtime layout. */
+const RESOURCE_LABEL_GAP = 4;
+
 export function setResourceLabelPosition(
   doc: DiagramDocument,
   id: string,
   position: ResourceLabelPosition,
+  layout?: LayoutResult,
 ): DiagramDocument {
   const next = cloneDocument(doc);
   const resource = next.resources.find((candidate) => candidate.id === id);
   if (!resource) return doc;
+  const previous = resource.label.position ?? "bottom";
   resource.label = { ...resource.label, position };
+  // The icon is the anchor: moving the label above or below it must not move the icon, so the node's
+  // origin shifts by the label block that changes sides. Connectors follow the icon and stay attached.
+  const node = layout?.nodes.find((candidate) => candidate.id === id);
+  if (node && previous !== position) {
+    const shift = node.label.h + RESOURCE_LABEL_GAP;
+    const view = getDefaultView(next);
+    const place = view.places[id] ?? {};
+    if (!place.locked) {
+      view.places[id] = {
+        ...place,
+        x: Math.round(place.x ?? node.obstacle.x),
+        y: Math.round((place.y ?? node.obstacle.y) + (position === "top" ? -shift : shift)),
+        pin: true,
+        manual: true,
+      };
+    }
+  }
   return next;
 }
 

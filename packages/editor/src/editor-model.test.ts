@@ -1494,3 +1494,21 @@ describe("annotation resize keeps notes fitted", () => {
     expect(widened).not.toHaveProperty("h");
   });
 });
+
+describe("studio bug regressions", () => {
+  it("keeps the icon where it is when the display label moves above or below it", () => {
+    const doc = createAsyncDocsFixture();
+    const before = layoutDocument(doc).nodes.find((node) => node.id === "client")!;
+
+    const above = setResourceLabelPosition(doc, "client", "top", layoutDocument(doc));
+    const aboveNode = layoutDocument(above).nodes.find((node) => node.id === "client")!;
+    expect(Math.abs(aboveNode.icon.x - before.icon.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(aboveNode.icon.y - before.icon.y)).toBeLessThanOrEqual(1);
+    expect(aboveNode.label.y).toBeLessThan(aboveNode.icon.y);
+
+    const below = setResourceLabelPosition(above, "client", "bottom", layoutDocument(above));
+    const belowNode = layoutDocument(below).nodes.find((node) => node.id === "client")!;
+    expect(Math.abs(belowNode.icon.x - before.icon.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(belowNode.icon.y - before.icon.y)).toBeLessThanOrEqual(1);
+  });
+});

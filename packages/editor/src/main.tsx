@@ -2528,7 +2528,7 @@ function App() {
             onSetResourceLabelPosition={(position) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
-              mutateCurrent((doc) => setResourceLabelPosition(doc, resource.id, position));
+              mutateCurrent((doc) => setResourceLabelPosition(doc, resource.id, position, compiled.layout ?? undefined));
             }}
             onSetGroupLabelPosition={(position) => {
               const group = selection.find((item) => item.kind === "group");
