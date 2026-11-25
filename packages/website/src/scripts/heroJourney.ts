@@ -23,8 +23,9 @@ journeys.forEach((journey) => {
   let typingFrame = 0;
   let promptStarted = false;
   // The journey plays 1 -> 2 -> 3 once on its own, then waits. Any manual choice ends the autoplay.
-  // Step 2's staged reveal (typing, code lines, agent steps) settles at ~5.5s; hold briefly, then advance.
-  const stepDurations = [7500, 6600];
+  // Step 1 holds only briefly after the terminal finishes typing; step 2 waits for the prompt.
+  const terminalHold = 1400;
+  const stepDurations = [terminalHold, 9000];
   let autoTimer = 0;
   let autoplay = !reduced.matches;
   let visible = !("IntersectionObserver" in window);
@@ -101,6 +102,8 @@ journeys.forEach((journey) => {
     window.clearTimeout(autoTimer);
     journey.classList.remove("is-timing");
     if (!autoplay || !visible || current >= 2) return;
+    // Do not start the step-1 clock until the terminal run has finished.
+    if (current === 0 && terminal && terminal.dataset.terminalComplete !== "true") return;
     const duration = stepDurations[current];
     journey.style.setProperty("--journey-step-ms", `${duration}ms`);
     // Restart the progress line for the current step.
@@ -117,6 +120,10 @@ journeys.forEach((journey) => {
     updateControls();
     scheduleAdvance();
   }
+
+  terminal.addEventListener("terminal:complete", () => {
+    if (current === 0) scheduleAdvance();
+  });
 
   journey.classList.add("is-enhanced");
   tabs.forEach((tab, index) => {
