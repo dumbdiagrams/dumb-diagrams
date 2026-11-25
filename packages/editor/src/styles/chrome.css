@@ -1717,3 +1717,372 @@
 .app .hosted-privacy-trigger:hover {
   background: var(--surface-hover);
 }
+
+/* refresh: toolbar */
+.app .floating-topbar {
+  display: flex;
+  height: 52px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface-solid);
+}
+
+
+.app .topbar-left {
+  flex: 0 1 auto;
+  gap: 8px;
+}
+
+
+.app .topbar-center {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+
+.app .topbar-right {
+  flex: 1 1 auto;
+  gap: 6px;
+}
+
+
+.app .document-name-field {
+  width: auto;
+  height: 34px;
+  min-width: 120px;
+  max-width: 260px;
+  flex: 0 1 auto;
+  gap: 0;
+  margin-left: -6px;
+  padding: 0 4px 0 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+}
+
+
+.app .document-name-field:hover {
+  border-color: var(--line);
+  background: var(--surface-muted);
+}
+
+
+.app .document-name-field:focus-within {
+  border-color: var(--highlight);
+  background: var(--surface-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--highlight) 16%, transparent);
+}
+
+
+.app .title-input {
+  height: 30px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  padding: 0 4px 0 10px;
+}
+
+
+.app .document-name-edit {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+  border-radius: 7px;
+}
+
+
+.app .document-name-edit:hover,
+.app .document-name-edit:focus-visible {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+
+
+.app .file-name {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+
+/* File-sync pill: ten states share one shape, colour comes from the dot. */
+.app .file-sync-indicator {
+  --sync: var(--muted);
+  min-height: 28px;
+  height: 28px;
+  gap: 7px;
+  padding: 0 11px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--artboard);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+
+.app .file-sync-indicator:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+
+.app .file-sync-dot {
+  width: 7px;
+  height: 7px;
+  flex-basis: 7px;
+  background: var(--sync);
+}
+
+
+.app .file-sync-indicator.is-watching {
+  --sync: var(--success);
+  color: var(--success);
+}
+
+
+.app .file-sync-indicator.is-watching .file-sync-dot,
+.app .file-sync-indicator.is-pending .file-sync-dot,
+.app .file-sync-indicator.is-saving .file-sync-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sync) 22%, transparent);
+}
+
+
+.app .file-sync-indicator.is-pending,
+.app .file-sync-indicator.is-saving {
+  --sync: var(--highlight);
+  color: var(--highlight);
+}
+
+
+.app .file-sync-indicator.is-connecting,
+.app .file-sync-indicator.is-browser-only {
+  --sync: var(--muted);
+}
+
+
+.app .file-sync-indicator.is-conflict,
+.app .file-sync-indicator.is-invalid,
+.app .file-sync-indicator.is-unsaved {
+  --sync: var(--warn);
+  color: var(--warn);
+}
+
+
+.app .file-sync-indicator.is-unavailable,
+.app .file-sync-indicator.is-save-error {
+  --sync: var(--danger);
+  color: var(--danger);
+}
+
+
+.app .file-sync-indicator .file-sync-dot {
+  background: var(--sync);
+}
+
+
+.app .auto-fix-button,
+.app .snap-toggle {
+  min-height: 34px;
+  height: 34px;
+  gap: 7px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: none;
+}
+
+
+.app .auto-fix-button svg,
+.app .snap-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+
+.app .auto-fix-button:hover:not(:disabled),
+.app .snap-toggle:hover {
+  border: 0;
+  background: var(--surface-hover);
+  box-shadow: none;
+  color: var(--ink);
+}
+
+
+.app .snap-toggle.is-active {
+  border: 0;
+  background: var(--highlight-soft);
+  box-shadow: none;
+  color: var(--highlight);
+}
+
+
+.app .snap-toggle.is-active:hover {
+  background: var(--highlight-soft);
+  color: var(--highlight);
+}
+
+
+.app .entity-navigator-trigger {
+  min-height: 34px;
+  height: 34px;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+
+.app .entity-navigator-trigger:hover,
+.app .entity-navigator-trigger[aria-expanded="true"] {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+
+.app .status-pill {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+
+.app .status-pill:not(.has-errors)::before {
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  content: "";
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+
+.app .status-pill.has-errors {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+
+.app .diagram-context-pill {
+  height: 26px;
+  padding: 0 10px;
+  border-color: var(--line);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+
+.app .diagram-context-pill.is-empty {
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+
+.app .dirty-pill {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+
+.app .text-button {
+  height: 34px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+
+.app .text-button:hover {
+  background: var(--surface-hover);
+}
+
+
+.app .history-controls {
+  gap: 0;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+
+.app .history-controls .icon-button {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-control);
+}
+
+
+.app .icon-button:hover {
+  background: var(--surface-hover);
+}
+
+
+.app .topbar-group {
+  margin-left: 6px;
+}
+
+
+.app .export-menu {
+  height: 34px;
+  border-radius: var(--radius-control);
+}
+
+
+.app .export-menu .primary-button {
+  height: 34px;
+  min-height: 34px;
+  padding-block: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+
+.app .export-menu .primary-button:not(.caret) {
+  padding-inline: 12px 13px;
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+
+.app .export-menu .primary-button.caret {
+  width: 32px;
+  padding-inline: 0;
+  border-left: 1px solid color-mix(in srgb, var(--action-text) 22%, transparent);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+
+.app .export-primary svg {
+  width: 16px;
+  height: 16px;
+}
