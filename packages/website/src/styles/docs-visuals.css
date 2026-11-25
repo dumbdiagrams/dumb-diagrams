@@ -256,3 +256,11 @@
     .rejected-path, .crossing-mark { stroke: Highlight; }
   }
 }
+
+/* refresh: legible figure chrome in the new identity */
+@layer pages {
+  .figure-chip { font-size: 10px; padding: 5px 9px; }
+  .pipeline-controls button, .route-controls button, .quality-controls button { min-height: 52px; font: 600 13px var(--sans); letter-spacing: 0; }
+  .pipeline-controls button span, .route-controls button span, .quality-controls button span { font: 700 10px var(--mono); letter-spacing: .08em; }
+  .figure-heading h3 { font-size: 22px; }
+}

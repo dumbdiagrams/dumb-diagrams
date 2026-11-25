@@ -32,7 +32,7 @@ export default defineConfig({
   markdown: {
     processor: unified(),
     shikiConfig: {
-      theme: 'github-light',
+      theme: 'github-dark',
       langs: [dgmLanguage],
     },
   },
