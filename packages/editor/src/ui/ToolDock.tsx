@@ -42,6 +42,11 @@ export function ToolDock({ active, onChange }: { active: ToolId; onChange: (tool
           aria-pressed={active === tool.id}
         >
           <tool.Icon />
+          {tool.shortcut && (
+            <span className="tool-key" aria-hidden="true">
+              {tool.shortcut}
+            </span>
+          )}
         </button>
       ))}
     </nav>

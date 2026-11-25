@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { WorkspaceTab } from "../state/workspace";
-import { IconClose, IconPlus } from "../ui/icons";
+import { IconClose, IconFile, IconPlus } from "../ui/icons";
 
 export function WorkspaceTabs({
   tabs,
@@ -216,6 +216,7 @@ export function WorkspaceTabs({
                 {tab.source !== tab.savedSource && (
                   <span className="workspace-tab-dirty" aria-label="Unsaved changes" />
                 )}
+                <IconFile className="workspace-tab-icon" aria-hidden="true" />
                 <span className="workspace-tab-label">{label}</span>
                 {tab.filename && <span className="workspace-tab-filename">{tab.filename}</span>}
               </button>

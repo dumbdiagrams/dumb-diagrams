@@ -50,7 +50,9 @@ export function EntityNavigator({
         aria-controls="entity-navigator-dialog"
         onClick={() => setOpen((current) => !current)}
       >
-        Canvas items
+        <span>Canvas items</span>
+        <span className="entity-navigator-count">{entities.length}</span>
+        <span className="entity-navigator-chevron" aria-hidden="true" />
       </button>
       {open && (
         <div id="entity-navigator-dialog" className="entity-navigator-popover" role="dialog" aria-label="Canvas items">

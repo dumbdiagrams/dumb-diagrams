@@ -1,0 +1,159 @@
+/* Tool rail key hints, canvas items count, tab icons and the dotted canvas from the Claude Design "Main" board. */
+
+.app .tool-dock button .tool-key {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  color: var(--muted);
+  font: 700 9px/1 var(--font-brand, "Manrope", sans-serif);
+  pointer-events: none;
+}
+
+.app .tool-dock button.is-active .tool-key {
+  color: color-mix(in srgb, var(--action-text) 78%, transparent);
+}
+
+.app .entity-navigator-count {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.app .entity-navigator-chevron {
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 2px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.app .entity-navigator-trigger[aria-expanded="true"] .entity-navigator-chevron {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+.app .workspace-tab-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--muted);
+}
+
+.app .workspace-tab.is-active .workspace-tab-icon {
+  color: var(--brand-navy);
+}
+
+/* Warm ground with a quiet dot grid; the artboard is a card. */
+.app .canvas-stage {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--canvas-tint) 85%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 24px 24px;
+  background-position: 0 0;
+}
+
+.app .diagram-svg {
+  border-radius: 10px;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--canvas-tint) 70%, transparent) 1px,
+    transparent 1.3px
+  );
+  background-size: 24px 24px;
+  background-position: 12px 12px;
+  box-shadow: var(--artboard-shadow);
+}
+
+.app .diagram-svg svg {
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.app .entity-navigator-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Canvas items popover: compact rows, name first, kind on the right. */
+.app .entity-navigator-popover {
+  width: 340px;
+  padding: 8px;
+  border-radius: 14px;
+}
+
+.app .entity-navigator-focus,
+.app .entity-navigator-item {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  outline: 0;
+}
+
+.app .entity-navigator-focus {
+  color: var(--brand-navy);
+}
+
+.app .entity-navigator-item:hover,
+.app .entity-navigator-item:focus-visible,
+.app .entity-navigator-focus:hover,
+.app .entity-navigator-focus:focus-visible {
+  background: var(--surface-hover);
+  outline: 0;
+}
+
+.app .entity-navigator-item:focus-visible,
+.app .entity-navigator-focus:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--brand-navy);
+}
+
+.app .entity-navigator-item[aria-selected="true"] {
+  background: var(--highlight-soft);
+  color: var(--highlight);
+}
+
+.app .entity-navigator-item > span:not(.entity-navigator-kind) {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app .entity-navigator-kind {
+  order: 2;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.app .entity-navigator-list {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.app .entity-navigator-popover,
+.app .entity-navigator-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app .entity-navigator-item {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .app .entity-navigator-popover {
+    width: min(340px, calc(100vw - 16px));
+  }
+}

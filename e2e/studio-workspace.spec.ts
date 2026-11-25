@@ -632,8 +632,8 @@ test("saves a Studio-edited curated example as canonical, valid source that keep
     ? { x: segmentCenter.x, y: segmentCenter.y + 24 }
     : { x: segmentCenter.x + 24, y: segmentCenter.y });
 
-  await layers.locator(".layer-select").filter({ hasText: "Request handler" }).click();
-  await layers.locator(".layer-select").filter({ hasText: "Application data" }).click({ modifiers: ["Shift"] });
+  await layers.locator(".layer-select").filter({ hasText: /^Request handler/ }).click();
+  await layers.locator(".layer-select").filter({ hasText: /^Application data/ }).click({ modifiers: ["Shift"] });
   await layers.getByRole("button", { name: "Group", exact: true }).click();
 
   await page.getByRole("button", { name: "File", exact: true }).click();

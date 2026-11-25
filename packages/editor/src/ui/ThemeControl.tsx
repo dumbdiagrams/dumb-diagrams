@@ -12,7 +12,8 @@ export function ThemeControl() {
   }, [theme]);
 
   const nextTheme: ThemePreference = theme === "light" ? "dark" : "light";
-  const Icon = theme === "light" ? IconSun : IconMoon;
+  // The icon shows what a click switches to: a moon in light mode, a sun in dark mode.
+  const Icon = theme === "light" ? IconMoon : IconSun;
 
   return (
     <div className="theme-control">

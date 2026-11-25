@@ -175,8 +175,10 @@
   font-size: 13px;
 }
 
-.app .floating-panel.inspector-sheet {
-  width: 332px !important;
+@media (min-width: 901px) {
+  .app .floating-panel.inspector-sheet {
+    width: 332px !important;
+  }
 }
 
 .app .floating-panel.inspector-sheet .floating-panel-header h2 {
