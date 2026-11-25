@@ -157,3 +157,23 @@
     width: min(340px, calc(100vw - 16px));
   }
 }
+
+/* States: "Waiting…" (invalid file) reads as an error, issue pill chevron */
+.app .file-sync-indicator.is-invalid {
+  --sync: var(--danger);
+  color: var(--danger);
+}
+.app .issue-journal-trigger::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -2px 0 0 4px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  opacity: 0.7;
+  transform: rotate(45deg);
+}
+.app .issue-journal-trigger[aria-expanded="true"]::after {
+  margin-top: 2px;
+  transform: rotate(-135deg);
+}
