@@ -202,10 +202,13 @@ export function HostedExperience({
             requested icon paths. They do not include your diagram source or imported file contents. Clearing browser
             storage can remove browser-saved work, so keep important diagrams in local <code>.dgm</code> files.
           </p>
-          <p className="hosted-setup-note">
-            For a project and agent workflow, install the CLI and run <code>dgm init</code>. You can still browse
-            examples and open a local file here without setup.
-          </p>
+          <div className="hosted-agent-note">
+            <strong>Pair Studio with your coding agent</strong>
+            <p>
+              Install the CLI and run <code>dgm init</code> in your project. Your agent writes the <code>.dgm</code>{" "}
+              file and Studio draws it live. You can still browse examples and open a local file here without setup.
+            </p>
+          </div>
           {!isCurrentBrowserStrictGoogleChrome() && (
             <div className="hosted-setup-note browser-compatibility-inline" role="note">
               <strong>Google Chrome is recommended.</strong>

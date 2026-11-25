@@ -1577,3 +1577,125 @@
 .app .example-card {
   border-radius: 14px;
 }
+
+/* refresh: welcome and local-only notice */
+.app .hosted-privacy-copy {
+  gap: 14px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+
+.app .hosted-privacy-copy p:not(.hosted-privacy-lead):not(.hosted-links) {
+  color: color-mix(in srgb, var(--ink) 86%, var(--muted));
+}
+
+
+.app .hosted-privacy-lead {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+
+.app .hosted-privacy-copy code {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--code-bg);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+}
+
+
+/* The agent pairing note is an instruction, in the one navy block of the screen. */
+.app .hosted-agent-note {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--brand-navy-deep, #112d51);
+  color: #ffffff;
+}
+
+
+.app .hosted-agent-note strong {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+
+.app .hosted-agent-note p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+
+.app .hosted-privacy-copy .hosted-agent-note p:not(.hosted-privacy-lead):not(.hosted-links) {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+
+.app .hosted-agent-note code {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+
+.app .hosted-setup-note {
+  border-left: 0;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+
+.app .browser-compatibility-inline {
+  border: 1px solid color-mix(in srgb, var(--accent-warm) 45%, var(--line));
+  background: var(--warn-soft);
+}
+
+
+.app .hosted-links {
+  font-size: 13px;
+}
+
+
+.app .hosted-links a {
+  color: var(--highlight);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+
+.app .hosted-check {
+  align-items: center;
+  font-size: 13px;
+}
+
+
+.app .hosted-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--action-fill);
+}
+
+
+.app .hosted-tour-spotlight {
+  border-color: var(--highlight);
+  border-radius: 12px;
+}
+
+
+.app .hosted-tour-tooltip {
+  border-radius: var(--radius-panel);
+}
+
+
+.app .hosted-tour-progress {
+  color: var(--highlight);
+}
