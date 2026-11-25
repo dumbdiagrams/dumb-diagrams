@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { IconCaret } from "./icons";
+import { Keycaps } from "./Keycaps";
 
 export interface TopMenuItem {
   id: string;
@@ -164,8 +165,10 @@ export function TopMenu({
                 onKeyDown={(event) => handleItemKeyDown(event, item, index, refs, submenuFor)}
               >
                 <span>{item.label}</span>
-                {item.checked !== undefined && <span aria-hidden="true">{item.checked ? "✓" : ""}</span>}
-                {item.shortcut && <kbd>{item.shortcut}</kbd>}
+                {item.checked !== undefined && (
+                  <span className="top-menu-switch" data-on={item.checked ? "true" : "false"} aria-hidden="true" />
+                )}
+                {item.shortcut && <Keycaps shortcut={item.shortcut} />}
                 {hasSubmenu && <IconCaret className="top-menu-caret" />}
               </button>
               {hasSubmenu && renderItems(item.submenu!, item.id)}

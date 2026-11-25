@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Keycaps } from "../ui/Keycaps";
 
 export interface ContextMenuItem {
   id: string;
@@ -73,7 +74,7 @@ export function ContextMenu({
             }}
           >
             <span>{item.label}</span>
-            {item.shortcut && <kbd>{item.shortcut}</kbd>}
+            {item.shortcut && <Keycaps shortcut={item.shortcut} />}
           </button>
         ),
       )}
