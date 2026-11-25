@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Image } from 'astro:assets';
+import { Code } from 'astro:components';
 import Terminal from './Terminal.astro';
+import JourneyIcon from './JourneyIcon.astro';
+import { dgmLanguage } from '../lib/dgm-language.mjs';
 import WindowControls from './WindowControls.astro';
 import logo from '../assets/logo_dumbdiagrams_highres.png';
 import { url } from '../lib/site';
@@ -12,6 +15,8 @@ import '../styles/hero-journey.css';
 const heroBundle = resolve(approvedRun(), 'aws-medium-image-thumbnail-pipeline');
 const prompt = readFileSync(resolve(heroBundle, 'user-prompt.md'), 'utf8').trimEnd();
 const source = readFileSync(resolve(heroBundle, 'diagram.dgm'), 'utf8').trimEnd();
+// Each source line carries its index so the editor can reveal them one after another.
+const lineIndex = [{ line(node: { properties: Record<string, unknown> }, line: number) { node.properties.style = `--i: ${line - 1}`; } }];
 const preview = readFileSync(resolve('public/diagrams/aws-medium-image-thumbnail-pipeline-preview.svg'), 'utf8');
 const dimensions = preview.match(/<svg\b[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/);
 if (!dimensions) throw new Error('Missing Image thumbnail pipeline preview dimensions');
@@ -40,43 +45,43 @@ const previewHeight = Number(dimensions[2]);
     </section>
 
     <section id="journey-stage-editor" class="journey-stage-panel" role="tabpanel" aria-labelledby="journey-stage-tab-1" data-stage-panel="1" aria-hidden="true">
-      <div class="cursor-window" aria-label="Cursor-style coding agent preview">
-        <div class="cursor-titlebar">
+      <div class="ide-window" aria-label="Coding agent preview">
+        <div class="mac-titlebar">
           <WindowControls />
-          <span class="cursor-window-title">repository</span>
-          <span class="cursor-title-actions" aria-hidden="true">⌘  P&nbsp;&nbsp; · &nbsp;&nbsp;•••</span>
+          <span class="mac-window-title">diagrams-project</span>
+          <span class="ide-title-chip" aria-hidden="true"><JourneyIcon name="spark" size={13} stroke={2} /> Agent</span>
         </div>
-        <div class="cursor-body">
-          <div class="cursor-activity" aria-hidden="true"><span class="is-active">▱</span><span>⌕</span><span>⑂</span><span>▷</span><span>▦</span><i></i><span>◎</span><span>⚙</span></div>
-          <aside class="cursor-explorer" aria-label="Project explorer">
-            <div class="cursor-pane-label">EXPLORER <span aria-hidden="true">•••</span></div>
-            <div class="cursor-project"><span aria-hidden="true">⌄</span> REPOSITORY</div>
+        <div class="ide-body">
+          <aside class="ide-explorer" aria-label="Project explorer">
+            <div class="ide-pane-label">Explorer</div>
             <ul>
-              <li class="cursor-folder"><span aria-hidden="true">⌄</span><b aria-hidden="true">▰</b> diagrams</li>
-              <li class="cursor-file cursor-selected"><span aria-hidden="true">·</span><b aria-hidden="true">◇</b> architecture.dgm</li>
-              <li class="cursor-file"><span aria-hidden="true">·</span><b aria-hidden="true">M</b> README.md</li>
-              <li class="cursor-file"><span aria-hidden="true">·</span><b aria-hidden="true">◎</b> AGENTS.md</li>
-              <li class="cursor-file"><span aria-hidden="true">·</span><b aria-hidden="true">{}</b> .dumbdiagrams/catalog.json</li>
+              <li class="ide-folder"><JourneyIcon name="folder" size={15} /> diagrams</li>
+              <li class="ide-file ide-selected"><JourneyIcon name="file" size={15} /> architecture.dgm</li>
+              <li class="ide-file"><JourneyIcon name="file" size={15} /> README.md</li>
+              <li class="ide-file"><JourneyIcon name="file" size={15} /> AGENTS.md</li>
+              <li class="ide-folder"><JourneyIcon name="folder" size={15} /> .dumbdiagrams</li>
             </ul>
-            <div class="cursor-explorer-footer"><span>⌄</span> OUTLINE</div>
-            <div class="cursor-explorer-footer"><span>⌄</span> TIMELINE</div>
           </aside>
-          <div class="cursor-workbench" aria-label="Editor workspace">
-            <div class="cursor-workbench-mark" aria-hidden="true">◇</div>
-            <div class="cursor-shortcuts" aria-hidden="true"><span>Show Terminal</span><kbd>⌘ J</kbd><span>Search Files</span><kbd>⌘ P</kbd><span>Open Agent</span><kbd>⇧⌘ L</kbd></div>
-          </div>
-          <div class="cursor-editor" aria-label="Agent workspace">
-            <div class="cursor-tabs"><span class="cursor-tab-active">New Agent <b aria-hidden="true">×</b></span><span>architecture.dgm <b aria-hidden="true">×</b></span><span aria-hidden="true">＋</span></div>
-            <div class="cursor-agent-heading"><span class="cursor-agent-icon" aria-hidden="true">⌁</span><span>New Agent</span><span class="cursor-agent-mode">Agent⌄ &nbsp; auto-smart⌄</span></div>
-            <div class="cursor-agent-card">
-              <div class="cursor-agent-label">IMAGE THUMBNAIL PIPELINE <span aria-hidden="true">· drafting</span></div>
-              <pre class="cursor-prompt" data-editor-prompt aria-label="Prompt sent to the coding agent">{prompt}<b class="cursor-prompt-caret" aria-hidden="true"></b></pre>
-              <div class="cursor-agent-tools"><span>＋ Add context</span><span>⌘ ↵ Send</span></div>
+          <div class="ide-editor" aria-label="architecture.dgm">
+            <div class="ide-tabs"><span class="ide-tab-active"><JourneyIcon name="file" size={14} /> architecture.dgm</span></div>
+            <div class="ide-code" aria-label="Diagram source written by the agent">
+              <Code code={source} lang={dgmLanguage} theme="github-dark" transformers={lineIndex} />
             </div>
-          <div class="cursor-agent-output" aria-hidden="true"><span class="cursor-output-dot"></span><span>Agent will write portable .dgm source</span></div>
           </div>
+          <aside class="ide-agent" aria-label="Agent chat">
+            <div class="ide-agent-head"><JourneyIcon name="spark" size={15} stroke={2} /> <strong>New agent</strong><span>auto</span></div>
+            <div class="ide-prompt-card">
+              <div class="ide-prompt-label">Image thumbnail pipeline</div>
+              <pre class="ide-prompt" data-editor-prompt aria-label="Prompt sent to the coding agent">{prompt}</pre>
+            </div>
+            <ol class="ide-agent-steps" aria-label="What the agent does">
+              <li style="--i: 0"><JourneyIcon name="check" size={13} stroke={2.4} /> Read AGENTS.md</li>
+              <li style="--i: 1"><JourneyIcon name="check" size={13} stroke={2.4} /> Write architecture.dgm</li>
+              <li style="--i: 2"><JourneyIcon name="check" size={13} stroke={2.4} /> <span>Validate <code>dumbdiagrams validate</code></span></li>
+            </ol>
+          </aside>
         </div>
-        <div class="cursor-statusbar"><span>⌁ main*</span><span>Ln 1, Col 1</span><span>Spaces: 2</span><span>UTF-8</span><span>Cursor Tab</span></div>
+        <div class="ide-statusbar" aria-hidden="true"><span><JourneyIcon name="branch" size={12} /> main</span><span>dgm</span><span>UTF-8</span><span>Spaces: 2</span></div>
       </div>
     </section>
 
