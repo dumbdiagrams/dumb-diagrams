@@ -35,6 +35,17 @@ export function reconcileManualRouteMoves(beforeDoc: DiagramDocument, afterDoc: 
   const afterView = getDefaultView(afterDoc);
   const beforeEdges = new Map(beforeDoc.edges.map((edge) => [edge.id, edge]));
   const beforePlaces = beforeView.places;
+  // Flipping a display label shifts the node origin so the icon stays put; the connector endpoints never move.
+  const beforeLabelPositions = new Map(
+    beforeDoc.resources.map((resource) => [resource.id, resource.label.position ?? "bottom"]),
+  );
+  const labelOnlyMoves = new Set(
+    afterDoc.resources
+      .filter((resource) => beforeLabelPositions.get(resource.id) !== (resource.label.position ?? "bottom"))
+      .map((resource) => resource.id),
+  );
+  const nodeDelta = (id: string) =>
+    labelOnlyMoves.has(id) ? { dx: 0, dy: 0 } : placeDelta(beforePlaces[id], afterView.places[id]);
   const next = cloneDocument(afterDoc);
   const routes = getDefaultView(next).routes;
 
@@ -46,8 +57,8 @@ export function reconcileManualRouteMoves(beforeDoc: DiagramDocument, afterDoc: 
     if (!sameEdgeRelationship(beforeEdge, edge)) continue;
     if (!sameRouteGeometry(beforeRoute, afterRoute)) continue;
 
-    const sourceDelta = placeDelta(beforePlaces[edge.source], afterView.places[edge.source]);
-    const targetDelta = placeDelta(beforePlaces[edge.target], afterView.places[edge.target]);
+    const sourceDelta = nodeDelta(edge.source);
+    const targetDelta = nodeDelta(edge.target);
     if (!sourceDelta || !targetDelta) continue;
     const moved = (delta: { dx: number; dy: number }) => delta.dx !== 0 || delta.dy !== 0;
     if (!moved(sourceDelta) && !moved(targetDelta)) continue;
