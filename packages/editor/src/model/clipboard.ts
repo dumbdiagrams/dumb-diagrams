@@ -376,6 +376,7 @@ function validResource(value: unknown): boolean {
     typeof value.type === "string" &&
     isRecord(value.label) &&
     (value.label.service === undefined || typeof value.label.service === "string") &&
+    (value.label.hideService === undefined || typeof value.label.hideService === "boolean") &&
     (value.label.role === undefined || typeof value.label.role === "string") &&
     (value.label.position === undefined || value.label.position === "top" || value.label.position === "bottom") &&
     (value.role === "primary" || value.role === "secondary" || value.role === "border") &&

@@ -1242,12 +1242,14 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
   const customIcon = Boolean(resource.props.iconAsset);
   const serviceLabel =
     resource.label.service ?? (customIcon ? (resource.label.role ?? "Custom") : (entry?.serviceName ?? resource.type));
+  const serviceHidden = Boolean(resource.label.hideService) && !customIcon;
   const roleLabel =
-    customIcon || isDuplicateCatalogLabel(resource.label.role, serviceLabel, entry?.aliases)
+    customIcon || (!serviceHidden && isDuplicateCatalogLabel(resource.label.role, serviceLabel, entry?.aliases))
       ? undefined
       : resource.label.role;
   const hidden = state.hideResourceLabels;
-  const serviceLines = hidden ? [] : wrapResourceLabel(serviceLabel, GRAMMAR.serviceFontSize, RESOURCE_LABEL_MAX_WIDTH);
+  const serviceLines =
+    hidden || serviceHidden ? [] : wrapResourceLabel(serviceLabel, GRAMMAR.serviceFontSize, RESOURCE_LABEL_MAX_WIDTH);
   const roleLines =
     roleLabel && !hidden ? wrapResourceLabel(roleLabel, GRAMMAR.roleFontSize, RESOURCE_LABEL_MAX_WIDTH) : [];
   const labelWidth = Math.max(
@@ -1255,11 +1257,12 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
     ...serviceLines.map((line) => estimateTextWidth(line, GRAMMAR.serviceFontSize)),
     ...roleLines.map((line) => estimateTextWidth(line, GRAMMAR.roleFontSize)),
   );
-  const labelHeight = hidden
-    ? 0
-    : serviceLines.length * GRAMMAR.labelLineHeight +
-      (roleLines.length ? roleLines.length * GRAMMAR.labelLineHeight + 6 : 0) +
-      GRAMMAR.labelPad;
+  const labelHeight =
+    hidden || (serviceHidden && roleLines.length === 0)
+      ? 0
+      : serviceLines.length * GRAMMAR.labelLineHeight +
+        (roleLines.length ? roleLines.length * GRAMMAR.labelLineHeight + 6 : 0) +
+        GRAMMAR.labelPad;
   const labelPosition = resource.label.position ?? "bottom";
   const gap = 4;
   const w = Math.max(iconSize, labelWidth) + 16;
@@ -1293,6 +1296,7 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
     labelPosition,
     resourceType: resource.type,
     serviceLabel,
+    serviceHidden: serviceHidden || undefined,
     serviceLines,
     roleLabel,
     roleLines: roleLines.length ? roleLines : undefined,

@@ -92,6 +92,7 @@ Resources take options in braces after the label:
 | Option | Values |
 | --- | --- |
 | `service` | A quoted service name shown under the label |
+| `hide-service` | No value; hides the main service label (the quoted label stays) |
 | `label-position` | `top`, `bottom` |
 | `role` | `primary`, `secondary`, or `border` (sits on the parent's edge) |
 | `icon` | The ID of an embedded asset |

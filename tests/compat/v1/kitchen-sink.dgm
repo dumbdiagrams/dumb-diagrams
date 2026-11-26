@@ -21,7 +21,7 @@ diagram kitchen-sink {
       fill none
       aws.api-gateway api "API" { service "Amazon API Gateway" label-position bottom }
       aws.aws-lambda worker "Worker" { role secondary }
-      aws.simple-queue-service queue "Queue" { role border }
+      aws.simple-queue-service queue "Queue" { hide-service role border }
     }
   }
 

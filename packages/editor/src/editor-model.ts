@@ -753,6 +753,26 @@ export function renameResource(doc: DiagramDocument, id: string, label: string):
   return next;
 }
 
+/** Authored main (service) label of a catalog resource; an empty value restores the catalog name. */
+export function setResourceMainLabel(doc: DiagramDocument, id: string, label: string): DiagramDocument {
+  const next = cloneDocument(doc);
+  const resource = next.resources.find((candidate) => candidate.id === id);
+  if (!resource || resource.props.iconAsset) return doc;
+  const trimmed = label.trim();
+  const { service: _previous, ...rest } = resource.label;
+  resource.label = trimmed ? { ...rest, service: trimmed } : rest;
+  return next;
+}
+
+export function setResourceMainLabelHidden(doc: DiagramDocument, id: string, hidden: boolean): DiagramDocument {
+  const next = cloneDocument(doc);
+  const resource = next.resources.find((candidate) => candidate.id === id);
+  if (!resource || resource.props.iconAsset) return doc;
+  const { hideService: _previous, ...rest } = resource.label;
+  resource.label = hidden ? { ...rest, hideService: true } : rest;
+  return next;
+}
+
 export function renameGroup(doc: DiagramDocument, id: string, label: string): DiagramDocument {
   const next = cloneDocument(doc);
   const group = next.groups.find((candidate) => candidate.id === id);

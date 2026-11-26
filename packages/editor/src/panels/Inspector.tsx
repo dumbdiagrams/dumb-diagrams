@@ -63,6 +63,8 @@ export function Inspector({
   onSetResourceLabelPosition,
   onSetGroupLabelPosition,
   onSetGroupIconHidden,
+  onSetResourceMainLabel,
+  onSetResourceMainLabelHidden,
   onSetBoundaryAppearance,
   onSetAnnotationStyle,
   onSetTextFormat,
@@ -88,6 +90,8 @@ export function Inspector({
   onSetResourceLabelPosition: (position: ResourceLabelPosition) => void;
   onSetGroupLabelPosition: (position: GroupLabelPosition) => void;
   onSetGroupIconHidden: (hidden: boolean) => void;
+  onSetResourceMainLabel: (label: string) => void;
+  onSetResourceMainLabelHidden: (hidden: boolean) => void;
   onSetBoundaryAppearance: (patch: { style?: EdgeStyle; color?: EdgeColor; fill?: BoundaryFill }) => void;
   onSetAnnotationStyle: (style: AnnotationStyle) => void;
   onSetTextFormat: (format: { font?: TextFontFamily; fontSize?: number; align?: TextAlign; theme?: string }) => void;
@@ -127,6 +131,12 @@ export function Inspector({
       : (resource.label.role ?? "")
     : title;
   const [labelDraft, setLabelDraft] = useState(editableLabel);
+  const [mainLabelDraft, setMainLabelDraft] = useState(resource?.label.service ?? "");
+  const mainLabelTarget = resource?.id ?? "";
+  const mainLabelSaved = resource?.label.service ?? "";
+  useEffect(() => {
+    setMainLabelDraft(mainLabelSaved);
+  }, [mainLabelTarget, mainLabelSaved]);
   const annotationTextAtFocus = useRef(annotation?.text ?? "");
   const labelTextareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTarget = item ? `${item.kind}:${item.id}` : "";
@@ -329,6 +339,51 @@ export function Inspector({
               Small ({GRAMMAR.iconSecondary}px)
             </button>
           </div>
+        </div>
+      )}
+      {resource && !isCustomResource && (
+        <div className="property-section inspector-label-section">
+          <div className="inspector-label-row">
+            <label htmlFor="inspector-main-label">Main label</label>
+            <span className="input-limit" aria-live="polite">
+              {characterLength(mainLabelDraft)} / {DIAGRAM_LIMITS.labelCharacters}
+            </span>
+          </div>
+          <input
+            id="inspector-main-label"
+            value={mainLabelDraft}
+            placeholder={catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name"}
+            maxLength={DIAGRAM_LIMITS.labelCharacters}
+            disabled={Boolean(resource.label.hideService)}
+            onChange={(event) => setMainLabelDraft(event.target.value)}
+            onBlur={() => {
+              if (mainLabelDraft.trim() !== (resource.label.service ?? "")) onSetResourceMainLabel(mainLabelDraft);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          <div className="button-pair" role="group" aria-label="Main label visibility">
+            <button
+              type="button"
+              className={resource.label.hideService ? "" : "is-active"}
+              aria-pressed={!resource.label.hideService}
+              onClick={() => onSetResourceMainLabelHidden(false)}
+            >
+              Show main label
+            </button>
+            <button
+              type="button"
+              className={resource.label.hideService ? "is-active" : ""}
+              aria-pressed={Boolean(resource.label.hideService)}
+              onClick={() => onSetResourceMainLabelHidden(true)}
+            >
+              Hide main label
+            </button>
+          </div>
+          <p className="property-hint">
+            Optional. Rename or hide the default service name; the display label above stays as the sub label.
+          </p>
         </div>
       )}
       {resource && (

@@ -73,6 +73,8 @@ export interface Rect {
 
 export interface ResourceLabel {
   service?: string;
+  /** Hide the main (service) label, keeping the display label and the resource's semantic type. */
+  hideService?: boolean;
   role?: string;
   /** Where the complete display label is placed relative to the icon. */
   position?: ResourceLabelPosition;
@@ -217,6 +219,8 @@ export interface NodeGeom {
   labelPosition?: ResourceLabelPosition;
   resourceType: string;
   serviceLabel: string;
+  /** True when the main label is hidden; `serviceLabel` is still kept for accessibility names. */
+  serviceHidden?: boolean;
   /** Pre-wrapped display lines used to keep long provider names compact. */
   serviceLines?: string[];
   roleLabel?: string;

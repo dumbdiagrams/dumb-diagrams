@@ -27,7 +27,7 @@ export const DGM_KEYWORDS = {
   topLevel: ["dgm", "diagram", "assets", "view"],
   diagram: ["grammar", "flow", "title", "hide-resource-labels", "annotation"],
   group: ["step", "label-position", "hide-icon", "style", "color", "fill"],
-  resource: ["service", "label-position", "role", "icon"],
+  resource: ["service", "hide-service", "label-position", "role", "icon"],
   annotation: ["anchor", "style", "font", "size", "align", "background", "color"],
   edge: ["id", "label", "step", "style", "kind", "color", "from", "to"],
   port: ["offset"],
@@ -336,6 +336,7 @@ class Parser {
           safeTry(function* () {
             if (key === "role") resource.role = yield* parser.oneOf("resource role", DGM_VALUES.resourceRole);
             else if (key === "service") resource.label.service = (yield* parser.expect("string")).value;
+            else if (key === "hide-service") resource.label.hideService = true;
             else if (key === "icon") resource.props.iconAsset = (yield* parser.expect("id")).value;
             else
               resource.label.position = yield* parser.oneOf(
@@ -876,6 +877,7 @@ function printNode(doc: DiagramDocument, id: string, depth: number): string[] {
   if (!resource) return [];
   const options: string[] = [];
   if (resource.label.service) options.push(`service "${escapeString(resource.label.service)}"`);
+  if (resource.label.hideService) options.push("hide-service");
   if (resource.label.position) options.push(`label-position ${resource.label.position}`);
   if (resource.role !== "primary") options.push(`role ${resource.role}`);
   if (resource.props.iconAsset) options.push(`icon ${resource.props.iconAsset}`);

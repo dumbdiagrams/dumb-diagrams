@@ -73,6 +73,8 @@ import {
   setResourceLabelPosition,
   setGroupLabelPosition,
   setGroupIconHidden,
+  setResourceMainLabel,
+  setResourceMainLabelHidden,
   setBoundaryAppearance,
   setRoute,
   setSize,
@@ -2594,6 +2596,16 @@ function App() {
               const group = selection.find((item) => item.kind === "group");
               if (!group) return;
               mutateCurrent((doc) => setGroupIconHidden(doc, group.id, hidden));
+            }}
+            onSetResourceMainLabel={(label) => {
+              const resource = selection.find((item) => item.kind === "resource");
+              if (!resource) return;
+              mutateCurrent((doc) => setResourceMainLabel(doc, resource.id, label));
+            }}
+            onSetResourceMainLabelHidden={(hidden) => {
+              const resource = selection.find((item) => item.kind === "resource");
+              if (!resource) return;
+              mutateCurrent((doc) => setResourceMainLabelHidden(doc, resource.id, hidden));
             }}
             onSetBoundaryAppearance={(patch) => {
               const group = selection.find((item) => item.kind === "group");

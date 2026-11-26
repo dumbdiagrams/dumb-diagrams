@@ -182,7 +182,7 @@ function renderNode(
     iconTag = `<rect x="${node.icon.x}" y="${node.icon.y}" width="${node.icon.w}" height="${node.icon.h}" fill="#eee"/>`;
   }
 
-  const serviceLines = node.serviceLines?.length ? node.serviceLines : [node.serviceLabel];
+  const serviceLines = node.serviceHidden ? [] : node.serviceLines?.length ? node.serviceLines : [node.serviceLabel];
   const roleLines = node.roleLines?.length ? node.roleLines : node.roleLabel ? [node.roleLabel] : [];
   const labelX = node.label.x + node.label.w / 2;
   const labelFirstY = node.label.y + GRAMMAR.labelLineHeight - 4;

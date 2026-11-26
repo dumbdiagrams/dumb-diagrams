@@ -40,6 +40,8 @@ import {
   setBoundaryAppearance,
   setPlace,
   setResourceLabelPosition,
+  setResourceMainLabel,
+  setResourceMainLabelHidden,
   setSize,
   toggleSelectionItem,
   updateTextFormat,
@@ -1599,5 +1601,31 @@ diagram t {
     expect(emptied.groups[0]?.label).toBe("");
     const reparsed = parse(printDgm(emptied));
     expect(reparsed.groups[0]?.label).toBe("");
+  });
+});
+
+describe("resource main label", () => {
+  const doc = parseDgmResult(
+    'dgm 1\ndiagram t {\n  grammar aws\n  flow lr\n  aws.cloud c "C" {\n    aws.aws-lambda fn "Sub"\n  }\n}\n',
+  )._unsafeUnwrap();
+
+  it("renames and hides the main label while keeping the display label", () => {
+    const renamed = setResourceMainLabel(doc, "fn", "  FN  ");
+    expect(renamed.resources[0]?.label).toEqual({ role: "Sub", service: "FN" });
+    const hidden = setResourceMainLabelHidden(renamed, "fn", true);
+    const node = compileDiagram(hidden).layout!.nodes.find((candidate) => candidate.id === "fn")!;
+    expect(node.serviceHidden).toBe(true);
+    expect(node.serviceLines).toEqual([]);
+    expect(node.roleLabel).toBe("Sub");
+    expect(setResourceMainLabelHidden(hidden, "fn", false).resources[0]?.label.hideService).toBeUndefined();
+    expect(setResourceMainLabel(renamed, "fn", "").resources[0]?.label.service).toBeUndefined();
+  });
+
+  it("drops the label block entirely when both labels are empty", () => {
+    const bare = parseDgmResult(
+      'dgm 1\ndiagram t {\n  grammar aws\n  flow lr\n  aws.cloud c "C" {\n    aws.aws-lambda fn\n  }\n}\n',
+    )._unsafeUnwrap();
+    const node = compileDiagram(setResourceMainLabelHidden(bare, "fn", true)).layout!.nodes[0]!;
+    expect(node.label.h).toBe(0);
   });
 });
