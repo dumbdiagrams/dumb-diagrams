@@ -129,6 +129,24 @@ journeys.forEach((journey) => {
   });
 
   journey.classList.add("is-enhanced");
+  // Swap the static preview for the inline SVG so Studio can draw it in: edges trace, icons and step badges pop.
+  const staticDiagram = journey.querySelector<HTMLImageElement>("img[data-studio-diagram]");
+  if (staticDiagram) {
+    fetch(staticDiagram.src)
+      .then((response) => (response.ok ? response.text() : Promise.reject(new Error("diagram unavailable"))))
+      .then((source) => {
+        let drawIndex = 0;
+        const markup = source
+          .replace(/<svg\b([^>]*?)\swidth="\d+"\s+height="\d+"/, '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS image thumbnail pipeline diagram" preserveAspectRatio="xMidYMid meet"')
+          .replace(/(<g id="edge-[^"]*" class="edge[^"]*">\s*)<path /g, (_m, g) => `${g}<path pathLength="1" style="--i:${drawIndex++}" `)
+          .replace(/<(image|circle class="edge-badge-circle"|text class="edge-badge-text")/g, (_m, t) => `<${t} style="--p:${drawIndex++ % 9}"`);
+        const holder = document.createElement("div");
+        holder.innerHTML = markup;
+        const svg = holder.querySelector("svg");
+        if (svg && staticDiagram.isConnected) staticDiagram.replaceWith(svg);
+      })
+      .catch(() => undefined);
+  }
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => setStage(index));
     tab.addEventListener("keydown", (event) => {

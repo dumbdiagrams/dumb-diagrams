@@ -17,13 +17,6 @@ const prompt = readFileSync(resolve(heroBundle, 'user-prompt.md'), 'utf8').trimE
 const source = readFileSync(resolve(heroBundle, 'diagram.dgm'), 'utf8').trimEnd();
 // Each source line carries its index so the editor can reveal them one after another.
 const lineIndex = [{ line(node: { properties: Record<string, unknown> }, line: number) { node.properties.style = `--i: ${line - 1}`; } }];
-const previewSource = readFileSync(resolve('public/diagrams/aws-medium-image-thumbnail-pipeline-preview.svg'), 'utf8');
-// Inline the real rendered diagram so Studio can draw it in: edges trace, icons and step badges pop.
-let drawIndex = 0;
-const inlineDiagram = previewSource
-  .replace(/<svg\b([^>]*?)\swidth="\d+"\s+height="\d+"/, '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS image thumbnail pipeline diagram" preserveAspectRatio="xMidYMid meet"')
-  .replace(/(<g id="edge-[^"]*" class="edge[^"]*">\s*)<path /g, (_m, g) => `${g}<path pathLength="1" style="--i:${drawIndex++}" `)
-  .replace(/<(image|circle class="edge-badge-circle"|text class="edge-badge-text")/g, (_m, t) => `<${t} style="--p:${drawIndex++ % 9}"`);
 const preview = readFileSync(resolve('public/diagrams/aws-medium-image-thumbnail-pipeline-preview.svg'), 'utf8');
 const dimensions = preview.match(/<svg\b[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/);
 if (!dimensions) throw new Error('Missing Image thumbnail pipeline preview dimensions');
@@ -121,7 +114,7 @@ const previewHeight = Number(dimensions[2]);
             <span class="studio-source-tool" title="Source"><JourneyIcon name="code" size={18} /></span>
           </div>
           <div class="studio-canvas">
-            <div class="studio-artboard"><Fragment set:html={inlineDiagram} /></div>
+            <div class="studio-artboard"><img class="studio-diagram" data-studio-diagram src={url('diagrams/aws-medium-image-thumbnail-pipeline-preview.svg')} width={previewWidth} height={previewHeight} loading="lazy" alt="Rendered AWS image thumbnail pipeline diagram" /></div>
             <div class="studio-zoom" aria-hidden="true"><span><JourneyIcon name="minus" size={14} /></span><span class="studio-zoom-readout">100%</span><span><JourneyIcon name="plus" size={14} /></span><span class="studio-zoom-fit"><JourneyIcon name="fit" size={14} /></span></div>
           </div>
         </div>
