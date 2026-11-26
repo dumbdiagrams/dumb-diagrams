@@ -99,6 +99,21 @@ journeys.forEach((journey) => {
     journey.classList.remove("is-timing");
   }
 
+  // Returns true while the active panel still has a finite animation running; re-schedules once they all settle.
+  function waitForPanelAnimations() {
+    const panel = panels[current];
+    if (!panel || typeof panel.getAnimations !== "function") return false;
+    const running = panel
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY);
+    if (running.length === 0) return false;
+    const stage = current;
+    Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
+      if (current === stage) scheduleAdvance();
+    });
+    return true;
+  }
+
   function scheduleAdvance() {
     window.clearTimeout(autoTimer);
     journey.classList.remove("is-timing");
@@ -107,6 +122,8 @@ journeys.forEach((journey) => {
     if (current === 0 && terminal && terminal.dataset.terminalComplete !== "true") return;
     // Same for step 2: the clock starts once the prompt has finished typing.
     if (current === 1 && !promptDone) return;
+    // ...and once the editor's own reveal (the .dgm lines fading in) has finished too, so the bar never runs mid-generation.
+    if (current === 1 && waitForPanelAnimations()) return;
     const duration = stepDurations[current];
     journey.style.setProperty("--journey-step-ms", `${duration}ms`);
     // Restart the progress line for the current step.

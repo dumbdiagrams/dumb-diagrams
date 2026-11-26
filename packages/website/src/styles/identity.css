@@ -36,7 +36,10 @@
   body .brand > img { width: 48px; height: auto; margin-right: 12px; }
   body .desktop-nav { gap: 30px; font-size: 14px; font-weight: 600; }
   body .desktop-nav a { display: inline-flex; align-items: center; gap: 4px; height: 44px; color: var(--ink); }
-  body .desktop-nav a:hover, body .desktop-nav [aria-current] { color: var(--brand-navy-deep); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 8px; }
+  body .desktop-nav a { position: relative; }
+  body .desktop-nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1.5px; background: var(--orange); opacity: 0; }
+  body .desktop-nav a:hover, body .desktop-nav [aria-current] { color: var(--brand-navy-deep); text-decoration: none; }
+  body .desktop-nav a:hover::after, body .desktop-nav [aria-current]::after { opacity: 1; }
   body .github-link, body .npm-link { width: 44px; height: 44px; border-radius: 7px; border: 1px solid var(--rule-strong); background: transparent; }
   body .github-link:hover, body .npm-link:hover, body .github-link:focus-visible, body .npm-link:focus-visible { background: var(--brand-navy-soft); border-color: var(--ink); }
   body .github-link__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
