@@ -5,6 +5,7 @@ import { createAsyncDocsFixture } from "@dumb-diagrams/runtime/test-fixtures";
 import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
 import { layoutDocument } from "@dumb-diagrams/runtime/layout";
+import { compileDiagram } from "@dumb-diagrams/runtime/render";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 import { getAnnotationBounds } from "@dumb-diagrams/runtime/render";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
@@ -1513,6 +1514,17 @@ describe("studio bug regressions", () => {
     const belowNode = layoutDocument(below).nodes.find((node) => node.id === "client")!;
     expect(Math.abs(belowNode.icon.x - before.icon.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(belowNode.icon.y - before.icon.y)).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps attached connectors exactly where they were when the label flips", () => {
+    const doc = createAsyncDocsFixture();
+    const layout = compileDiagram(doc).layout!;
+    const edge = layout.edges.find((candidate) => candidate.source === "client" || candidate.target === "client")!;
+    const flipped = setResourceLabelPosition(doc, "client", "top", layout);
+    const after = compileDiagram(flipped).layout!.edges.find((candidate) => candidate.id === edge.id)!;
+    expect(after.points.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual(
+      edge.points.map((p) => [Math.round(p.x), Math.round(p.y)]),
+    );
   });
 
   it("adopts the selected icons into an existing boundary instead of adding an empty group", () => {

@@ -137,8 +137,8 @@ export function setResourceLabelPosition(
   // origin shifts by the label block that changes sides. Connectors follow the icon and stay attached.
   const node = layout?.nodes.find((candidate) => candidate.id === id);
   if (node && previous !== position) {
-    const shift = node.label.h + RESOURCE_LABEL_GAP;
     const view = getDefaultView(next);
+    const shift = node.label.h + RESOURCE_LABEL_GAP;
     const place = view.places[id] ?? {};
     if (!place.locked) {
       view.places[id] = {
@@ -147,6 +147,33 @@ export function setResourceLabelPosition(
         y: Math.round((place.y ?? node.obstacle.y) + (position === "top" ? -shift : shift)),
         pin: true,
         manual: true,
+      };
+    }
+    // Pinning the node drops it from the automatic ranking, which would reflow every other node. Hold the rest of
+    // the diagram exactly where it is so only the label changes sides.
+    for (const other of layout?.nodes ?? []) {
+      if (other.id === id) continue;
+      const otherPlace = view.places[other.id] ?? {};
+      if (otherPlace.locked || (otherPlace.x !== undefined && otherPlace.y !== undefined && otherPlace.pin)) continue;
+      view.places[other.id] = {
+        ...otherPlace,
+        x: Math.round(otherPlace.x ?? other.obstacle.x),
+        y: Math.round(otherPlace.y ?? other.obstacle.y),
+        pin: true,
+        manual: true,
+      };
+    }
+    // Moving a label is a cosmetic change: the router would otherwise re-pick ports and re-run lanes around the
+    // new label side. Freeze each attached connector's current route (the icon, and so its endpoints, stays put).
+    for (const edge of layout?.edges ?? []) {
+      if (edge.source !== id && edge.target !== id) continue;
+      if (view.routes[edge.id]?.pin || edge.points.length < 2) continue;
+      view.routes[edge.id] = {
+        ...view.routes[edge.id],
+        waypoints: edge.points.slice(1, -1).map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
+        points: edge.points.map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
+        pin: true,
+        mode: "auto",
       };
     }
   }
