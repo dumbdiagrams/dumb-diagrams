@@ -339,7 +339,7 @@ export function AssetBrowser({
           ))}
         </div>
 
-        {categories.length > 0 && (
+        {mode === "resources" && categories.length > 0 && (
           <div className="category-picker" ref={categoryRef}>
             <button
               type="button"
