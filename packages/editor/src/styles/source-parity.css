@@ -39,3 +39,17 @@
 :root[data-theme="dark"] .source-drawer .cm-activeLineGutter {
   background: rgba(255, 255, 255, 0.05);
 }
+
+/* Short windows: the drawer body scrolls, so the editor keeps a usable height
+ * instead of collapsing under the toolbar and status footer. */
+@media (max-height: 600px) {
+  .source-drawer {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .source-drawer .source-editor-shell {
+    flex: 0 0 auto;
+    height: 180px;
+    min-height: 180px;
+  }
+}

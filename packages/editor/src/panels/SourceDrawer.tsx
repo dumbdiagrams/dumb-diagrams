@@ -180,7 +180,7 @@ export function SourceDrawer({
           onBlur={onCommit}
         />
       </div>
-      <div className={`source-status${diagnostics.length > 0 ? " source-status--error" : ""}`} role="status">
+      <div className={`source-status${diagnostics.length > 0 ? " source-status--error" : ""}`} aria-live="polite">
         <span className="source-status__dot" aria-hidden="true" />
         {diagnostics.length > 0
           ? `${diagnostics.length} ${diagnostics.length === 1 ? "error" : "errors"} · Canvas keeps the last valid version`

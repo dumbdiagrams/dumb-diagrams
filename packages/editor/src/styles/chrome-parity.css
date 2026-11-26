@@ -45,7 +45,7 @@
 }
 
 /* Warm ground with a quiet dot grid; the artboard is a card. */
-.app .canvas-stage {
+:root:not([data-theme="dark"]) .app .canvas-stage {
   background-image: radial-gradient(
     circle,
     color-mix(in srgb, var(--canvas-tint) 85%, transparent) 1px,

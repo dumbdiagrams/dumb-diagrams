@@ -46,6 +46,7 @@ export function EntityNavigator({
         type="button"
         className="secondary-button entity-navigator-trigger"
         aria-expanded={open}
+        aria-label="Canvas items"
         aria-haspopup="dialog"
         aria-controls="entity-navigator-dialog"
         onClick={() => setOpen((current) => !current)}
