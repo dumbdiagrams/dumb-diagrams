@@ -1860,6 +1860,14 @@ export function resizeHandles(
   ];
 }
 
+/** Connector segments move relative to where they started, in fine steps, so a drag never jumps to a far grid line. */
+const SEGMENT_SNAP_STEP = 4;
+
+function segmentStep(delta: number, snapToGrid: boolean, free: boolean): number {
+  const step = snapToGrid && !free ? SEGMENT_SNAP_STEP : 1;
+  return Math.round(delta / step) * step;
+}
+
 function beginSegmentMove(
   event: React.PointerEvent<SVGElement>,
   zoom: number,
@@ -1882,11 +1890,11 @@ function beginSegmentMove(
   const move = (next: PointerEvent) => {
     const updated = origin.map((point) => ({ ...point }));
     if (horizontal) {
-      const y = snapCoordinate(origin[index]!.y + (next.clientY - start.y) / zoom, snapToGrid);
+      const y = origin[index]!.y + segmentStep((next.clientY - start.y) / zoom, snapToGrid, next.altKey);
       updated[index]!.y = y;
       updated[index + 1]!.y = y;
     } else {
-      const x = snapCoordinate(origin[index]!.x + (next.clientX - start.x) / zoom, snapToGrid);
+      const x = origin[index]!.x + segmentStep((next.clientX - start.x) / zoom, snapToGrid, next.altKey);
       updated[index]!.x = x;
       updated[index + 1]!.x = x;
     }
