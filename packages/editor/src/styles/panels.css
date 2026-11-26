@@ -614,32 +614,49 @@
 }
 
 .note-style-preview-text {
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 0 12px;
+  gap: 4px;
+  padding: 0 14px;
   background: var(--surface-solid);
   border-color: var(--line-strong);
-  color: var(--ink);
+  color: var(--brand-navy, var(--ink));
+}
+
+.note-preview-text-glyph {
   font-family: Inter, "Noto Sans", ui-sans-serif, system-ui, sans-serif;
-  font-size: 10px;
-  text-align: left;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
-.note-preview-text-line {
+.note-preview-text-caret {
+  width: 2px;
+  height: 24px;
+  flex: none;
+  border-radius: 1px;
+  background: var(--brand-orange);
+}
+
+.note-preview-text-lines {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  margin-left: 6px;
+}
+
+.note-preview-text-lines i {
   display: block;
-  overflow: hidden;
-  max-width: 100%;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 
-.note-preview-text-line-long {
-  font-weight: 600;
-}
-
-.note-preview-text-line-short {
-  color: var(--muted);
+.note-preview-text-lines i:last-child {
+  width: 60%;
 }
 
 .note-preview-callout-mark {

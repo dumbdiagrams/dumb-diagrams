@@ -584,8 +584,12 @@ function NoteStylePreview({ style, className = "" }: { style: AnnotationStyle; c
       )}
       {style === "text" && (
         <>
-          <span className="note-preview-text-line note-preview-text-line-long">Text</span>
-          <span className="note-preview-text-line note-preview-text-line-short">editable</span>
+          <span className="note-preview-text-glyph">Aa</span>
+          <span className="note-preview-text-caret" />
+          <span className="note-preview-text-lines">
+            <i />
+            <i />
+          </span>
         </>
       )}
       {style === "callout" && (
