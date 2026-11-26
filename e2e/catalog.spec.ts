@@ -223,7 +223,9 @@ test("adds cloud-agnostic boundaries as resizable groups", async ({ page }) => {
   await expect(cluster).toHaveAttribute("data-asset-kind", "group");
   const boundary = page.locator('[data-catalog-type="cloud-agnostic.boundary"]');
   await expect(boundary).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add boundary", exact: true })).toBeVisible();
+  // The header action and the dedicated dashed Boundary card in the Cloud tab both add a boundary.
+  await expect(page.getByRole("button", { name: "Add boundary", exact: true })).toHaveCount(2);
+  await expect(page.locator(".is-boundary-card")).toHaveCount(1);
   await cluster.locator(".palette-item").click();
 
   await expect(groups).toHaveCount(beforeCount + 1);

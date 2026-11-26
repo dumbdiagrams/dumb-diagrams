@@ -385,3 +385,15 @@
     max-height: none;
   }
 }
+
+/* Boundary card: a plain dashed frame, the same affordance the canvas draws */
+.palette-card.is-boundary-card .palette-thumb { display: grid; place-items: center; background: #fff; }
+.boundary-card-icon {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border: 2px dashed var(--brand-navy);
+  border-radius: 10px;
+  background: transparent;
+}
+.palette-card.is-boundary-card .palette-item:hover .boundary-card-icon { border-color: var(--brand-blue, #3154d4); }

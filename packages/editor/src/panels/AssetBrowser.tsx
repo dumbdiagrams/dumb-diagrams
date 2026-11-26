@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -69,7 +69,9 @@ function AssetGrid({
   onActivate,
   onToggleFavorite,
   onNearEnd,
+  leading,
 }: {
+  leading?: ReactNode;
   entries: CatalogEntry[];
   favorites: string[];
   variant: "service" | "group";
@@ -94,12 +96,13 @@ function AssetGrid({
     return () => observer.disconnect();
   }, [entries.length, onNearEnd]);
 
-  if (!entries.length) {
+  if (!entries.length && !leading) {
     return <div className="palette-empty">No matching assets for this view.</div>;
   }
 
   return (
     <div className={`palette-grid asset-grid${variant === "group" ? " is-group-grid" : ""}`}>
+      {leading}
       {entries.map((entry) => (
         <CatalogAssetCard
           key={entry.type}
@@ -196,6 +199,32 @@ export function AssetBrowser({
     if (filter === "recent") entries = entries.filter((entry) => recents.includes(entry.type));
     return entries;
   }, [allEntries, category, filter, favorites, mode, provider, query, recents]);
+  // Make the "add a movable boundary" action discoverable inside the Cloud tab as well as in the header.
+  const showBoundaryCard =
+    mode === "groups" &&
+    Boolean(onAddBoundary) &&
+    provider === "cloud-agnostic" &&
+    filter === "all" &&
+    (!query.trim() || "boundary movable dashed".includes(query.trim().toLowerCase()));
+  const boundaryCard = (
+    <div className="palette-card is-group is-boundary-card" data-asset-kind="boundary">
+      <button
+        type="button"
+        className="palette-item"
+        onClick={onAddBoundary}
+        title="Add a movable boundary · Click to add"
+        aria-label="Add boundary"
+      >
+        <span className="palette-thumb">
+          <span className="boundary-card-icon" aria-hidden="true" />
+        </span>
+        <span className="palette-label">Boundary</span>
+        <span className="group-card-meta">
+          <span className="group-kind-badge">Movable</span>
+        </span>
+      </button>
+    </div>
+  );
   const visibleEntries = filteredEntries.slice(0, visibleCount);
   const hasMore = visibleCount < filteredEntries.length;
 
@@ -433,6 +462,7 @@ export function AssetBrowser({
 
       <div className="asset-browser-body">
         <AssetGrid
+          leading={showBoundaryCard ? boundaryCard : undefined}
           entries={visibleEntries}
           favorites={favorites}
           variant={mode === "groups" ? "group" : "service"}
