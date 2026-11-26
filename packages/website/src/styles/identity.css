@@ -291,3 +291,24 @@
     body .hero-meta__privacy { flex-basis: 100%; }
   }
 }
+
+/* Privacy and 404 pages */
+@layer pages {
+  body .privacy-page .doc-header, body .not-found { display: flex; flex-direction: column; gap: 14px; }
+  body .privacy-page .doc-header { padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+  body .privacy-page .doc-header .eyebrow { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; text-transform: none; letter-spacing: 0; font: 700 13px/1.4 var(--sans); color: var(--text-soft); }
+  body .privacy-page h1, body .not-found h1 { margin: 0; font-size: clamp(44px, 4.2vw, 60px); line-height: 1.02; font-weight: 560; letter-spacing: -.06em; color: var(--ink); }
+  body .privacy-page .doc-header > p:not(.eyebrow) { margin: 0; font-size: 20px; line-height: 1.5; color: var(--text-soft); }
+  body .privacy-page .prose h2 { margin: 28px 0 14px; padding-top: 0; border-top: 0; font-size: 30px; font-weight: 600; letter-spacing: -.045em; color: var(--ink); }
+  body .privacy-page .prose { font-size: 17px; line-height: 1.75; color: #1b2a3d; }
+  body .privacy-page .prose a { color: var(--ink); font-weight: 650; text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  body .privacy-page .prose .privacy-draft { margin: 0 0 28px; padding: 18px 20px; border: 1px solid var(--rule); border-left: 3px solid var(--orange); border-radius: 0 10px 10px 0; background: var(--paper-card) !important; color: #1b2a3d; font-size: 16px; line-height: 1.6; }
+  body .privacy-page .prose table { border: 1px solid var(--rule); border-radius: 10px; border-collapse: separate; border-spacing: 0; overflow: hidden; background: var(--paper-card); font-size: 15px; }
+  body .privacy-page .prose th { padding: 12px 16px; background: var(--tint); border-bottom: 0; font: 800 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  body .privacy-page .prose td { padding: 14px 16px; border-bottom: 1px solid var(--rule); }
+  body .privacy-page .prose tr:last-child td { border-bottom: 0; }
+  body .not-found { padding: 120px 0 140px; max-width: 680px; }
+  body .not-found p:not(.eyebrow) { margin: 0 0 18px; font-size: 20px; color: var(--text-soft); }
+  body .not-found__cta { display: inline-flex; align-self: flex-start; align-items: center; gap: 12px; height: 52px; padding: 0 24px; border-radius: 7px; background: var(--ink); color: #fff; font: 700 16px var(--sans); }
+  body .not-found__cta:hover { background: var(--brand-navy-deep); }
+}
