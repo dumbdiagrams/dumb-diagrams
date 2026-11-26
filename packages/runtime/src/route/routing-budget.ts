@@ -30,7 +30,7 @@ export type RoutingOptions = RoutingBudgetOptions & {
 
 export const ROUTING_BUDGET_WARNING_CODE = "routing-budget";
 export const ROUTING_BUDGET_WARNING_MESSAGE =
-  "Routing work budget or grid memory limit reached; retained the best available routes.";
+  "Some connectors could not find a clear route and may cross icons or labels. Add space between the icons they connect, or drag a connector segment to place it by hand.";
 
 type RoutingBudgetKind = keyof Pick<
   RoutingDiagnostics,

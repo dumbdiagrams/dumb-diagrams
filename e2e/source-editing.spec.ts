@@ -187,3 +187,37 @@ test("undo restores a canvas edit after repairing invalid source", async ({ page
   const apiAfterUndo = await entityBox(page, "resource", "apiA");
   expect(Math.abs(apiAfterUndo.x - apiBefore.x)).toBeLessThan(12);
 });
+
+test("routing warnings stay in the status menu and never read as source errors", async ({ page }) => {
+  const crowded = `dgm 1
+diagram t {
+  grammar azure
+  flow lr
+  azure.active-directory-connect-health adh
+  azure.activity-log log
+  azure.advisor adv
+  azure.ai-foundry foundry
+  azure.activity-log log2
+  azure.agentic-web-apps web
+  adh -> foundry
+  adh -> adv
+  adh -> log2
+  adh -> web
+}
+view default {
+  place adh { x -1 y 120 pin manual }
+  place log { x 336 y 120 pin manual }
+  place adv { x 448 y 120 pin manual }
+  place foundry { x 175 y 120 pin manual }
+  place log2 { x 528 y 120 pin manual }
+  place web { x 683 y 120 pin manual }
+}
+`;
+  await page.goto("/");
+  await replaceSource(page, crowded);
+  await waitForStudioReady(page);
+  await expect(page.getByText(/\d+ warnings?/).first()).toBeVisible();
+  const drawer = page.getByRole("dialog", { name: "Source", exact: true });
+  await expect(drawer.locator(".issues")).toHaveCount(0);
+  await expect(drawer.getByText(/error/)).toHaveCount(0);
+});

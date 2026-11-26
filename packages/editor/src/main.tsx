@@ -1192,7 +1192,14 @@ function App() {
       })),
     ];
   }, [compiled, compiledFromCache, parsedDoc, persistenceWarning]);
-  const issues = useMemo(() => journalIssues.map(({ message, location }) => ({ message, location })), [journalIssues]);
+  // The Source panel only reports problems that block the canvas; warnings live in the status menu.
+  const issues = useMemo(
+    () =>
+      journalIssues
+        .filter((issue) => issue.severity === "error")
+        .map(({ message, location }) => ({ message, location })),
+    [journalIssues],
+  );
 
   const navigableEntities = useMemo<NavigableEntity[]>(() => {
     if (!compiled.ok) return [];
