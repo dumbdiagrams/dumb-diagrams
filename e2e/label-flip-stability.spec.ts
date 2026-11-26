@@ -49,3 +49,27 @@ for (const [name, src] of Object.entries(variants)) {
     expect(after).toEqual(before);
   });
 }
+
+for (const [name, src] of Object.entries(variants)) {
+  test(`keeps connectors and icon untouched when the main label is hidden (${name} layout)`, async ({ page }) => {
+    await page.goto("/");
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "t.dgm", mimeType: "text/plain", buffer: Buffer.from(src) });
+    await waitForStudioReady(page);
+    const snapshot = async () => ({
+      edges: await page
+        .locator('[data-entity-kind="edge"]')
+        .evaluateAll((els) => els.map((e) => `${e.getAttribute("data-entity-id")}:${e.getAttribute("points")}`)),
+      icon: await page.locator("svg g#res-adh image").first().evaluate((e) => `${e.getAttribute("x")},${e.getAttribute("y")}`),
+    });
+    const before = await snapshot();
+    await page.locator('[data-entity-kind="resource"][data-entity-id="adh"]').click();
+    await page.getByRole("button", { name: "Hide main label" }).click();
+    await expect(page.getByRole("button", { name: "Hide main label" })).toHaveAttribute("aria-pressed", "true");
+    expect(await snapshot()).toEqual(before);
+    await page.getByRole("button", { name: "Show main label" }).click();
+    await expect(page.getByRole("button", { name: "Show main label" })).toHaveAttribute("aria-pressed", "true");
+    expect(await snapshot()).toEqual(before);
+  });
+}

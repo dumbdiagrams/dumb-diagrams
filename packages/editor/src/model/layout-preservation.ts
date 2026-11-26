@@ -35,13 +35,11 @@ export function reconcileManualRouteMoves(beforeDoc: DiagramDocument, afterDoc: 
   const afterView = getDefaultView(afterDoc);
   const beforeEdges = new Map(beforeDoc.edges.map((edge) => [edge.id, edge]));
   const beforePlaces = beforeView.places;
-  // Flipping a display label shifts the node origin so the icon stays put; the connector endpoints never move.
-  const beforeLabelPositions = new Map(
-    beforeDoc.resources.map((resource) => [resource.id, resource.label.position ?? "bottom"]),
-  );
+  // Changing a label (position, text, visibility) re-anchors the node origin so the icon stays put; the connector endpoints never move.
+  const beforeLabels = new Map(beforeDoc.resources.map((resource) => [resource.id, JSON.stringify(resource.label)]));
   const labelOnlyMoves = new Set(
     afterDoc.resources
-      .filter((resource) => beforeLabelPositions.get(resource.id) !== (resource.label.position ?? "bottom"))
+      .filter((resource) => beforeLabels.get(resource.id) !== JSON.stringify(resource.label))
       .map((resource) => resource.id),
   );
   const nodeDelta = (id: string) =>

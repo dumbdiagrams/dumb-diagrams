@@ -617,7 +617,7 @@ test("saves a Studio-edited curated example as canonical, valid source that keep
   await drag(page, center, { x: center.x, y: center.y + 64 });
 
   await page.locator('[data-entity-kind="resource"][data-entity-id="gateway"]').click();
-  const label = page.getByRole("textbox", { name: "Display label", exact: true });
+  const label = page.getByRole("textbox", { name: "Secondary label", exact: true });
   await label.fill("Public API");
   await label.press("Enter");
 

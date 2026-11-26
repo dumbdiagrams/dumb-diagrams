@@ -229,11 +229,56 @@ export function Inspector({
           </div>
         </div>
       )}
+      {resource && !isCustomResource && (
+        <div className="property-section inspector-label-section">
+          <div className="inspector-label-row">
+            <label htmlFor="inspector-main-label">Main label</label>
+            <span className="input-limit" aria-live="polite">
+              {characterLength(mainLabelDraft)} / {DIAGRAM_LIMITS.labelCharacters}
+            </span>
+          </div>
+          <input
+            id="inspector-main-label"
+            value={mainLabelDraft}
+            placeholder={catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name"}
+            maxLength={DIAGRAM_LIMITS.labelCharacters}
+            disabled={Boolean(resource.label.hideService)}
+            onChange={(event) => setMainLabelDraft(event.target.value)}
+            onBlur={() => {
+              if (mainLabelDraft.trim() !== (resource.label.service ?? "")) onSetResourceMainLabel(mainLabelDraft);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          <div className="button-pair" role="group" aria-label="Main label visibility">
+            <button
+              type="button"
+              className={resource.label.hideService ? "" : "is-active"}
+              aria-pressed={!resource.label.hideService}
+              onClick={() => onSetResourceMainLabelHidden(false)}
+            >
+              Show main label
+            </button>
+            <button
+              type="button"
+              className={resource.label.hideService ? "is-active" : ""}
+              aria-pressed={Boolean(resource.label.hideService)}
+              onClick={() => onSetResourceMainLabelHidden(true)}
+            >
+              Hide main label
+            </button>
+          </div>
+          <p className="property-hint">
+            Optional. Rename or hide the default service name; the secondary label below stays.
+          </p>
+        </div>
+      )}
       {(resource || group || edge || annotation) && (
         <div className="property-section inspector-label-section">
           <div className="inspector-label-row">
             <label htmlFor="inspector-label">
-              {annotation ? "Content" : isCustomResource ? "Main title" : "Display label"}
+              {annotation ? "Content" : isCustomResource ? "Main title" : "Secondary label"}
             </label>
             <span id="inspector-label-limit" className="input-limit" aria-live="polite">
               {characterLength(labelDraft)} /{" "}
@@ -339,51 +384,6 @@ export function Inspector({
               Small ({GRAMMAR.iconSecondary}px)
             </button>
           </div>
-        </div>
-      )}
-      {resource && !isCustomResource && (
-        <div className="property-section inspector-label-section">
-          <div className="inspector-label-row">
-            <label htmlFor="inspector-main-label">Main label</label>
-            <span className="input-limit" aria-live="polite">
-              {characterLength(mainLabelDraft)} / {DIAGRAM_LIMITS.labelCharacters}
-            </span>
-          </div>
-          <input
-            id="inspector-main-label"
-            value={mainLabelDraft}
-            placeholder={catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name"}
-            maxLength={DIAGRAM_LIMITS.labelCharacters}
-            disabled={Boolean(resource.label.hideService)}
-            onChange={(event) => setMainLabelDraft(event.target.value)}
-            onBlur={() => {
-              if (mainLabelDraft.trim() !== (resource.label.service ?? "")) onSetResourceMainLabel(mainLabelDraft);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
-            }}
-          />
-          <div className="button-pair" role="group" aria-label="Main label visibility">
-            <button
-              type="button"
-              className={resource.label.hideService ? "" : "is-active"}
-              aria-pressed={!resource.label.hideService}
-              onClick={() => onSetResourceMainLabelHidden(false)}
-            >
-              Show main label
-            </button>
-            <button
-              type="button"
-              className={resource.label.hideService ? "is-active" : ""}
-              aria-pressed={Boolean(resource.label.hideService)}
-              onClick={() => onSetResourceMainLabelHidden(true)}
-            >
-              Hide main label
-            </button>
-          </div>
-          <p className="property-hint">
-            Optional. Rename or hide the default service name; the display label above stays as the sub label.
-          </p>
         </div>
       )}
       {resource && (

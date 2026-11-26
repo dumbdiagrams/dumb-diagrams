@@ -28,7 +28,7 @@ import {
 } from "@dumb-diagrams/runtime/render";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
 
-import { isEmptyRootBoundary } from "@dumb-diagrams/runtime/layout";
+import { isEmptyRootBoundary, layoutDocument } from "@dumb-diagrams/runtime/layout";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 
 import { snapCoordinate } from "./grid.js";
@@ -149,34 +149,71 @@ export function setResourceLabelPosition(
         manual: true,
       };
     }
-    // Pinning the node drops it from the automatic ranking, which would reflow every other node. Hold the rest of
-    // the diagram exactly where it is so only the label changes sides.
-    for (const other of layout?.nodes ?? []) {
-      if (other.id === id) continue;
-      const otherPlace = view.places[other.id] ?? {};
-      if (otherPlace.locked || (otherPlace.x !== undefined && otherPlace.y !== undefined && otherPlace.pin)) continue;
-      view.places[other.id] = {
-        ...otherPlace,
-        x: Math.round(otherPlace.x ?? other.obstacle.x),
-        y: Math.round(otherPlace.y ?? other.obstacle.y),
-        pin: true,
-        manual: true,
-      };
-    }
-    // Moving a label is a cosmetic change: the router would otherwise re-pick ports and re-run lanes around the
-    // new label side. Freeze each attached connector's current route (the icon, and so its endpoints, stays put).
-    for (const edge of layout?.edges ?? []) {
-      if (edge.source !== id && edge.target !== id) continue;
-      if (view.routes[edge.id]?.pin || edge.points.length < 2) continue;
-      view.routes[edge.id] = {
-        ...view.routes[edge.id],
-        waypoints: edge.points.slice(1, -1).map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
-        points: edge.points.map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
-        pin: true,
-        mode: "auto",
-      };
-    }
+    freezeSurroundings(next, id, layout);
   }
+  return next;
+}
+
+/**
+ * Pinning a node drops it from the automatic ranking, which would reflow every other node, and a cosmetic label
+ * change would re-pick ports around the new label. Hold the rest of the diagram and the attached connectors exactly
+ * where they are so only the label changes.
+ */
+function freezeSurroundings(next: DiagramDocument, id: string, layout?: LayoutResult): void {
+  const view = getDefaultView(next);
+  for (const other of layout?.nodes ?? []) {
+    if (other.id === id) continue;
+    const otherPlace = view.places[other.id] ?? {};
+    if (otherPlace.locked || (otherPlace.x !== undefined && otherPlace.y !== undefined && otherPlace.pin)) continue;
+    view.places[other.id] = {
+      ...otherPlace,
+      x: Math.round(otherPlace.x ?? other.obstacle.x),
+      y: Math.round(otherPlace.y ?? other.obstacle.y),
+      pin: true,
+      manual: true,
+    };
+  }
+  for (const edge of layout?.edges ?? []) {
+    if (edge.source !== id && edge.target !== id) continue;
+    if (view.routes[edge.id]?.pin || edge.points.length < 2) continue;
+    view.routes[edge.id] = {
+      ...view.routes[edge.id],
+      waypoints: edge.points.slice(1, -1).map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
+      points: edge.points.map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
+      pin: true,
+      mode: "auto",
+    };
+  }
+}
+
+/**
+ * Apply a label change (text, visibility) that resizes the node while the icon, the surrounding nodes and the
+ * attached connectors stay exactly where they were.
+ */
+function changeLabelKeepingIcon(
+  doc: DiagramDocument,
+  id: string,
+  layout: LayoutResult | undefined,
+  change: (resource: DiagramDocument["resources"][number]) => void,
+): DiagramDocument {
+  const next = cloneDocument(doc);
+  const resource = next.resources.find((candidate) => candidate.id === id);
+  if (!resource) return doc;
+  change(resource);
+  const before = layout?.nodes.find((candidate) => candidate.id === id);
+  const view = getDefaultView(next);
+  const place = view.places[id] ?? {};
+  if (!layout || !before || place.locked) return next;
+  const after = layoutDocument(next).nodes.find((candidate) => candidate.id === id);
+  if (!after) return next;
+  view.places[id] = {
+    ...place,
+    x: Math.round(before.icon.x - (after.icon.x - after.obstacle.x)),
+    y: Math.round(before.icon.y - (after.icon.y - after.obstacle.y)),
+    pin: true,
+    manual: true,
+  };
+  freezeSurroundings(next, id, layout);
   return next;
 }
 
@@ -741,36 +778,46 @@ export function needsAutoFix(doc: DiagramDocument): boolean {
   );
 }
 
-export function renameResource(doc: DiagramDocument, id: string, label: string): DiagramDocument {
-  const next = cloneDocument(doc);
-  const resource = next.resources.find((candidate) => candidate.id === id);
-  if (!resource) return doc;
-  if (resource.props.iconAsset) {
-    resource.label = { ...resource.label, service: label || undefined, role: undefined };
-    return next;
-  }
-  resource.label = { ...resource.label, role: label || undefined };
-  return next;
+export function renameResource(
+  doc: DiagramDocument,
+  id: string,
+  label: string,
+  layout?: LayoutResult,
+): DiagramDocument {
+  return changeLabelKeepingIcon(doc, id, layout, (resource) => {
+    if (resource.props.iconAsset) resource.label = { ...resource.label, service: label || undefined, role: undefined };
+    else resource.label = { ...resource.label, role: label || undefined };
+  });
 }
 
 /** Authored main (service) label of a catalog resource; an empty value restores the catalog name. */
-export function setResourceMainLabel(doc: DiagramDocument, id: string, label: string): DiagramDocument {
-  const next = cloneDocument(doc);
-  const resource = next.resources.find((candidate) => candidate.id === id);
-  if (!resource || resource.props.iconAsset) return doc;
+export function setResourceMainLabel(
+  doc: DiagramDocument,
+  id: string,
+  label: string,
+  layout?: LayoutResult,
+): DiagramDocument {
+  const target = doc.resources.find((candidate) => candidate.id === id);
+  if (!target || target.props.iconAsset) return doc;
   const trimmed = label.trim();
-  const { service: _previous, ...rest } = resource.label;
-  resource.label = trimmed ? { ...rest, service: trimmed } : rest;
-  return next;
+  return changeLabelKeepingIcon(doc, id, layout, (resource) => {
+    const { service: _previous, ...rest } = resource.label;
+    resource.label = trimmed ? { ...rest, service: trimmed } : rest;
+  });
 }
 
-export function setResourceMainLabelHidden(doc: DiagramDocument, id: string, hidden: boolean): DiagramDocument {
-  const next = cloneDocument(doc);
-  const resource = next.resources.find((candidate) => candidate.id === id);
-  if (!resource || resource.props.iconAsset) return doc;
-  const { hideService: _previous, ...rest } = resource.label;
-  resource.label = hidden ? { ...rest, hideService: true } : rest;
-  return next;
+export function setResourceMainLabelHidden(
+  doc: DiagramDocument,
+  id: string,
+  hidden: boolean,
+  layout?: LayoutResult,
+): DiagramDocument {
+  const target = doc.resources.find((candidate) => candidate.id === id);
+  if (!target || target.props.iconAsset) return doc;
+  return changeLabelKeepingIcon(doc, id, layout, (resource) => {
+    const { hideService: _previous, ...rest } = resource.label;
+    resource.label = hidden ? { ...rest, hideService: true } : rest;
+  });
 }
 
 export function renameGroup(doc: DiagramDocument, id: string, label: string): DiagramDocument {

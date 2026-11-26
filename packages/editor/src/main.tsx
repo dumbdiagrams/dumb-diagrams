@@ -2547,7 +2547,8 @@ function App() {
               const normalized =
                 item.kind === "annotation" ? normalizeMultilineText(label) : normalizeSingleLineText(label);
               mutateCurrent((doc) => {
-                if (item.kind === "resource") return renameResource(doc, item.id, normalized);
+                if (item.kind === "resource")
+                  return renameResource(doc, item.id, normalized, compiled.layout ?? undefined);
                 if (item.kind === "group") return renameGroup(doc, item.id, normalized);
                 if (item.kind === "edge") return renameEdge(doc, item.id, normalized);
                 if (item.kind === "annotation") return updateAnnotationText(doc, item.id, normalized);
@@ -2600,12 +2601,14 @@ function App() {
             onSetResourceMainLabel={(label) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
-              mutateCurrent((doc) => setResourceMainLabel(doc, resource.id, label));
+              mutateCurrent((doc) => setResourceMainLabel(doc, resource.id, label, compiled.layout ?? undefined));
             }}
             onSetResourceMainLabelHidden={(hidden) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
-              mutateCurrent((doc) => setResourceMainLabelHidden(doc, resource.id, hidden));
+              mutateCurrent((doc) =>
+                setResourceMainLabelHidden(doc, resource.id, hidden, compiled.layout ?? undefined),
+              );
             }}
             onSetBoundaryAppearance={(patch) => {
               const group = selection.find((item) => item.kind === "group");
