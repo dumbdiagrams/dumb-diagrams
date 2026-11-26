@@ -44,26 +44,9 @@
   color: var(--brand-navy);
 }
 
-/* Warm ground with a quiet dot grid; the artboard is a card. */
-:root:not([data-theme="dark"]) .app .canvas-stage {
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--canvas-tint) 85%, transparent) 1px,
-    transparent 1.3px
-  );
-  background-size: 24px 24px;
-  background-position: 0 0;
-}
-
+/* Warm ground; the artboard is a card. The precise line grid stays: dots lose accuracy and contrast. */
 .app .diagram-svg {
   border-radius: 10px;
-  background-image: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--canvas-tint) 70%, transparent) 1px,
-    transparent 1.3px
-  );
-  background-size: 24px 24px;
-  background-position: 12px 12px;
   box-shadow: var(--artboard-shadow);
 }
 
