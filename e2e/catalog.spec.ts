@@ -796,3 +796,28 @@ test("drags a note style card from the note drawer onto the canvas", async ({ pa
   });
   await expect(notes).toHaveCount(before + 1);
 });
+
+test("a drawer stays open while dragging items and closes on a double click of its rail icon", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Boundaries", exact: true });
+  await expect(drawer).toBeVisible();
+  const stage = page.locator(".canvas-stage").first();
+  const box = (await stage.boundingBox())!;
+  const groups = page.locator('[data-entity-kind="group"]');
+  const before = await groups.count();
+  await drawer.locator('[data-catalog-type="cloud-agnostic.cluster"], .palette-card.is-group:not(.is-boundary-card)').first().dragTo(stage, {
+    targetPosition: { x: box.width * 0.4, y: box.height * 0.4 },
+  });
+  await expect(groups).toHaveCount(before + 1);
+  await expect(drawer).toBeVisible();
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
+  await page.getByRole("button", { name: "Callout", exact: true }).dragTo(stage, { targetPosition: { x: box.width * 0.7, y: box.height * 0.6 } });
+  await expect(page.getByRole("dialog", { name: "Choose note style" })).toBeVisible();
+  await page.getByRole("button", { name: "Add note", exact: true }).dblclick();
+  await expect(page.getByRole("dialog", { name: "Choose note style" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
+  await expect(drawer).toBeVisible();
+  await page.getByRole("button", { name: "Boundaries", exact: true }).dblclick();
+  await expect(drawer).toHaveCount(0);
+});

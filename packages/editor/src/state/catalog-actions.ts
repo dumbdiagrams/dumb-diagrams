@@ -5,12 +5,12 @@ import type { Selection, SelectionItem } from "../model/types";
 import { leftStagingInsertionPoint, snapPoint } from "../grid";
 import { parseCatalogDragPayload } from "../catalog-dnd";
 
-export type CatalogPlacement = { parent: string | undefined; at: Point };
+export type CatalogPlacement = { parent: string | undefined; at: Point; keepTool?: boolean };
 type CatalogContext = { doc: DiagramDocument; layout: LayoutResult; selection: Selection; snapToGrid: boolean };
 type CatalogActionsOptions = {
   context: CatalogContext | null;
   commit: (doc: DiagramDocument) => boolean;
-  selectInserted: (item: SelectionItem) => void;
+  selectInserted: (item: SelectionItem, options?: { keepTool?: boolean }) => void;
   notify: (message: string) => void;
 };
 
@@ -65,7 +65,7 @@ export function createCatalogActions({ context, commit, selectInserted, notify }
         return;
       }
       if (!commit(result.value.doc)) return;
-      selectInserted({ kind: kind ? "group" : "resource", id: result.value.id });
+      selectInserted({ kind: kind ? "group" : "resource", id: result.value.id }, { keepTool: requested?.keepTool });
     } catch (cause) {
       console.error("Catalog insertion failed", cause);
       notify("Catalog insertion failed unexpectedly. Your diagram was not changed.");
@@ -100,6 +100,8 @@ export function createCatalogActions({ context, commit, selectInserted, notify }
     insert(entry, entry.assetKind === "group" ? ((entry.groupKind as GroupKind) ?? "logical") : undefined, {
       parent,
       at: snapPoint(point, context.snapToGrid),
+      // Dragging several items in a row keeps the drawer open; only an explicit close dismisses it.
+      keepTool: true,
     });
   };
   return {

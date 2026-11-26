@@ -1270,9 +1270,9 @@ function App() {
   const catalogActions = createCatalogActions({
     context: compiled.ok ? { doc: compiled.doc, layout: compiled.layout, selection, snapToGrid } : null,
     commit: updateDocument,
-    selectInserted: (item) => {
+    selectInserted: (item, options) => {
       editorSelection.selectInserted(item);
-      setTool("select");
+      if (!options?.keepTool) setTool("select");
     },
     notify: setToast,
   });
@@ -1320,7 +1320,8 @@ function App() {
       : result.doc;
     if (!updateDocument(themed)) return;
     setSelection([{ kind: "annotation", id: result.id }]);
-    setTool("select");
+    // A dragged note keeps the drawer open so several can be dropped in a row.
+    if (!dropPoint) setTool("select");
   };
 
   const openTextComposer = () => {
@@ -2267,6 +2268,9 @@ function App() {
 
         <ToolDock
           active={tool}
+          onActiveDoubleClick={(activeTool) => {
+            if (isLeftDrawerTool(activeTool)) beginLeftDrawerClose(activeTool);
+          }}
           onChange={(next) => {
             clearLeftDrawerClose();
             if (next === "note") {
