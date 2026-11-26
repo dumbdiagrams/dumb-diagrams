@@ -54,6 +54,7 @@ import { rejectOversizedPaste } from "./ui/text-input";
 import {
   addAnnotation,
   addText,
+  ANNOTATION_STYLES,
   annotationSize,
   addEdge,
   alignSelection,
@@ -96,7 +97,7 @@ import {
 import { CanvasStage, clampZoom, defaultViewportForContent, type CanvasMarqueeGesture } from "./canvas/CanvasStage";
 import { InteractionOverlay } from "./interactions/InteractionOverlay";
 import { type SelectionMode } from "./interactions/selection-targeting";
-import { CATALOG_DRAG_MIME, parseCatalogDragPayload } from "./catalog-dnd";
+import { CATALOG_DRAG_MIME, NOTE_DRAG_MIME, parseCatalogDragPayload, parseNoteDragStyle } from "./catalog-dnd";
 import { AssetBrowser } from "./panels/AssetBrowser";
 import { ContextMenu, type ContextMenuItem } from "./panels/ContextMenu";
 import { EdgePanel } from "./panels/EdgePanel";
@@ -1278,12 +1279,19 @@ function App() {
   const { addCatalogResource, addCatalogGroup, addBoundary } = catalogActions;
 
   const handleCatalogDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
-    if (!Array.from(event.dataTransfer.types).includes(CATALOG_DRAG_MIME)) return;
+    const types = Array.from(event.dataTransfer.types);
+    if (!types.includes(CATALOG_DRAG_MIME) && !types.includes(NOTE_DRAG_MIME)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
   };
 
   const handleCatalogDrop = (event: ReactDragEvent<HTMLDivElement>, point: Point) => {
+    const noteStyle = parseNoteDragStyle(event.dataTransfer.getData(NOTE_DRAG_MIME));
+    if (noteStyle && ANNOTATION_STYLES.some((candidate) => candidate.id === noteStyle)) {
+      event.preventDefault();
+      createNote(noteStyle as AnnotationStyle, point);
+      return;
+    }
     const payload = event.dataTransfer.getData(CATALOG_DRAG_MIME);
     if (!parseCatalogDragPayload(payload)) return;
     event.preventDefault();
@@ -1297,10 +1305,12 @@ function App() {
     setTool("note");
   };
 
-  const createNote = (style: AnnotationStyle) => {
+  const createNote = (style: AnnotationStyle, dropPoint?: Point) => {
     if (!compiled.ok) return;
     const size = annotationSize(style);
-    const at = snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, size.w), snapToGrid);
+    const at = dropPoint
+      ? snapPoint({ x: dropPoint.x - size.w / 2, y: dropPoint.y - size.h / 2 }, snapToGrid)
+      : snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, size.w), snapToGrid);
     const result =
       style === "text"
         ? addText(compiled.doc, "Text", at, { font: "sans", fontSize: 14, align: "left" })

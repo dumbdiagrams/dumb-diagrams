@@ -5,6 +5,7 @@ import { DIAGRAM_LIMITS, normalizeMultilineText } from "@dumb-diagrams/runtime/c
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
 import { matchAnnotationTheme, themesForStyle } from "@dumb-diagrams/runtime/render";
 import { ANNOTATION_STYLES } from "../editor-model";
+import { NOTE_DRAG_MIME } from "../catalog-dnd";
 import "../styles/annotation-controls.css";
 
 export function NoteComposer({
@@ -541,6 +542,14 @@ export function NoteStyleOptions({
           aria-label={candidate.label}
           aria-pressed={selectedStyle === candidate.id}
           onClick={() => onStyleChange(candidate.id)}
+          draggable={showPreviews}
+          title={showPreviews ? `${candidate.label} · Select it, or drag it onto the canvas` : undefined}
+          onDragStart={(event) => {
+            if (!showPreviews) return;
+            event.dataTransfer.effectAllowed = "copy";
+            event.dataTransfer.setData(NOTE_DRAG_MIME, candidate.id);
+            event.dataTransfer.setData("text/plain", candidate.label);
+          }}
         >
           {showPreviews && <NoteStylePreview style={candidate.id} />}
           <strong>{candidate.label}</strong>

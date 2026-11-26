@@ -783,3 +783,16 @@ test("formats plain text from the composer and selection inspector", async ({ pa
   await inspector.getByLabel("Font", { exact: true }).selectOption("mono");
   await expect(renderedText).toHaveAttribute("font-family", /ui-monospace/);
 });
+
+test("drags a note style card from the note drawer onto the canvas", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
+  const notes = page.locator('[data-entity-kind="annotation"]');
+  const before = await notes.count();
+  const stage = page.locator(".canvas-stage").first();
+  const box = (await stage.boundingBox())!;
+  await page.getByRole("button", { name: "Callout", exact: true }).dragTo(stage, {
+    targetPosition: { x: box.width * 0.6, y: box.height * 0.5 },
+  });
+  await expect(notes).toHaveCount(before + 1);
+});

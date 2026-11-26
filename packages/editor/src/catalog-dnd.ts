@@ -30,3 +30,9 @@ export function parseCatalogDragPayload(value: string): CatalogDragPayload | nul
     return null;
   }
 }
+
+export const NOTE_DRAG_MIME = "application/x-dumb-diagrams-note";
+
+export function parseNoteDragStyle(value: string): string | null {
+  return value && /^[a-z-]+$/.test(value) ? value : null;
+}
