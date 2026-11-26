@@ -177,3 +177,92 @@
   margin-top: 2px;
   transform: rotate(-135deg);
 }
+
+/* Feedback: source error banner, progress card, toast, loading */
+body .app .source-error-banner {
+  top: 88px;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #f0c4bd;
+  border-radius: 8px;
+  background: #fbe9e6;
+  color: #b3261e;
+  font-size: 14px;
+  box-shadow: 0 8px 24px -14px rgba(17, 45, 81, 0.35);
+}
+body .app .source-error-banner::before {
+  content: "!";
+  display: grid;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1.6px solid currentColor;
+  border-radius: 50%;
+  font: 800 11px/1 var(--font-sans, inherit);
+}
+body .app .source-error-banner strong { font-weight: 800; white-space: nowrap; }
+body .app .source-error-banner span { color: var(--ink); }
+
+body .app .operation-status {
+  top: 88px;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #e0d9ce;
+  border-radius: 10px;
+  background: #fffdf8;
+  box-shadow: 0 12px 30px -16px rgba(17, 45, 81, 0.4);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  backdrop-filter: none;
+}
+body .app .operation-status progress {
+  width: 200px;
+  height: 6px;
+  appearance: none;
+  background: #efeae1;
+  border-radius: 999px;
+}
+body .app .operation-status progress::-webkit-progress-bar { background: #efeae1; border-radius: 999px; }
+body .app .operation-status progress::-webkit-progress-value { background: #2f55d4; border-radius: 999px; }
+body .app .operation-status progress::-moz-progress-bar { background: #2f55d4; border-radius: 999px; }
+body .app .operation-status .mono { min-width: 32px; color: #5b6b80; font: 600 13px var(--font-sans, inherit); }
+body .app .operation-status .loading-spinner { display: none; }
+
+body .app .toast {
+  bottom: 40px;
+  padding: 0 18px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: var(--brand-navy);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 14px 34px -14px rgba(17, 45, 81, 0.6);
+}
+
+body .app .workspace-loading,
+body .workspace-loading {
+  background: var(--canvas-bg);
+  gap: 2px;
+}
+body .workspace-loading .loading-spinner {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+  margin-bottom: 10px;
+  border: 2.5px solid #cbc1b3;
+  border-top-color: var(--brand-navy);
+}
+body .workspace-loading strong { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+body .workspace-loading > span:last-child { font-size: 13px; color: #5b6b80; }
+@media (prefers-reduced-motion: reduce) {
+  body .workspace-loading .loading-spinner { animation-duration: 2s; }
+}
