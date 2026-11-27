@@ -56,8 +56,20 @@ There is no shared React component library, shadcn/ui, Radix, or Tailwind layer.
   layout, navigation, contents, code-copy control, and Pagefind.
 
 Studio's compact floating panels, pills, and rounded controls serve editing. The
-website uses sharper edges, fine rules, larger type, and more space for reading.
-Keep those differences intentional; reuse existing radius and shadow tokens.
+website uses the same rounded family with larger type and more space for reading.
+Keep those differences intentional.
+
+On the website and in documentation, build new components from these shared
+values (defined in `packages/website/src/styles/identity.css`):
+
+| Element | Treatment |
+| --- | --- |
+| Cards and figures | `--paper-card` surface, 1px `--rule` border, 10–16px corners |
+| Buttons | `--sans` bold, 7px corners, `--rule-strong` border; navy fill for the primary action |
+| Labels | `--sans` bold, 12.5–13px, sentence case, `--text-soft` or `--ink`; not uppercase monospace |
+| Tabs | `--sans` bold; selected tab in `--ink` with an `--orange` underline, or a navy fill |
+| Text links | `--ink` with an `--orange` underline |
+| Dark source panels | `--night` surface with `--mono` code |
 
 ## Layout, interaction, and motion
 

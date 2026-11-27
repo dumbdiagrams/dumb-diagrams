@@ -6,6 +6,7 @@ import { orderDocs, sections, url, repository } from '../../lib/site';
 import '../../styles/docs.css';
 import '../../styles/docs-visuals.css';
 import '../../styles/docs-identity.css';
+import '../../styles/docs-exhibits.css';
 export async function getStaticPaths() {
   return (await getCollection('docs')).map(entry => ({ params: { slug: entry.id === 'index' ? undefined : entry.id }, props: { entry } }));
 }

@@ -18,7 +18,7 @@ const candidates = [
       <g class="diagram-node"><rect x="10" y="60" width="70" height="60" rx="5"/><text x="45" y="95">Client</text></g>
       <g class="diagram-node obstacle-node"><rect x="205" y="140" width="70" height="60" rx="5"/><text x="240" y="175">Worker</text></g>
       <g class="diagram-node"><rect x="400" y="60" width="70" height="60" rx="5"/><text x="435" y="95">Storage</text></g>
-      <path class="existing-path" d="M240 40V140"/>
+      <path class="existing-path" d="M240 40V140"/><circle class="existing-dot" cx="240" cy="40" r="4.5"/>
       {id === 'blocked' && <path class="candidate-path rejected-path" data-route-lane="170" d="M80 90L80 170L400 170L400 90" marker-end={`url(#route-arrow-${id})`}/>}
       {id === 'crossing' && <><path class="candidate-path costly-path" data-route-lane="90" d="M80 90L80 90L400 90L400 90" marker-end={`url(#route-arrow-${id})`}/><circle class="crossing-mark" data-motion-content cx="240" cy="90" r="12"/></>}
       {id === 'clear' && <path class="candidate-path clear-path" data-route-lane="10" d="M80 90L80 10L400 10L400 90" marker-end={`url(#route-arrow-${id})`}/>}

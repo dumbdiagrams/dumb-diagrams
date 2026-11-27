@@ -9,7 +9,7 @@ orange marks emphasis, and paper surfaces keep diagrams and text easy to read.
 
 ## Official wordmark
 
-<div class="brand-specimen" aria-label="Official Dumb Diagrams wordmark"><span class="dd-wordmark" aria-hidden="true">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span><span class="mono">THE OFFICIAL WORDMARK</span></div>
+<div class="brand-specimen" aria-label="Official Dumb Diagrams wordmark"><span class="dd-wordmark" aria-hidden="true">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span><span>The official wordmark</span></div>
 
 The official logo lockup is **dumbdiagrams.**: lowercase, with no space and an
 orange full stop. Keep this spelling, casing, spacing, and color when editing

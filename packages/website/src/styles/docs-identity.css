@@ -68,6 +68,12 @@
   body .prose td { padding: 14px 16px; border-bottom: 1px solid var(--rule); color: #1b2a3d; line-height: 1.6; }
   body .prose tr:last-child td { border-bottom: 0; }
 
+  /* Figures, screenshots and the wordmark specimen */
+  body .prose img { border-color: var(--rule); border-radius: 12px; }
+  body .prose figcaption { font-size: 13.5px; color: var(--text-soft); }
+  body .prose .brand-specimen { border-color: var(--rule); border-radius: 14px; background: var(--paper-card); }
+  body .prose .brand-specimen > span:last-child { font: 700 13px/1.4 var(--sans); letter-spacing: 0; color: var(--text-soft); }
+
   /* On this page */
   body .docs-toc { padding: 40px 0; }
   body .docs-toc .toc-title { display: block; margin-bottom: 10px; font: 800 13px/1.4 var(--sans); letter-spacing: 0; color: var(--ink); }
@@ -77,9 +83,10 @@
   body .docs-toc .toc-top { display: inline-block; margin-top: 18px; border: 0; padding: 0; font-size: 13.5px; font-weight: 650; color: var(--ink); }
 
   /* Page footer */
+  body .doc-source { border-top-color: var(--rule); color: var(--text-soft); }
   body .doc-source a { font-size: 14px; }
   body .doc-pagination > a { border-radius: 10px; background: var(--paper-card); border-color: var(--rule); }
-  body .doc-pagination span { font-size: 13px; color: var(--text-soft); }
+  body .doc-pagination span { font: 600 13px var(--sans); color: var(--text-soft); }
   body .doc-pagination strong { font-size: 16px; color: var(--ink); }
 
   /* Search dialog */
@@ -119,7 +126,7 @@
   body .pipeline-controls button[data-done] .stage-badge::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 12px; }
   body .pipeline-controls button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: none; }
   body .pipeline-controls button[aria-selected="true"] .stage-badge { border-color: var(--orange); background: var(--orange); color: var(--brand-navy-deep); }
-  body .pipeline-panel { padding: 40px 22px 30px; background-image: radial-gradient(var(--tint) 1px, transparent 1.4px); background-size: 16px 16px; }
+  body .pipeline-panel { padding: 40px 22px 30px; }
   body .pipeline-panel .panel-context { margin: 0 0 26px; padding-top: 0; position: static; font: 700 15px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
   body .pipeline-sketch { gap: 0; min-height: 0; margin-bottom: 26px; }
   body .source-sheet, body .output-sheet { width: 170px; height: 110px; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--paper-card); color: var(--text-soft); font: 500 12px var(--mono); box-shadow: 0 10px 24px -14px rgba(17, 45, 81, .45); }
@@ -149,10 +156,25 @@
   @media (max-width: 1000px) {
     body .docs-layout { grid-template-columns: 220px minmax(0, 1fr); }
   }
+  /* Wide tables scroll sideways instead of widening the page or breaking words apart. */
+  @media (max-width: 960px) {
+    body .prose table { display: block; overflow-x: auto; }
+    body .prose th, body .prose td { overflow-wrap: normal; }
+  }
   @media (max-width: 680px) {
+    body .prose td { min-width: 8.5rem; }
     body .docs-layout { grid-template-columns: 1fr; gap: 0; }
+    body .docs-topbar { flex-direction: column; align-items: stretch; height: auto; padding: 14px 0; gap: 12px; }
+    body .docs-topbar nav { flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
     body .docs-sidebar { padding: 20px 0 0; }
-    body .search-trigger { width: 100%; }
+    body .docs-navigation { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-card); }
+    body .docs-navigation > summary { height: 48px; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--ink); }
+    body .docs-navigation > nav { padding: 14px 2px; border-top: 1px solid var(--rule); }
+    body .nav-group a { font-size: 13.5px; }
+    body .search-trigger { width: 100%; font-size: 14px; }
+    body .prose pre { font-size: 12px; }
+    body .prose .diagram-source-editor pre { font-size: 11.5px; }
+    body .prose .source-sheet, body .prose .output-sheet, body .prose .stage-symbol { font-size: 12px; }
     body .search-keys { display: none; }
     body .prose { font-size: 16px; }
     body .prose h2 { font-size: 28px; }
