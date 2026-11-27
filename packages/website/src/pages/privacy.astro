@@ -13,9 +13,8 @@ const sourceRepository = repository.replace(/\/$/, '');
   <main id="main" class="privacy-page">
     <header class="doc-header"><p class="eyebrow"><i></i>Your data, your choice</p><h1>Privacy &amp; cookies<span class="hero-period">.</span></h1><p>A local-first tool. Optional website analytics. Controls you can come back to.</p></header>
     <article class="prose">
-      {!privacy.ready && <aside class="privacy-draft"><strong>Pre-launch notice.</strong> The site operator, privacy contact, and analytics retention period still need to be supplied. Analytics cannot be enabled until those details are configured. This notice also needs a final review against the production hosting and Google Analytics settings.</aside>}
       <h2>Who is responsible?</h2>
-      {privacy.operator ? <p>The operator responsible for this website is <strong>{privacy.operator}</strong>.{privacy.email && <> For privacy questions or requests, email <a href={`mailto:${privacy.email}`}>{privacy.email}</a>.</>}</p> : <p>The operator’s identity and privacy contact will be published here before launch.</p>}
+      {privacy.operator ? <p>The operator responsible for this website is <strong>{privacy.operator}</strong>.{privacy.email && <> For privacy questions or requests, email <a href={`mailto:${privacy.email}`}>{privacy.email}</a>.</>}</p> : <p>The operator’s identity and privacy contact details are not yet configured for this deployment.</p>}
       <h2 id="cookie-settings">Your cookie settings</h2>
       <p>{enabled ? 'Google Analytics is available on this website, but stays off until you accept analytics cookies.' : 'Google Analytics is not enabled on this version of the website. No optional analytics cookies are set.'}</p>
       {enabled && <div class="privacy-controls"><a href="#cookie-settings" data-analytics-settings>Change cookie settings</a><button type="button" data-analytics-revoke hidden>Revoke analytics consent</button><p role="status" data-analytics-status></p></div>}
@@ -38,15 +37,34 @@ const sourceRepository = repository.replace(/\/$/, '');
       <p>The hosted Studio is served from an isolated origin and does not use this website’s analytics scripts. Workspace recovery uses browser storage; clearing that storage can remove browser-saved work, so save important <code>.dgm</code> files. Saving and exporting create files on your device.</p>
       <p>Serving the Studio still involves ordinary web requests for the application and bundled icons. Those requests may expose normal delivery metadata and which fixed catalog icon paths are requested, but they do not contain your diagram source or imported files. The local CLI and Studio workflow is separate from website analytics. This commitment covers Dumb Diagrams-operated services. It cannot control external coding-agent providers; if you choose to give an agent diagram context, that provider’s settings and terms govern its handling.</p>
       <p>Review the open-source implementation: <a href={`${sourceRepository}/blob/main/packages/cli/src/studio-server.ts`}>local Studio server</a>, <a href={`${sourceRepository}/blob/main/packages/editor/src/state/file-save.ts`}>direct file saving</a>, and <a href={`${sourceRepository}/blob/main/packages/editor/src/state/workspace-persistence.ts`}>browser workspace storage</a>.</p>
+      <h2>Legal bases and recipients</h2>
+      <p>Under the EU and UK GDPR we rely on <strong>consent</strong> (Article 6(1)(a)) for optional Google Analytics. Analytics identifiers are written or read on your device only after you accept, and that step also relies on consent under Article 5(3) of the ePrivacy Directive and the UK’s PECR. We rely on <strong>legitimate interests</strong> (Article 6(1)(f)) to deliver, secure, and troubleshoot the website, including server logs.</p>
+      <p>The recipients of personal data are Cloudflare, which delivers the website through Cloudflare Pages, and, only after you accept analytics, Google. We do not sell personal information.</p>
+      <p>Google may process analytics data in the United States and other countries where it operates. For transfers from the EEA, the UK, and Switzerland, Google relies on safeguards such as the EU-US Data Privacy Framework and standard contractual clauses. Hosting transfers are covered under Website delivery above.</p>
       <h2>Your rights and requests</h2>
-      <p>Depending on applicable law, you may have rights to access, correct, erase, or obtain a copy of personal data, restrict processing, or object to certain processing. You may withdraw analytics consent at any time and lodge a complaint with a data-protection authority. Contact the operator using the details above; some requests depend on whether the relevant data can be identified.</p>
-      <p>Last updated: 7 November 2026.</p>
+      <p>Depending on where you live, you may have the right to:</p>
+      <ul>
+        <li>access the personal data we hold about you and receive a copy;</li>
+        <li>correct inaccurate data and complete incomplete data;</li>
+        <li>have your data erased, or restrict or object to its processing;</li>
+        <li>receive the data you provided in a portable format where processing is based on consent;</li>
+        <li>withdraw consent at any time, without affecting processing that happened before;</li>
+        <li>lodge a complaint with a supervisory authority, such as your national data-protection authority in the EEA or the UK Information Commissioner’s Office; and</li>
+        <li>not be discriminated against for exercising these rights, where local law applies.</li>
+      </ul>
+      <p>To make a request, contact the operator using the details above. We aim to respond within one month, as GDPR requires, and may extend that period where the law allows, telling you why. We may need to verify your identity first, and an authorised agent may act for you where local law allows. Some requests depend on whether the relevant data can be identified, because analytics identifiers are not linked to your name or account.</p>
+      <h2>Regional rights</h2>
+      <p><strong>European Economic Area and United Kingdom.</strong> The rights above apply under the GDPR and UK GDPR. You can withdraw analytics consent at any time using the footer control.</p>
+      <p><strong>California.</strong> Under the CCPA as amended by the CPRA, you may request to know what personal information we collect and use, request deletion or correction, and opt out of the sale or sharing of personal information. We do not sell personal information, and we do not share it for cross-context behavioural advertising because advertising features are disabled. Analytics runs only after you accept it, so no analytics data is collected from you before then.</p>
+      <p><strong>Other regions.</strong> Laws such as Brazil’s LGPD, Canada’s PIPEDA, Australia’s Privacy Act, Japan’s APPI, and Switzerland’s revised FADP may give you comparable access, correction, and deletion rights. Contact the operator to use them.</p>
+      <h2>Children</h2>
+      <p>This website is not directed at children. We do not knowingly collect personal data from children under 13, or under the age of digital consent in their country, which is 16 in many EU member states. If you believe a child has given us personal data, contact the operator and it will review and delete the data.</p>
+      <p>Last updated: 27 November 2026.</p>
     </article>
   </main>
 </Base>
 <style>
   .privacy-page { max-width: 820px; margin: 64px auto 90px; }
-  .privacy-draft { padding: 20px; margin-bottom: 28px; border-left: 3px solid var(--orange); background: var(--brand-navy-soft); }
   .privacy-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-bottom: 24px; }
   .privacy-controls button { border: 1px solid var(--ink); background: transparent; padding: 10px 14px; font-size: 12px; }
   .privacy-controls p { width: 100%; margin: 0; font-size: 12px; }

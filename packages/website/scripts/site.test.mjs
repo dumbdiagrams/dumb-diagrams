@@ -509,7 +509,9 @@ test('privacy notice and footer controls are available with and without analytic
   assert.match(privacy, /hosted Studio is served from an isolated origin/);
   assert.match(privacy, /external coding-agent providers/);
   assert.match(privacy, /blob\/main\/packages\/cli\/src\/studio-server\.ts/);
-  if (!privacyConfig().ready) assert.match(privacy, /Pre-launch notice/);
+  assert.doesNotMatch(privacy, /Pre-launch notice/);
+  assert.match(privacy, /Legal bases and recipients/);
+  assert.match(privacy, /Regional rights/);
   if (analyticsConfig().measurementId) {
     assert.match(html, /Reject/);
     assert.match(html, /Necessary only/);
