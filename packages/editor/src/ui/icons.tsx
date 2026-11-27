@@ -385,3 +385,60 @@ export function IconReset(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconCut(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="4.75" cy="5" r="2" />
+      <circle cx="4.75" cy="13" r="2" />
+      <path d="M6.4 6.2L15 12.75M6.4 11.8L15 5.25" />
+    </IconBase>
+  );
+}
+
+export function IconDuplicate(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="6" y="6" width="9.5" height="9.5" rx="1.8" />
+      <path d="M12 3.5V3.3C12 2.9 11.6 2.5 11.2 2.5H4.3C3.3 2.5 2.5 3.3 2.5 4.3V11.2C2.5 11.6 2.9 12 3.3 12H3.5" />
+      <path d="M10.75 8.5V13M8.5 10.75H13" />
+    </IconBase>
+  );
+}
+
+export function IconPaste(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M6.5 3.5H5C4.2 3.5 3.5 4.2 3.5 5V14C3.5 14.8 4.2 15.5 5 15.5H13C13.8 15.5 14.5 14.8 14.5 14V5C14.5 4.2 13.8 3.5 13 3.5H11.5" />
+      <rect x="6.5" y="2" width="5" height="3" rx="1" />
+    </IconBase>
+  );
+}
+
+export function IconBringToFront(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3.5 3H14.5" />
+      <path d="M9 15.5V6.5M5.5 10L9 6.5L12.5 10" />
+    </IconBase>
+  );
+}
+
+export function IconSendToBack(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3.5 15H14.5" />
+      <path d="M9 2.5V11.5M5.5 8L9 11.5L12.5 8" />
+    </IconBase>
+  );
+}
+
+export function IconTrash(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 5H15M7 5V3.5H11V5" />
+      <path d="M4.5 5L5.25 15H12.75L13.5 5" />
+      <path d="M7.5 8V12M10.5 8V12" />
+    </IconBase>
+  );
+}

@@ -1,6 +1,19 @@
 import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { canGroupSelection } from "../model/grouping";
 import type { Selection } from "../model/types";
+import {
+  IconBringToFront,
+  IconCopy,
+  IconCut,
+  IconDuplicate,
+  IconFit,
+  IconGroups,
+  IconLock,
+  IconPaste,
+  IconSendToBack,
+  IconTrash,
+  IconUngroup,
+} from "../ui/icons";
 import { sendToFront, sendToBack, setLocked } from "../editor-model";
 import type { ContextMenuItem } from "./ContextMenu";
 
@@ -28,18 +41,21 @@ export function buildContextMenuItems(
     items.push(
       {
         id: "copy",
+        icon: IconCopy,
         label: "Copy",
         shortcut: "⌘C / Ctrl+C",
         onSelect: actions.onCopy,
       },
       {
         id: "cut",
+        icon: IconCut,
         label: "Cut",
         shortcut: "⌘X / Ctrl+X",
         onSelect: actions.onCut,
       },
       {
         id: "duplicate",
+        icon: IconDuplicate,
         label: "Duplicate",
         shortcut: "⌘D / Ctrl+D",
         onSelect: actions.onDuplicate,
@@ -50,6 +66,7 @@ export function buildContextMenuItems(
 
   items.push({
     id: "paste",
+    icon: IconPaste,
     label: "Paste image or selection",
     shortcut: "⌘V / Ctrl+V",
     onSelect: actions.onPaste,
@@ -60,6 +77,7 @@ export function buildContextMenuItems(
   if (canGroupSelection(doc, selection)) {
     items.push({
       id: "group",
+      icon: IconGroups,
       label: "Group",
       shortcut: "⌘G / Ctrl+G",
       onSelect: actions.onGroup,
@@ -75,16 +93,19 @@ export function buildContextMenuItems(
     items.push({ id: "object-divider", label: "", separator: true });
     items.push({
       id: "front",
+      icon: IconBringToFront,
       label: "Bring to front",
       onSelect: () => actions.onMutate((next) => sendToFront(next, item.id)),
     });
     items.push({
       id: "back",
+      icon: IconSendToBack,
       label: "Send to back",
       onSelect: () => actions.onMutate((next) => sendToBack(next, item.id)),
     });
     items.push({
       id: "lock",
+      icon: IconLock,
       label: locked ? "Unlock position" : "Lock position",
       onSelect: () =>
         actions.onMutate((next) =>
@@ -96,22 +117,26 @@ export function buildContextMenuItems(
       items.push({ id: "group-actions-divider", label: "", separator: true });
       items.push({
         id: "fit-group-to-contents",
+        icon: IconFit,
         label: "Fit to contents",
         onSelect: actions.onFitGroup,
       });
       items.push({
         id: "ungroup",
+        icon: IconUngroup,
         label: "Ungroup",
         shortcut: "⌘⇧G / Ctrl+Shift+G",
         onSelect: actions.onUngroup,
       });
       items.push({
         id: "delete-group",
+        icon: IconTrash,
         label: "Delete group",
         onSelect: actions.onDeleteGroup,
       });
       items.push({
         id: "delete-group-and-contents",
+        icon: IconTrash,
         label: "Delete group and contents",
         danger: true,
         onSelect: actions.onDeleteGroupAndContents,
@@ -125,6 +150,7 @@ export function buildContextMenuItems(
     items.push({ id: "delete-divider", label: "", separator: true });
     items.push({
       id: "delete",
+      icon: IconTrash,
       label:
         selection.length > 1
           ? `Delete ${selection.length} items`

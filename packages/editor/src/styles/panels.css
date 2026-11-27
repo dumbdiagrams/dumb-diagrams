@@ -2139,38 +2139,9 @@
 }
 
 .context-menu-item {
-  position: relative;
   min-height: 40px;
-  padding-left: 38px;
   border-radius: 9px;
 }
-
-.context-menu-item::before {
-  position: absolute;
-  left: 11px;
-  display: grid;
-  width: 18px;
-  height: 18px;
-  place-items: center;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.context-menu-item[data-menu-item="paste"]::before { content: "⊕"; }
-
-.context-menu-item[data-menu-item="copy"]::before { content: "▣"; }
-
-.context-menu-item[data-menu-item="cut"]::before { content: "✂"; }
-
-.context-menu-item[data-menu-item="duplicate"]::before { content: "⧉"; }
-
-.context-menu-item[data-menu-item="front"]::before { content: "⇧"; }
-
-.context-menu-item[data-menu-item="back"]::before { content: "⇩"; }
-
-.context-menu-item[data-menu-item="lock"]::before { content: "◇"; }
-
-.context-menu-item[data-menu-item="delete"]::before { content: "×"; }
 
 .toast,
 .floating-panel h2,

@@ -1412,6 +1412,44 @@
   background: var(--line);
 }
 
+/* Context menu rows: icon, label, then keys. */
+.app .context-menu {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.app .context-menu-item {
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.app .context-menu-item > svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.app .context-menu-item.is-danger > svg {
+  color: inherit;
+}
+
+.app .context-menu-label {
+  flex: 1;
+}
+
+.app .context-menu-item .keycaps {
+  margin-left: 14px;
+}
+
+/* Keep the focus ring inside the row so it doesn't crowd the menu edge. */
+.app .context-menu-item:focus-visible {
+  outline-offset: -2px;
+  background: var(--surface-hover);
+}
+
+.app .context-menu-item.is-danger:focus-visible {
+  background: var(--danger-soft);
+}
+
 
 /* One key style everywhere: menus, help, command palette. */
 .app .top-menu-item kbd,
