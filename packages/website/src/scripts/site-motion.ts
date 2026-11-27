@@ -11,3 +11,18 @@ if (strip && "IntersectionObserver" in window) {
     threshold: 0.3,
   }).observe(strip);
 }
+
+// Homepage engine exhibit: complete without JS; the played sequence loads as it nears the viewport.
+const exhibit = document.querySelector<HTMLElement>("[data-engine-exhibit]");
+if (exhibit && typeof exhibit.animate === "function" && "IntersectionObserver" in window && !reduced.matches) {
+  new IntersectionObserver(
+    (entries, observer) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      import("./engine-exhibit")
+        .then(({ setupEngineExhibit }) => setupEngineExhibit(exhibit, reduced))
+        .catch(() => undefined);
+    },
+    { rootMargin: "0px 0px 400px 0px" },
+  ).observe(exhibit);
+}

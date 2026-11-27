@@ -106,17 +106,6 @@
   .section-heading .eyebrow { color: var(--muted); margin-bottom: 24px; }
   .section-heading h2 { font-size: 53px; line-height: 1.12; }
   .section-heading > p { color: var(--muted); max-width: 370px; margin-top: 23px; font-size: 14px; }
-  .manifesto { margin: 0 -64px; padding: 78px 64px; color: #f1f5fb; background: var(--brand-navy-deep); display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.15fr); gap: clamp(56px, 6vw, 88px); }
-  .manifesto .eyebrow { color: #c2cfe1; font-size: 12px; }
-  .manifesto h2 { font-size: 47px; line-height: 1.15; margin: 30px 0 24px; }
-  .manifesto h2 em { display: block; font-family: Georgia, serif; font-weight: 400; color: var(--brand-orange); letter-spacing: -.05em; }
-  .manifesto-main > p { color: #bdcde0; font-size: 14px; line-height: 1.75; max-width: 430px; margin-bottom: 30px; }
-  .manifesto-notes article { padding: 23px 0; border-bottom: 1px solid #3a5371; }
-  .manifesto-notes article:first-child { padding-top: 0; }
-  .manifesto-notes article:last-child { border: 0; padding-bottom: 0; }
-  .manifesto-notes .mono { font-size: 13px; color: var(--brand-orange); }
-  .manifesto-notes h3 { font-size: 19px; margin: 10px 0; }
-  .manifesto-notes p { font-size: 13px; line-height: 1.7; color: #bdcde0; }
   .faq { display: grid; grid-template-columns: 1fr 1.3fr; gap: 90px; }
   /* The canonical artwork has transparent padding; offset it so its visible
      footprint matches the former FAQ derivative at the same alignment. */
@@ -145,8 +134,6 @@
     .install { width: 425px; flex-shrink: 0; }
     .install-command code { font-size: 11px; }
     .section-heading h2 { font-size: 44px; }
-    .manifesto { margin: 0 -36px; padding: 64px 36px; gap: 60px; }
-    .manifesto h2 { font-size: 41px; }
     .faq { gap: 45px; }
     .closing { padding: 35px; }
     .closing h2 { font-size: 40px; }
@@ -182,8 +169,6 @@
     .install-command code { font-size: 14px; }
     .hero .install-command code { font-size: 14px; }
     .section { padding: 68px 0; }
-    .manifesto { margin: 0 -24px; padding: 50px 24px; gap: 40px; }
-    .manifesto h2 { font-size: 37px; }
     .faq { grid-template-columns: 1fr; gap: 35px; }
     .faq-brand { margin: 26px 0 0; width: min(100%, 280px); }
     .faq-brand img { width: 324px; margin: -13px 0; transform: translateX(-22px); }
@@ -220,14 +205,6 @@
     .copy-button { font-size: 16px; min-width: 26px; }
     .section-heading h2 { font-size: 37px; }
     .eyebrow { font-size: 9px; }
-    .manifesto .eyebrow { font-size: 11px; }
-    .manifesto { margin: 0 -20px; padding: 48px 20px; grid-template-columns: 1fr; gap: 38px; }
-    .manifesto h2 { font-size: 38px; }
-    .manifesto-notes article { padding: 20px 0; }
-    .manifesto-main > p { font-size: 14px; }
-    .manifesto-notes .mono { font-size: 13px; }
-    .manifesto-notes h3 { font-size: 19px; }
-    .manifesto-notes p { font-size: 13px; }
     .faq-list summary { font-size: 13px; }
     .closing { padding: 30px 22px; }
     .closing h2 { font-size: 34px; }

@@ -156,23 +156,24 @@
   body .examples-footnote-links .examples-cloud-link { height: 52px; padding: 0 22px; font-size: 14px; color: #fff; text-decoration: none; }
 
   /* Engine band */
-  body .manifesto { background: var(--ink); background-image: radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.4px); background-size: 22px 22px; margin: 0 calc(-1 * clamp(20px, 4.5vw, 64px)); padding: 104px clamp(20px, 4.5vw, 64px); gap: 72px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
-  body .manifesto-main { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
-  body .manifesto .eyebrow { color: rgba(255,255,255,.75); font-size: 13px; }
-  body .manifesto h2 { margin: 0; font-size: clamp(44px, 4.4vw, 64px); line-height: 1.02; letter-spacing: -.06em; }
-  body .manifesto h2 em { display: block; font: italic 400 1em/1.1 Georgia, serif; letter-spacing: -.02em; color: var(--orange); }
-  body .manifesto-main > p { margin: 0; max-width: 470px; font-size: 17px; line-height: 1.6; color: rgba(255,255,255,.8); }
-  body .manifesto-notes article { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 16px; padding: 24px 0; border: 0; border-top: 1px solid rgba(255,255,255,.14); }
-  body .manifesto-notes article:first-child { padding-top: 24px; }
-  body .manifesto-notes article:last-child { padding-bottom: 24px; }
-  body .manifesto-notes .note-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--orange); color: var(--brand-navy-deep); font-size: 13px; font-weight: 800; }
-  body .manifesto-notes .note-kicker { display: block; font-size: 13px; font-weight: 700; color: var(--orange); margin-bottom: 6px; }
-  body .manifesto-notes h3 { margin: 0 0 6px; font-size: 22px; font-weight: 650; letter-spacing: -.03em; color: #fff; }
-  body .manifesto-notes p { font-size: 15px; line-height: 1.65; color: rgba(255,255,255,.75); }
+  /* Engine band: heading + lede on top, the routing exhibit full width, then four notes in a row. */
+  body .manifesto { display: flex; flex-direction: column; gap: clamp(36px, 4vw, 56px); margin: 0 calc(-1 * clamp(20px, 4.5vw, 64px)); padding: clamp(64px, 7vw, 96px) clamp(20px, 4.5vw, 64px); background: var(--ink); }
+  body .manifesto-head { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: end; gap: 32px clamp(32px, 6vw, 96px); }
+  body .manifesto .eyebrow { margin-bottom: 20px; color: rgba(255,255,255,.75); font-size: 13px; }
+  body .manifesto h2 { margin: 0; font-size: clamp(40px, 4vw, 58px); line-height: 1.04; letter-spacing: -.042em; color: #fff; }
+  body .manifesto h2 em { display: block; font: italic 400 1.12em/1.02 var(--serif); letter-spacing: -.015em; color: var(--orange); }
+  body .manifesto-lede { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; padding-bottom: 6px; }
+  body .manifesto-lede > p { margin: 0; max-width: 460px; font-size: 17px; line-height: 1.6; color: rgba(255,255,255,.8); }
+  body .manifesto-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 44px); }
+  body .manifesto-notes article { display: flex; flex-direction: column; gap: 10px; padding: 22px 0 0; border: 0; border-top: 1px solid rgba(255,255,255,.16); }
+  body .manifesto-notes article > div { display: contents; }
+  body .manifesto-notes .note-num { position: absolute; width: 0; height: 0; overflow: hidden; }
+  body .manifesto-notes .note-kicker { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; color: var(--orange); counter-increment: note; }
+  body .manifesto-notes .note-kicker::before { content: counter(note); display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--orange); color: var(--brand-navy-deep); font-size: 12px; font-weight: 800; }
+  body .manifesto-notes { counter-reset: note; }
+  body .manifesto-notes h3 { margin: 0; font-size: clamp(19px, 1.6vw, 22px); font-weight: 650; line-height: 1.2; letter-spacing: -.03em; color: #fff; }
+  body .manifesto-notes p { margin: 0; font-size: 14.5px; line-height: 1.65; color: rgba(255,255,255,.72); }
   body .manifesto-notes p a { color: #fff; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 4px; }
-  body .engine-exhibit { align-self: stretch; max-width: none; margin-top: 8px; border-radius: 14px; border-color: rgba(255,255,255,.14); background: rgba(8,21,37,.35); overflow: hidden; }
-  body .engine-exhibit figcaption { font-size: 13px; }
-  body .engine-exhibit figcaption .mono { font: 700 13px var(--sans); letter-spacing: 0; }
 
   /* FAQ */
   body .faq { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; }
@@ -208,14 +209,19 @@
 }
 
 @layer responsive {
+  @media (max-width: 1100px) { body .manifesto-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(24px, 4vw, 44px); } }
+  @media (max-width: 900px) { body .manifesto-head { grid-template-columns: 1fr; align-items: start; } body .manifesto-lede > p { max-width: 560px; } }
+  @media (max-width: 640px) { body .manifesto-notes { grid-template-columns: 1fr; } body .manifesto { gap: 32px; } }
+}
+@layer responsive {
   @media (max-width: 1100px) {
-    body .manifesto, body .faq { gap: 48px; }
+    body .faq { gap: 48px; }
     body .example-workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
     body .example-description > .pipeline { display: none; }
   }
   @media (max-width: 900px) {
     body .hero-grid { grid-template-columns: 1fr; gap: 40px; }
-    body .manifesto, body .faq { grid-template-columns: 1fr; }
+    body .faq { grid-template-columns: 1fr; }
     body .closing { flex-direction: column; align-items: flex-start; padding: 44px 28px; }
   }
   @media (max-width: 800px) {
@@ -227,8 +233,6 @@
     body .hero-copy { gap: 22px; }
   }
   @media (max-width: 540px) {
-    body .provider-strip-list li { font-size: 15px; }
-    body .manifesto-notes article { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
     body .faq-list summary { font-size: 16px; }
   }
 }
