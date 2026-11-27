@@ -50,7 +50,6 @@
   .diagram-process span { color: var(--orange-dark); font: 8px var(--mono); letter-spacing: .04em; }
   .diagram-process p { margin: 5px 0 0; color: var(--visual-deep); font-size: 10px; line-height: 1.5; }
   .mechanic-figure button { position: relative; min-height: 44px; color: var(--visual-navy); border: 1px solid var(--line); border-radius: 3px; background: #fffefa; font: 10px var(--mono); cursor: pointer; transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease; }
-  .mechanic-figure button:hover { border-color: var(--visual-orange); background: #fffaf0; }
   .mechanic-figure button:focus-visible { outline: 3px solid #f7982c66; outline-offset: 2px; }
   .mechanic-figure button[aria-selected="true"] { border-color: var(--visual-orange); background: #fff4df; box-shadow: inset 0 -3px var(--visual-orange), 0 4px 12px #f7982c16; }
   /* Inactive panels reserve space so changing a tab never moves the article. */

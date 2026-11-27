@@ -30,7 +30,6 @@ const readyAt = rest.findIndex(line => line.includes('Project ready'));
   .terminal { display: flex; flex-direction: column; height: var(--hero-window-height, 450px); container-type: inline-size; }
   .terminal-controls { display: flex; gap: 6px; margin-left: auto; z-index: 1; }
   .terminal-controls button { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: #a6b4c5; font: 650 12px var(--sans); transition: background-color 160ms ease, color 160ms ease; }
-  .terminal-controls button:hover { background: #ffffff14; color: white; }
   .terminal-controls [data-terminal-pause] { min-width: 6ch; }
   .terminal :global(.mac-titlebar), .terminal-caption { flex-shrink: 0; }
   .terminal-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #2a3f5a #0a1626; scrollbar-width: thin; }
@@ -46,7 +45,6 @@ const readyAt = rest.findIndex(line => line.includes('Project ready'));
   .terminal-row[data-terminal-final="true"] { margin-top: 0; padding-bottom: 9px; border: 1px solid #22364d; border-top: 0; border-radius: 0 0 8px 8px; background: #ffffff08; color: #8ea2b8; }
   .terminal-cursor { display: inline-block; width: 7px; height: 14px; background: var(--brand-orange); margin-left: -5px; vertical-align: -2px; }
   .terminal-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-top: 1px solid #1b2c43; background: #0d1c30; color: #8ea2b8; font: 10px var(--mono); letter-spacing: .06em; }
-  .terminal-caption a:hover { color: white; }
   @media (max-width: 540px) { .terminal-log { padding: 20px 12px; font-size: 10px; } .terminal-banner { font-size: clamp(6px, 1.9cqi, 10px); } .terminal-caption { padding: 12px; font-size: 8px; gap: 8px; } .terminal-controls { gap: 4px; } .terminal-controls button { font-size: 11px; padding: 0 6px; } }
 </style>
 <script>

@@ -35,7 +35,7 @@ semantic roles; supporting tints may be derived from these core values.
 | Token | Value | Use |
 | --- | --- | --- |
 | `--brand-navy` | `#163964` | Identity, headings, actions, and diagram UI ink |
-| `--brand-navy-deep` | `#112d51` | Dark panels, shadows, and action hover |
+| `--brand-navy-deep` | `#112d51` | Dark panels, shadows, and ink on orange hover fills |
 | `--brand-coral` | `#f0531e` | Wordmark dot, emphasis, and indicators |
 | `--brand-orange` | `#f7982c` | Secondary emphasis and highlights |
 | `--brand-paper` | `#f7f6f2` | Website canvas |
@@ -65,12 +65,35 @@ Use an underlying 4px spacing rhythm with optical adjustments for typography. We
 
 Prefer a border or quiet surface change to a heavy shadow. Keep visible keyboard focus, explicit button names, and native semantics. Interactive tabs need keyboard navigation; dialogs need focus management and an Escape path. Never communicate errors or selection through color alone.
 
-Website motion uses the native Web Animations API and shared tokens in
-`packages/website/src/styles/motion.css`; do not add an animation-library
-dependency for a visual effect. The `trace-border` treatment is decorative,
-animates opacity along an existing border, and must not intercept clicks. Avoid
-looping typewriters, parallax, scroll hijacking, rotating glows, and continuous
-animation.
+Everything clickable on the website shares one hover and keyboard-focus
+language, defined in `packages/website/src/styles/hover.css`. Nothing shifts or
+resizes on hover. Buttons, boxed controls and list rows get an orange wipe with
+a coral edge and navy-deep ink; bare text tabs and header links get a sliding
+underline; text links fill upward from their orange underline; disclosures light
+up their toggle. Selected and disabled controls do not react. Add new clickable
+elements to the lists in that file instead of writing per-component `:hover`
+rules.
+
+Website motion uses CSS keyframes, the native Web Animations API and shared
+tokens in `packages/website/src/styles/motion.css`; do not add an
+animation-library dependency for a visual effect. The one motion dependency is
+Lenis for smooth wheel scrolling (`src/scripts/smooth-scroll.ts`): it loads after
+first paint, keeps native scroll position, keyboard and scrollbars, lets nested
+scroll areas scroll on their own, pauses while a modal dialog is open, and is off
+under reduced motion.
+
+Scroll entrances use `data-reveal` (block), `data-reveal="stagger"` (children in
+turn) and `data-reveal="split"` (heading lines rise out of a mask), driven by
+`src/scripts/reveal.ts`. Above-the-fold entrances are marked `is-revealed` in
+markup so they play from first paint in CSS; the hero title never starts fully
+transparent. The `trace-border` treatment is decorative, animates opacity along
+an existing border, and must not intercept clicks. Avoid looping typewriters,
+parallax, scroll hijacking and rotating glows; a loop (such as the provider logo
+spotlight) runs only while its section is on screen.
+
+Decorative dot grids are retired. Where a surface stands for the Studio canvas,
+use Studio's artboard: a white card with the 24px/120px line grid tinted from
+`#ddd3c7`, on a plain warm ground.
 
 Respect `prefers-reduced-motion`, including changes while the page is open.
 Reduced motion removes decorative sweeps and preserves ordinary borders and focus

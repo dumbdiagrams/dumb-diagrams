@@ -27,10 +27,10 @@ scale it with `--wordmark-size` rather than redefining its typography.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--brand-navy` | `#163964` | Wordmark, headings, actions, and interface ink |
+| `--brand-navy` | `#163964` | Wordmark, headings, actions, selected states, and interface ink |
 | `--brand-navy-deep` | `#112d51` | Dark panels and depth |
-| `--brand-coral` | `#f0531e` | Wordmark period, links, and selected states |
-| `--brand-orange` | `#f7982c` | Highlights, indicators, and bright accents |
+| `--brand-coral` | `#f0531e` | Wordmark period, emphasis, and the leading edge of hover fills |
+| `--brand-orange` | `#f7982c` | Link underlines, hover fills, tab indicators, and highlights |
 | `--brand-paper` | `#f7f6f2` | Website canvas |
 
 Use the shared derived `*-soft` and `*-deep` tokens where appropriate. Keep

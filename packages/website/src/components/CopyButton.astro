@@ -16,10 +16,8 @@ const { target, label, dark = false, class: className } = Astro.props;
 </button>
 
 <style>
-  .clipboard-copy[data-copy-target] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; min-width: 82px; min-height: 32px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--brand-navy-soft); color: var(--ink); font: 600 12px/1.3 var(--font-brand); text-align: center; text-decoration: none; cursor: pointer; }
-  .clipboard-copy[data-copy-target]:hover { border-color: var(--brand-navy); }
+  .clipboard-copy[data-copy-target] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0; min-width: 82px; min-height: 32px; padding: 5px 10px; border: 1px solid var(--rule-strong); border-radius: 7px; background: var(--paper-card); color: var(--ink); font: 700 12.5px/1.3 var(--sans); text-align: center; text-decoration: none; cursor: pointer; }
   .clipboard-copy[data-copy-target]:focus-visible { outline: 2px solid var(--orange-dark); outline-offset: 2px; }
   .clipboard-copy[data-copy-tone='dark'] { border-color: #ffffff35; background: #ffffff10; color: #e9eff8; }
-  .clipboard-copy[data-copy-tone='dark']:hover { border-color: #ffffff80; background: #ffffff20; }
   .clipboard-copy svg { flex-shrink: 0; }
 </style>

@@ -1,0 +1,188 @@
+/* One hover language for everything clickable, in orange. Nothing shifts or
+   resizes: only colour, fill and underlines animate.
+   - Buttons, boxed controls and list rows: an orange wipe with a coral edge.
+   - Bare text tabs and header links: an underline that slides in from the left.
+   - Text links: orange underline at rest that rises to fill the text.
+   - Disclosures: the round toggle fills orange.
+   Keyboard focus gets the same treatment as the pointer. Selected and disabled
+   controls stay still. New clickable elements belong in one of the lists below;
+   do not add one-off :hover rules elsewhere.
+
+   Deliberately unlayered, and `html:not(#_)` outranks component styles, so no
+   per-component override is needed. */
+
+:root {
+  --hover-fill: var(--brand-orange);
+  --hover-edge: var(--brand-coral);
+  --hover-ink: var(--brand-navy-deep);
+  --hover-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* ---------- Buttons and controls: resting state ---------- */
+html:not(#_) :is(
+  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .nav-studio, .github-link, .npm-link,
+  .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
+  .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
+  a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
+  .example-tabs button, .journey-stage-nav button,
+  .pipeline-controls button, .route-controls button,
+  .quality-controls button, .preview-controls button, .viewer-expand, .viewer-close, .reviewed-zoom button,
+  .reviewed-expand, .dialog-toolbar button, .terminal-controls button, .consent-close, .code-copy,
+  .search-dialog-head button, .search-results a, .nav-group a, .docs-toc nav a,
+  .docs-navigation > summary
+) {
+  background-image: linear-gradient(105deg, var(--hover-fill) 0 46%, var(--hover-edge) 46% 50%, transparent 50%);
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  transition: background-position .5s var(--hover-ease), background-color .25s ease, border-color .5s var(--hover-ease), color .2s ease, box-shadow .25s ease, opacity .2s ease;
+}
+
+/* ---------- Buttons and controls: hover and keyboard focus ---------- */
+html:not(#_) :is(
+  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .nav-studio, .github-link, .npm-link,
+  .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
+  .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
+  a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
+  .example-tabs button, .journey-stage-nav button,
+  .pipeline-controls button, .route-controls button,
+  .quality-controls button, .preview-controls button, .viewer-expand, .viewer-close, .reviewed-zoom button,
+  .reviewed-expand, .dialog-toolbar button, .terminal-controls button, .consent-close, .code-copy,
+  .search-dialog-head button, .search-results a, .nav-group a:not([aria-current]),
+  .docs-toc nav a:not([aria-current]), .docs-navigation > summary
+):is(:hover, :focus-visible):not(
+  :disabled, [aria-disabled='true'], [aria-selected='true'], [aria-pressed='true']
+) {
+  background-position: 0 0;
+  /* The wipe paints under the border, so a clear border never runs ahead of it. */
+  border-color: transparent;
+  color: var(--hover-ink);
+  text-decoration: none;
+}
+
+/* Labels, arrows and icons follow the ink; number badges turn white. */
+html:not(#_) :is(
+  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .nav-studio, .footer-cookie-settings,
+  .search-trigger, .pipeline-nav button, .doc-pagination > a, .mobile-nav__cta, .example-tabs button,
+  .journey-stage-nav button, .pipeline-controls button, .route-controls button, .quality-controls button,
+  .search-results a, .copy-button, .clipboard-copy
+):is(:hover, :focus-visible):not(:disabled, [aria-selected='true']) :is(span, strong, em):not(.stage-badge) {
+  color: var(--hover-ink);
+}
+html:not(#_) :is(.example-tabs, .journey-stage-nav, .route-controls, .quality-controls) button:is(:hover, :focus-visible):not(:disabled, [aria-selected='true']) :is(.tab-num, .journey-stage-number, .route-controls span, .quality-controls span),
+html:not(#_) .pipeline-controls button:is(:hover, :focus-visible):not([aria-selected='true'], [data-done]) .stage-badge,
+html:not(#_) .journey-next:is(:hover, :focus-visible):not(:disabled) .journey-next-arrow {
+  background-color: #fff;
+}
+
+html:not(#_) .journey-next-arrow { transition: background-color .25s ease, color .2s ease; }
+html:not(#_) .example-tabs button::after { transition: color .2s ease; }
+html:not(#_) .example-tabs button:is(:hover, :focus-visible):not([aria-selected='true'])::after { color: var(--hover-ink); }
+
+/* ---------- Bare text tabs and header links: sliding underline ---------- */
+/* A softer orange than the selected tab, so hover never reads as selection. */
+html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, .reviewed-file-tabs button, .reviewed-variant > label, .mobile-nav nav > a:not(.mobile-nav__cta)) {
+  background-image: linear-gradient(color-mix(in srgb, var(--hover-fill) 60%, transparent) 0 0);
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  background-position: 0 100%;
+  background-size: 0 2px;
+  transition: background-size .35s var(--hover-ease), color .2s ease;
+}
+html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, .reviewed-file-tabs button, .reviewed-variant > label, .mobile-nav nav > a:not(.mobile-nav__cta)):is(:hover, :focus-visible, .reviewed-variant > input:focus-visible + label):not([aria-selected='true'], [aria-pressed='true'], .reviewed-variant > input:checked + label) {
+  background-size: 100% 2px;
+  box-shadow: none;
+  color: var(--brand-navy);
+}
+/* The prompt and source tabs sit on a dark panel. */
+html:not(#_):not(#__) .input-tabs button:is(:hover, :focus-visible):not([aria-selected='true']) { color: #fff; }
+html:not(#_) .desktop-nav a:not(.nav-studio)::after { opacity: 1; transform: scaleX(0); transform-origin: left; transition: transform .35s var(--hover-ease); }
+html:not(#_) .desktop-nav a:not(.nav-studio):is(:hover, :focus-visible, [aria-current])::after { transform: scaleX(1); }
+
+/* ---------- Traced buttons: the gradient moves to a halo ring on hover ----------
+   On the button's own edge the orange stretch of the trace disappears into the
+   orange fill and leaves broken dashes. On hover it becomes a complete ring,
+   separated from the fill, with a comet running round a faint orange track.
+   It fades in where it sits. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border {
+    --ring-tail: var(--brand-navy);
+    --ring-track: color-mix(in srgb, var(--brand-orange) 32%, transparent);
+  }
+  /* The closing band is navy, so the comet's tail turns white there. */
+  html:not(#_) .closing-cta.trace-border { --ring-tail: #fff; }
+  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border::after {
+    inset: -6px;
+    padding: 2px;
+    border: 0;
+    border-radius: 12px;
+    background: conic-gradient(from var(--trace-angle), var(--ring-track) 0deg 150deg, var(--ring-tail) 250deg, var(--brand-coral) 305deg, var(--brand-orange) 335deg, var(--ring-track) 360deg);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    transition: opacity .25s ease;
+  }
+  /* The header nav hides this pseudo-element for its underline, so restore it for the pill. */
+  html:not(#_) .nav-studio.trace-border::after { display: block; width: auto; height: auto; border-radius: 999px; }
+  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    animation: border-orbit 2.4s linear infinite;
+  }
+  html:not(#_) :is(.nav-studio, .closing-cta) .trace-orbit { transition: opacity .2s ease; }
+  html:not(#_) :is(.nav-studio, .closing-cta):is(:hover, :focus-visible) .trace-orbit { opacity: 0; }
+  /* Keep the keyboard focus outline clear of the ring. */
+  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border:focus-visible { outline-offset: 8px; }
+}
+
+/* ---------- Text links ---------- */
+html:not(#_) :is(
+  .u-link, .text-link, .prose a:not(.figure-chip), .footer-links a, .footer-bottom a, .install-caption a,
+  .faq-list details a, .manifesto-notes p a, .examples-footnote-links > a:not(.button), .input-footer a,
+  .terminal-caption a, .output-bar > a, .output-footer a, .analytics-consent a, .sidebar-note a, .doc-source a,
+  .toc-top, .docs-topbar nav a, .diagram-panel-heading > a, .worked-download, .reviewed-download,
+  .reviewed-download-svg
+) {
+  /* The underline is painted as a background, not a text decoration, so it is
+     the very thing that grows: no outline or second line appears around it, and
+     it runs unbroken under arrows. Padding and margin cancel out. */
+  text-decoration: none;
+  margin-inline: -3px;
+  padding-inline: 3px;
+  background-image: linear-gradient(var(--hover-fill), var(--hover-fill));
+  background-repeat: no-repeat;
+  background-position: 50% 100%;
+  background-size: calc(100% - 6px) 1.5px;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size .35s var(--hover-ease), color .2s ease;
+}
+html:not(#_) :is(
+  .u-link, .text-link, .prose a:not(.figure-chip), .footer-links a, .footer-bottom a, .install-caption a,
+  .faq-list details a, .manifesto-notes p a, .examples-footnote-links > a:not(.button), .input-footer a,
+  .terminal-caption a, .output-bar > a, .output-footer a, .analytics-consent a, .sidebar-note a, .doc-source a,
+  .toc-top, .docs-topbar nav a, .diagram-panel-heading > a, .worked-download, .reviewed-download,
+  .reviewed-download-svg
+):is(:hover, :focus-visible) {
+  background-size: 100% 100%;
+  color: var(--hover-ink);
+  text-decoration: none;
+}
+/* Keep the fill to the words, and keep the links that push themselves right. */
+html:not(#_) .doc-source a { width: fit-content; }
+html:not(#_) :is(.reviewed-download-svg, .diagram-panel-heading > a) { margin-left: auto; }
+html:not(#_) :is(.u-link, .text-link, .footer-links a, .prose a:not(.figure-chip)):is(:hover, :focus-visible) :is(span, code) {
+  color: var(--hover-ink);
+}
+
+/* ---------- Disclosures: the row is clickable, its toggle lights up ---------- */
+html:not(#_) .faq-list summary:is(:hover, :focus-visible) .faq-icon { background: var(--hover-fill); border-color: var(--hover-fill); color: var(--hover-ink); }
+html:not(#_) .reviewed-card > summary::after { transition: background-color .25s ease, border-color .25s ease, color .2s ease; }
+html:not(#_) .reviewed-card > summary:is(:hover, :focus-visible)::after { background: var(--hover-fill); border-color: var(--hover-fill); color: var(--hover-ink); }
+html:not(#_) .prose > details > summary:is(:hover, :focus-visible) { text-decoration: underline; text-decoration-color: var(--hover-fill); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+
+@media (forced-colors: active) {
+  html:not(#_) :is(a, button, label) { background-image: none; box-shadow: none; }
+  /* Painted underlines vanish here, so bring back the native one. */
+  html:not(#_) :is(.u-link, .text-link, .prose a, .footer-links a, .footer-bottom a, .faq-list details a) { text-decoration: underline; }
+}
