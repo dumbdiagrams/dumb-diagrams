@@ -30,9 +30,10 @@
 .source-status--error .source-status__dot {
   background: #d4452f;
 }
+.source-drawer .cm-scroller,
 .source-drawer .cm-content,
 .source-drawer .cm-line {
-  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+  font-family: var(--font-code);
   font-size: 13px;
 }
 :root[data-theme="dark"] .source-drawer .cm-activeLine,

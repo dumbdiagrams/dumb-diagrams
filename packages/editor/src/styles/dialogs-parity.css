@@ -74,7 +74,7 @@
 }
 
 .app .save-as-form input {
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-family: var(--font-code);
   font-size: 14px;
 }
 

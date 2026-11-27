@@ -336,7 +336,7 @@
   background: var(--surface-elevated);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-code);
   font-size: 12px;
   text-align: center;
 }

@@ -144,7 +144,7 @@
 }
 
 .app .inspector-detail code.readonly-value {
-  font-family: var(--font-mono, "IBM Plex Mono", monospace);
+  font-family: var(--font-code);
   font-weight: 500;
 }
 

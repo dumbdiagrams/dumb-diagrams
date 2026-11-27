@@ -885,7 +885,7 @@
   background: var(--canvas-bg);
   padding: 9px;
   color: var(--text);
-  font: 10px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 10px/1.5 var(--font-code);
   white-space: pre-wrap;
 }
 
