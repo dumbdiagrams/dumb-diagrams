@@ -2129,6 +2129,7 @@ function App() {
             {(activeFileSync || activeTab.filename || isTabDirty(activeTab)) && (
               <FileSyncIndicator
                 status={activeFileSync?.status ?? "browser-only"}
+                filename={activeTab.filename}
                 onReload={() => void reloadTabFromDisk(activeTab.id)}
                 onSave={saveActive}
                 onSaveAs={openSaveAs}
