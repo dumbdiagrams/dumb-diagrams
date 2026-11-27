@@ -59,7 +59,13 @@ import {
 import { addGroupResult, addResourceResult, canPlaceCatalogEntry } from "./model/catalog-placement.js";
 import { importSvgAssetResult } from "./model/asset-import.js";
 import { pasteClipboardResult, serializeClipboardResult } from "./model/clipboard.js";
-import { canGroupSelection, groupSelection, reparentPreservingAbsolutePosition, ungroup } from "./model/grouping.js";
+import {
+  canGroupSelection,
+  groupingBlocker,
+  groupSelection,
+  reparentPreservingAbsolutePosition,
+  ungroup,
+} from "./model/grouping.js";
 
 const parseDgm = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 
@@ -1588,6 +1594,29 @@ view default {
     // Both resources are roots, so only root-level boundaries qualify; the nested boundary is not a sibling.
     expect(result).not.toBeNull();
     expect(result!.doc.groups.find((group) => group.id === "inner")?.parent).toBe("outer");
+  });
+
+  it("explains why a selection cannot be grouped, and still groups members on their own", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud box "Box" {
+    aws.aws-lambda a "A"
+    aws.aws-lambda b "B"
+  }
+  aws.aws-lambda c "C"
+}`);
+    const a = { kind: "resource" as const, id: "a" };
+    const b = { kind: "resource" as const, id: "b" };
+    const c = { kind: "resource" as const, id: "c" };
+    const box = { kind: "group" as const, id: "box" };
+
+    expect(groupingBlocker(doc, [box, a, b])).toBe("Already grouped in Box");
+    expect(groupingBlocker(doc, [a, c])).toBe("Can't group across different groups");
+    expect(groupingBlocker(doc, [a, b])).toBeNull();
+    expect(groupingBlocker(doc, [a])).toBeNull();
+    const nested = groupSelection(doc, [a, b], layoutDocument(doc));
+    expect(nested?.doc.groups.find((group) => group.id === nested.id)?.parent).toBe("box");
   });
 
   it("keeps an empty group label authored as empty", () => {

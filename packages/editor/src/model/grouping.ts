@@ -282,6 +282,24 @@ function normalizeGroupingSelection(doc: DiagramDocument, selection: Selection):
   return normalized;
 }
 
+/** Explain why several selected resources or groups cannot be grouped, or null when there is nothing to explain. */
+export function groupingBlocker(doc: DiagramDocument, selection: Selection): string | null {
+  if (canGroupSelection(doc, selection)) return null;
+  const items = selection.filter((item) =>
+    item.kind === "group"
+      ? doc.groups.some((group) => group.id === item.id)
+      : item.kind === "resource" && doc.resources.some((resource) => resource.id === item.id),
+  );
+  if (new Set(items.map((item) => item.id)).size < 2) return null;
+  const selectedGroups = new Set(items.filter((item) => item.kind === "group").map((item) => item.id));
+  const roots = items.filter((item) => !hasSelectedGroupAncestor(doc, item.id, selectedGroups));
+  if (roots.length === 1) {
+    const label = doc.groups.find((group) => group.id === roots[0]!.id)?.label.trim();
+    return `Already grouped in ${label || "this group"}`;
+  }
+  return "Can't group across different groups";
+}
+
 /** Remove a group's boundary while promoting its direct members. */
 export function ungroup(
   doc: DiagramDocument,

@@ -1,5 +1,5 @@
 import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
-import { canGroupSelection } from "../model/grouping";
+import { canGroupSelection, groupingBlocker } from "../model/grouping";
 import type { Selection } from "../model/types";
 import {
   IconBringToFront,
@@ -73,6 +73,11 @@ export function buildContextMenuItems(
   });
 
   if (!hasSelection) return items;
+
+  const blocker = groupingBlocker(doc, selection);
+  if (blocker) {
+    items.push({ id: "group-unavailable", icon: IconGroups, label: blocker, disabled: true });
+  }
 
   if (canGroupSelection(doc, selection)) {
     items.push({

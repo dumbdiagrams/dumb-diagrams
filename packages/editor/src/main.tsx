@@ -41,7 +41,7 @@ import { importDocumentFiles, importSvgFile, validateImportedSource } from "./st
 import { useDocumentCommands } from "./state/use-document-commands";
 import { createCatalogActions, insertionPoint } from "./state/catalog-actions";
 import { useEditorSelection } from "./state/use-editor-selection";
-import { groupSelection, canGroupSelection, ungroup } from "./model/grouping";
+import { groupSelection, canGroupSelection, groupingBlocker, ungroup } from "./model/grouping";
 import { useFileActions, type FilePickerWindow } from "./state/use-file-actions";
 import { FileSyncIndicator } from "./ui/FileSyncIndicator";
 import { useStudioShortcuts } from "./interactions/use-studio-shortcuts";
@@ -1504,7 +1504,12 @@ function App() {
   };
 
   const groupCurrentSelection = (items: Selection = selection) => {
-    if (!compiled.ok || !canGroupSelection(compiled.doc, items)) return;
+    if (!compiled.ok) return;
+    if (!canGroupSelection(compiled.doc, items)) {
+      const blocker = groupingBlocker(compiled.doc, items);
+      if (blocker) setToast(blocker);
+      return;
+    }
     const result = groupSelection(compiled.doc, items, compiled.layout);
     if (!result) {
       setToast("Those layers cannot be grouped together");
