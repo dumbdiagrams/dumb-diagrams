@@ -136,11 +136,13 @@
   text-underline-offset: 4px;
 }
 
+/* The absolutely positioned close button sits in the top-right corner (10px inset, 32px wide),
+   so push the setup column's content below it to keep the navy card from sitting under the ×. */
 .welcome-side {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 32px 28px 24px;
+  padding: 60px 28px 24px;
   border-left: 1px solid var(--line);
   background: var(--surface-muted);
 }
@@ -254,6 +256,7 @@
   }
 
   .welcome-side {
+    padding-top: 28px;
     border-top: 1px solid var(--line);
     border-left: 0;
   }
