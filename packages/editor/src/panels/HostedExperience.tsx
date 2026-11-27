@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { CreditsNotice } from "./CreditsNotice";
 import { IconCompass, IconLock, IconMonitor, IconTerminal } from "../ui/icons";
@@ -20,33 +20,125 @@ const REPOSITORY_URL = "https://github.com/dumbdiagrams/dumb-diagrams";
 const DOCS_URL = "https://dumbdiagrams.com/docs/quick-start/";
 const DOCS_HOME_URL = "https://dumbdiagrams.com/docs/";
 
-const TOUR_STEPS = [
+type TourPlacement = "below" | "left" | "right";
+
+type TourStep = {
+  selector: string;
+  title: string;
+  body: string;
+  /** Dock tool the step opens, by its accessible name. Omitted steps return to Select, which closes drawers. */
+  tool?: "Resources" | "Boundaries" | "Layers" | "Source";
+  placement?: TourPlacement;
+  /** Shows a pointer that grabs a resource icon and drags it onto the canvas. */
+  demo?: "grab";
+  /** Selects the first boundary, or else the first resource, so the Inspector opens. */
+  selectItem?: boolean;
+  /** Spotlights this element instead of the whole target, such as the selected row. Falls back to the target. */
+  highlight?: string;
+};
+
+const TOUR_STEPS: readonly TourStep[] = [
   {
     selector: '[aria-label="File"]',
     title: "Open a diagram",
     body: "Use File → Open .dgm to choose a local diagram file.",
   },
   {
-    selector: ".studio-tabbar-actions .top-menu-trigger",
-    title: "Find examples",
-    body: "Help → Browse examples opens bundled starting points.",
-  },
-  {
     selector: ".tool-dock",
     title: "Explore the tools",
-    body: "Select moves items. Boundaries groups related resources. Resources adds icons. Text and Add note add context. Layers helps you find and organise items. Source opens the .dgm text.",
+    body: "The dock switches tools. Select moves items and closes any open drawer. Click an open drawer’s icon again to close it.",
+    placement: "right",
   },
   {
-    selector: ".canvas-pane",
-    title: "Refine the canvas",
-    body: "Move items on the canvas and use the Inspector for precise edits.",
+    selector: ".asset-sheet",
+    title: "Resources drawer",
+    body: "Resources holds provider icons, grouped by provider and category. Search, or pick a provider tab, to narrow the list.",
+    tool: "Resources",
+    placement: "right",
+  },
+  {
+    selector: ".asset-sheet",
+    title: "Grab an icon",
+    body: "Click an icon to add it, or drag it onto the canvas as the pointer shows. Star an icon to find it later under Favorites.",
+    tool: "Resources",
+    placement: "right",
+    demo: "grab",
+  },
+  {
+    selector: ".asset-sheet",
+    title: "Boundaries drawer",
+    body: "Boundaries are logical or infrastructure scopes, such as a region, a network, or a team. Add a blank one with Add boundary, or drag a preset onto the canvas.",
+    tool: "Boundaries",
+    placement: "right",
+  },
+  {
+    selector: ".layers-sheet",
+    title: "Layers drawer",
+    body: "Layers shows every item as a tree. The highlighted row is selected here and on the canvas. Search, hide or lock items, group or ungroup a selection, and click any row to select it.",
+    tool: "Layers",
+    placement: "right",
+    selectItem: true,
+    highlight: '.layers-sheet .layer-row[aria-selected="true"]',
+  },
+  {
+    selector: ".source-sheet",
+    title: "Source drawer",
+    body: "Source shows the .dgm text behind the diagram. Canvas changes update the text and text edits redraw the canvas, so you and your agent share one file.",
+    tool: "Source",
+    placement: "right",
+  },
+  {
+    selector: ".inspector-sheet",
+    title: "Customize a selection",
+    body: "Select a boundary or icon to open the Inspector on the right. Change its line, fill, label position, icon size, or step number. Defaults work, so these are optional.",
+    selectItem: true,
+    placement: "left",
+  },
+  {
+    selector: ".studio-tabbar-actions .top-menu-trigger",
+    title: "Find examples",
+    body: "Help → Browse examples opens bundled starting points. Open one to see every drawer and the Inspector working on a real diagram.",
   },
   {
     selector: '[aria-label="More export formats"], .topbar-group',
     title: "Save and export",
     body: "Save your .dgm file or export an image when you are ready.",
   },
-] as const;
+];
+
+/** Opens a dock tool the same way a click on its button does, so drawer rules stay in one place. */
+function openTourTool(label: string): void {
+  const button = document.querySelector<HTMLButtonElement>(`.tool-dock button[aria-label="${label}"]`);
+  if (button && !button.classList.contains("is-active")) button.click();
+}
+
+/** Places the tooltip beside a drawer for "right" and "left", otherwise below or above the target. */
+function placeTooltip(
+  rect: DOMRect | null,
+  placement: TourPlacement,
+  width: number,
+  height: number,
+): { left: number; top: number; width: number } {
+  const maxTop = Math.max(16, window.innerHeight - height - 16);
+  const maxLeft = window.innerWidth - width - 16;
+  const clampTop = (top: number) => Math.max(16, Math.min(top, maxTop));
+  const clampLeft = (left: number) => Math.max(16, Math.min(left, maxLeft));
+  if (!rect)
+    return {
+      width,
+      left: clampLeft((window.innerWidth - width) / 2),
+      top: clampTop((window.innerHeight - height) / 2),
+    };
+  if (placement === "right" && rect.right + 16 <= maxLeft) {
+    return { width, left: rect.right + 16, top: clampTop(rect.top + 16) };
+  }
+  if (placement === "left" && rect.left - 16 - width >= 16) {
+    return { width, left: rect.left - 16 - width, top: clampTop(rect.top + 16) };
+  }
+  const below = rect.bottom + 14;
+  const preferredTop = below > maxTop ? rect.top - height - 14 : below;
+  return { width, left: clampLeft(rect.left), top: clampTop(preferredTop) };
+}
 
 function readPreferences(): PreferenceState {
   try {
@@ -81,6 +173,7 @@ export function HostedExperience({
   onPrivacyOpenChange,
   settingsOpen,
   onSettingsOpenChange,
+  onSelectTourItem,
 }: {
   workspaceReady: boolean;
   welcomeOpen: boolean;
@@ -89,6 +182,7 @@ export function HostedExperience({
   onPrivacyOpenChange: (open: boolean) => void;
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
+  onSelectTourItem?: () => boolean;
 }) {
   const [preferences, setPreferences] = useState<PreferenceState>(() => readPreferences());
   const [tourStep, setTourStep] = useState<number | null>(null);
@@ -96,6 +190,10 @@ export function HostedExperience({
   const [tourDontShow, setTourDontShow] = useState(false);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const [tooltipStyle, setTooltipStyle] = useState<{ left: number; top: number; width: number }>();
+  const [tourHasItem, setTourHasItem] = useState(true);
+  const [demoPath, setDemoPath] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(
+    null,
+  );
   const [welcomeResolved, setWelcomeResolved] = useState(false);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const welcomePromptedRef = useRef(false);
@@ -131,30 +229,51 @@ export function HostedExperience({
   const finishTour = () => {
     if (tourDontShow) updatePreferences({ tourDismissed: true });
     setTourStep(null);
+    openTourTool("Select");
   };
 
-  // Measure the new step before paint so its text and position change together.
+  // Measure the step before paint so its text and position change together. Then keep measuring
+  // for a few frames: drawers animate in and lazily loaded panels appear a moment later.
   useLayoutEffect(() => {
     if (tourStep === null) return;
+    const step = TOUR_STEPS[tourStep];
+    let frame = 0;
+    let animation = 0;
     const update = () => {
-      const element = document.querySelector<HTMLElement>(TOUR_STEPS[tourStep].selector);
-      const rect = element?.getBoundingClientRect() ?? null;
-      setTargetRect(rect);
+      const rect = document.querySelector<HTMLElement>(step.selector)?.getBoundingClientRect() ?? null;
+      const highlighted = step.highlight
+        ? document.querySelector<HTMLElement>(step.highlight)?.getBoundingClientRect()
+        : undefined;
+      setTargetRect(highlighted ?? rect);
+      const source = step.demo
+        ? document.querySelector<HTMLElement>(".asset-sheet .palette-item")?.getBoundingClientRect()
+        : undefined;
+      const canvas = step.demo
+        ? document.querySelector<HTMLElement>('[data-testid="canvas-stage"]')?.getBoundingClientRect()
+        : undefined;
+      setDemoPath(
+        source && canvas
+          ? {
+              from: { x: source.left + source.width / 2 - 14, y: source.top + source.height / 2 - 14 },
+              to: { x: canvas.left + canvas.width / 2 - 14, y: canvas.top + canvas.height / 2 - 14 },
+            }
+          : null,
+      );
       const width = Math.min(360, window.innerWidth - 32);
       const height = tooltipRef.current?.getBoundingClientRect().height ?? 0;
-      const maxTop = Math.max(16, window.innerHeight - height - 16);
-      const below = rect ? rect.bottom + 14 : (window.innerHeight - height) / 2;
-      const preferredTop = rect && below > maxTop ? rect.top - height - 14 : below;
-      setTooltipStyle({
-        width,
-        left: Math.max(16, Math.min(rect?.left ?? (window.innerWidth - width) / 2, window.innerWidth - width - 16)),
-        top: Math.max(16, Math.min(preferredTop, maxTop)),
-      });
+      setTooltipStyle(placeTooltip(rect, step.placement ?? "below", width, height));
     };
     update();
+    const settle = () => {
+      update();
+      frame += 1;
+      if (frame < 30) animation = window.requestAnimationFrame(settle);
+    };
+    animation = window.requestAnimationFrame(settle);
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
     return () => {
+      window.cancelAnimationFrame(animation);
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
@@ -170,6 +289,15 @@ export function HostedExperience({
     }
     previousTourFocusRef.current?.focus();
     previousTourFocusRef.current = null;
+  }, [tourStep]);
+
+  // Each step opens the drawer it describes, using the same dock buttons a person clicks.
+  // Runs once per step change, so Back and Next reopen the right drawer.
+  useEffect(() => {
+    if (tourStep === null) return;
+    const step = TOUR_STEPS[tourStep];
+    openTourTool(step.tool ?? "Select");
+    if (step.selectItem) setTourHasItem(onSelectTourItem?.() ?? false);
   }, [tourStep]);
 
   const currentTour = tourStep === null ? null : TOUR_STEPS[tourStep];
@@ -375,7 +503,7 @@ export function HostedExperience({
 
       {tourStep !== null && currentTour && (
         <div
-          className="hosted-tour-layer"
+          className={`hosted-tour-layer${targetRect ? "" : " is-unanchored"}`}
           ref={tourContainerRef}
           role="dialog"
           aria-modal="true"
@@ -424,6 +552,24 @@ export function HostedExperience({
               }}
             />
           )}
+          {demoPath && (
+            <div
+              className="hosted-tour-demo"
+              aria-hidden="true"
+              style={
+                {
+                  "--from-x": `${demoPath.from.x}px`,
+                  "--from-y": `${demoPath.from.y}px`,
+                  "--to-x": `${demoPath.to.x}px`,
+                  "--to-y": `${demoPath.to.y}px`,
+                } as CSSProperties
+              }
+            >
+              <span className="hosted-tour-demo-pointer">
+                <span className="hosted-tour-demo-label">Drag to canvas</span>
+              </span>
+            </div>
+          )}
           <div
             ref={tooltipRef}
             className="hosted-tour-tooltip"
@@ -433,7 +579,12 @@ export function HostedExperience({
               Step {tourStep + 1} of {TOUR_STEPS.length}
             </div>
             <h2>{currentTour.title}</h2>
-            <p>{currentTour.body}</p>
+            <p>
+              {currentTour.body}
+              {currentTour.selectItem &&
+                !tourHasItem &&
+                " This diagram has nothing to select yet. Open an example in the next step to try it."}
+            </p>
             <label className="hosted-check">
               <input
                 type="checkbox"

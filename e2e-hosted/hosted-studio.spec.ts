@@ -143,7 +143,7 @@ test("supports tour keyboard controls without URL diagram sharing", async ({ pag
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Hosted Studio settings" });
   await settings.getByRole("button", { name: "Start quick tour" }).click();
-  const tour = page.getByRole("dialog", { name: /Quick tour step 1 of 5/ });
+  const tour = page.getByRole("dialog", { name: /Quick tour step 1 of 10/ });
   await expect(tour).toBeVisible();
   // Inspect the first animation frame after Next, rather than waiting for
   // eventual positioning: new copy must never paint at the previous anchor.
@@ -156,14 +156,14 @@ test("supports tour keyboard controls without URL diagram sharing", async ({ pag
         resolve({
           title: document.querySelector(".hosted-tour-tooltip h2")!.textContent,
           left: document.querySelector(".hosted-tour-spotlight")!.getBoundingClientRect().left,
-          anchorLeft: document.querySelector(".studio-tabbar-actions .top-menu-trigger")!.getBoundingClientRect().left,
+          anchorLeft: document.querySelector(".tool-dock")!.getBoundingClientRect().left,
         });
       });
     });
   });
-  expect(frame.title).toBe("Find examples");
+  expect(frame.title).toBe("Explore the tools");
   expect(frame.left).toBeCloseTo(frame.anchorLeft - 6, 0);
-  await page.getByRole("dialog", { name: /Quick tour step 2 of 5/ }).getByRole("button", { name: "Skip" }).focus();
+  await page.getByRole("dialog", { name: /Quick tour step 2 of 10/ }).getByRole("button", { name: "Skip" }).focus();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: /Quick tour step/ })).toHaveCount(0);
 });

@@ -34,7 +34,10 @@
 .credits-notice nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .credits-notice a { color: var(--accent); font-weight: 650; }
 .hosted-tour-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
-.hosted-tour-layer::before { content: ""; position: absolute; inset: 0; background: rgba(12, 18, 28, 0.38); pointer-events: auto; }
+/* Transparent blocker: keeps clicks out of the app without dimming the target. The spotlight's
+   shadow dims everything outside its window; with no target, the layer dims the whole screen. */
+.hosted-tour-layer::before { content: ""; position: absolute; inset: 0; pointer-events: auto; }
+.hosted-tour-layer.is-unanchored::before { background: rgba(12, 18, 28, 0.38); }
 .hosted-tour-spotlight { position: fixed; z-index: 1; border: 2px solid var(--accent); border-radius: 10px; box-shadow: 0 0 0 9999px rgba(12, 18, 28, 0.38), 0 0 0 6px color-mix(in srgb, var(--accent) 28%, transparent); pointer-events: none; }
 .hosted-tour-tooltip { position: fixed; z-index: 2; padding: 16px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel-bg); box-shadow: var(--shadow-lg); pointer-events: auto; }
 .hosted-tour-tooltip h2 { margin: 5px 0 6px; font-size: 17px; }
@@ -1736,4 +1739,51 @@
 
 .app .hosted-tour-progress {
   color: var(--highlight);
+}
+
+/* Back and Next are wrapped in a plain <span>, so the modal-actions gap doesn't reach between them. */
+.app .hosted-tour-tooltip .modal-actions > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+
+/* Grab demo: a pointer moves from a resource icon onto the canvas, pressing as it picks the icon up. */
+.hosted-tour-demo { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.hosted-tour-demo-pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent), 0 6px 14px rgba(12, 18, 28, 0.3);
+  transform: translate(var(--from-x), var(--from-y));
+  animation: hosted-tour-grab 3.2s ease-in-out infinite;
+}
+.hosted-tour-demo-label {
+  position: absolute;
+  left: 36px;
+  top: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--panel-bg);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+@keyframes hosted-tour-grab {
+  0%, 12% { transform: translate(var(--from-x), var(--from-y)) scale(1); }
+  20% { transform: translate(var(--from-x), var(--from-y)) scale(0.82); }
+  75%, 90% { transform: translate(var(--to-x), var(--to-y)) scale(0.82); }
+  100% { transform: translate(var(--to-x), var(--to-y)) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hosted-tour-demo-pointer { animation: none; }
 }

@@ -24,6 +24,10 @@ live-sync changes to the local `.dgm` project file, so updates to Git-tracked
 files are unavailable from Studio. You can still import and export `.dgm`
 files.
 
+## Start with the quick tour
+
+In the hosted Studio, the quick tour is the best place to start. Open it from the welcome screen, or choose **Help → Settings → Start quick tour**. It goes through the tool dock in order, and opens each drawer as it reaches it: **Resources** and **Boundaries** for adding icons and scopes, **Layers** for finding and organising items, and **Source** for the `.dgm` text. It also grabs an icon for you, selects a boundary or icon so the **Inspector** opens on the right, and ends at **Help → Browse examples**, where you can try each part on a real diagram.
+
 ## Open and edit a file
 
 For the hosted editor, open [studio.dumbdiagrams.com](https://studio.dumbdiagrams.com) and choose **Open** to select any `.dgm` file. For the local editor, run `dumbdiagrams studio` and choose **Open**. Keep the terminal running while you work. Local Studio listens on `127.0.0.1`, port 4788, or a free port if that one is taken.

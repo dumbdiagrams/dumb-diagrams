@@ -2805,6 +2805,15 @@ function App() {
             onPrivacyOpenChange={setHostedPrivacyOpen}
             settingsOpen={hostedSettingsOpen}
             onSettingsOpenChange={setHostedSettingsOpen}
+            onSelectTourItem={() => {
+              const target =
+                navigableEntities.find((entity) => entity.kind === "group") ??
+                navigableEntities.find((entity) => entity.kind === "resource");
+              if (!target) return false;
+              // Same path as a Layers row click: selects without changing the open drawer.
+              selectItem(target, "replace");
+              return true;
+            }}
           />
         )}
 

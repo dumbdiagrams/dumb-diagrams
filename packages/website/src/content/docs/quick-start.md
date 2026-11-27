@@ -73,7 +73,7 @@ For a complete prompt and reviewed result, see [From notes to a diagram](../engi
 
 Open the new diagram in Studio. Change a label in the source editor, move an item on the canvas, and save. Both kinds of change stay in the same portable `.dgm` file.
 
-[Using Studio](../studio/) shows the editor and explains its visual controls and save behavior.
+[Using Studio](../studio/) shows the editor and explains its visual controls and save behavior. In the hosted Studio, start with its quick tour: it opens each drawer and the Inspector for you, so you see them working before you change your own diagram.
 
 In Chrome or Edge, use **File → Open** to link a `.dgm` file. Auto-save is on by default, and edits from a coding agent or another editor refresh in Studio after about 1.5 seconds. Files opened through a fallback upload remain browser snapshots. See [auto-save and live file updates](../studio/#auto-save-and-live-file-updates) for details.
 
