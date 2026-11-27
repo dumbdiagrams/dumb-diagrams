@@ -62,7 +62,6 @@
   .ide-agent-steps { display: grid; gap: 9px; margin: 2px 0 0; padding: 0; list-style: none; color: #c4d0de; font: 500 12px/1.3 var(--sans); }
   .ide-agent-steps li { display: flex; align-items: center; gap: 8px; }
   .ide-agent-steps svg { flex: none; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: #143327; color: #7bc4a0; box-sizing: border-box; }
-  .ide-agent-steps code { color: var(--journey-orange); font: 500 11px var(--mono); }
   .ide-statusbar { display: flex; align-items: center; gap: 16px; height: 26px; flex: none; padding: 0 14px; border-top: 1px solid #1b2c43; background: #0d1c30; color: #8ea2b8; font: 600 11px var(--sans); }
   .ide-statusbar span { display: inline-flex; align-items: center; gap: 6px; }
   .ide-statusbar span:first-child { margin-right: auto; color: #dfe6ee; }
@@ -71,7 +70,7 @@
   .hero-journey.is-enhanced [data-stage-panel][data-active] .ide-code .line { opacity: 0; animation: journey-line .32s ease both; animation-delay: calc(2.6s + var(--i) * 70ms); }
   .hero-journey.is-enhanced [data-stage-panel][data-active] .ide-agent-steps li { opacity: 0; animation: journey-line .4s ease both; animation-delay: calc(3.6s + var(--i) * 650ms); }
   @keyframes journey-line { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-  .studio-window { display: flex; flex-direction: column; border: 1px solid #ddd5c9; background: #f2ede5; color: #1d2b3d; font-family: var(--sans); box-shadow: 0 1px 2px #11264214, 0 24px 48px -28px #112d5199; container-type: inline-size; }
+  .studio-window { --sans: var(--font-brand); --mono: var(--font-code); display: flex; flex-direction: column; border: 1px solid #ddd5c9; background: #f2ede5; color: #1d2b3d; font-family: var(--sans); box-shadow: 0 1px 2px #11264214, 0 24px 48px -28px #112d5199; container-type: inline-size; }
   .studio-tabstrip { display: flex; align-items: flex-end; flex: none; height: 46px; gap: 18px; padding: 0 14px; background: #e8e1d6; }
   .studio-brand { --wordmark-size: 14px; display: inline-flex; align-items: center; align-self: center; gap: 6px; flex: none; }
   .studio-brand img { width: 28px; height: auto; }
@@ -101,8 +100,10 @@
   .studio-tools .is-active { background: #163964; color: #fff; box-shadow: 0 6px 14px -6px #163964aa; }
   .studio-tools .studio-source-tool { border: 1px solid #d8cfc1; background: #fffdf9; color: #163964; }
   .studio-tools i { flex: 1; }
-  .studio-canvas { position: relative; display: grid; flex: 1; min-width: 0; place-items: center; margin: 0 14px 14px 0; border: 1px solid #e0d8cb; border-radius: 14px; overflow: hidden; background-color: #f2ede5; background-image: radial-gradient(#d4cabb 1px, transparent 1.2px); background-size: 20px 20px; }
-  .studio-artboard { width: calc(100% - 16px); padding: 4px; border: 1px solid #e3dccf; border-radius: 10px; background: #fff; box-shadow: 0 10px 28px -16px #112d5166; }
+  .studio-canvas { position: relative; display: grid; flex: 1; min-width: 0; place-items: center; margin: 0 14px 14px 0; border: 1px solid #e0d8cb; border-radius: 14px; overflow: hidden; background: #f2ede5; }
+  /* Mirrors Studio's canvas: plain warm ground, white artboard card carrying the 24/120px line grid. */
+  .studio-artboard { --grid-minor: color-mix(in srgb, #ddd3c7 18%, transparent); --grid-major: color-mix(in srgb, #ddd3c7 28%, transparent); width: calc(100% - 28px); padding: 14px 10px; border-radius: 10px; background-color: #fff; background-image: linear-gradient(to right, var(--grid-minor) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px), linear-gradient(to right, var(--grid-major) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px); background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px; box-shadow: 0 2px 8px rgba(0, 0, 0, .08), 0 16px 48px rgba(0, 0, 0, .1); }
+  .studio-artboard svg > rect:first-child { display: none; }
   .studio-diagram { display: block; width: 100%; height: auto; }
   .studio-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; height: 36px; padding: 0 4px; border: 1px solid #e0d8cb; border-radius: 11px; background: #fffdf9; color: #385776; box-shadow: 0 6px 16px -10px #112d5199; }
   .studio-zoom span { display: grid; min-width: 28px; height: 28px; place-items: center; }

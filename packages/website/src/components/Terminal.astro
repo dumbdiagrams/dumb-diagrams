@@ -37,7 +37,7 @@ const readyAt = rest.findIndex(line => line.includes('Project ready'));
   .terminal-command { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 9px; min-height: 20px; margin-bottom: 16px; }
   .shell-prompt { color: #8ea2b8; }
   .shell-prompt b { margin-right: 4px; color: var(--brand-orange); font-weight: 500; }
-  .terminal-command code { color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .terminal-command code { padding: 0; background: transparent; color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
   .terminal-banner { font: clamp(6px, 1.75cqi, 10px)/1.1 var(--mono); white-space: pre; margin: 0; }
   .terminal-row { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.75em; }
   .terminal-ready { padding: 0 14px; border-inline: 1px solid #22364d; background: #ffffff08; }
