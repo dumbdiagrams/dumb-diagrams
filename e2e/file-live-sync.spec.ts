@@ -64,6 +64,23 @@ async function worldTransform(page: Page) {
   return page.locator(".canvas-world").getAttribute("style");
 }
 
+/** Wheel motion glides over a few frames; wait for it to come to rest. */
+async function settledWorldTransform(page: Page) {
+  let previous = await worldTransform(page);
+  await expect
+    .poll(
+      async () => {
+        const current = await worldTransform(page);
+        const settled = current === previous;
+        previous = current;
+        return settled;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
+  return previous;
+}
+
 test("refreshes a clean linked file after a quiet burst of disk writes", async ({ page }) => {
   await linkMockFile(page);
   await expect(page.locator(".workspace-tab.is-active")).toContainText("Async Docs");
@@ -75,7 +92,7 @@ test("refreshes a clean linked file after a quiet burst of disk writes", async (
   await page.mouse.move(stageBox!.x + stageBox!.width / 2, stageBox!.y + stageBox!.height / 2);
   await page.mouse.wheel(96, 48);
   await expect.poll(() => worldTransform(page)).not.toBe(afterZoom);
-  const customizedView = await worldTransform(page);
+  const customizedView = await settledWorldTransform(page);
 
   const drawer = await openSourceDrawer(page);
   const editor = drawer.locator(".cm-content");

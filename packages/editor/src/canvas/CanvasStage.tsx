@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEve
 
 import type { Viewport } from "../model/types";
 import { IconFolderOpen } from "../ui/icons";
+import { WheelResampler, isSteppedWheel, wheelEventTime } from "./wheel-resampler";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2.5;
@@ -135,7 +136,8 @@ export function CanvasStage({
   const pendingViewportOptionsRef = useRef<ViewportChangeOptions | undefined>(undefined);
   const viewportCommitTimerRef = useRef<number | null>(null);
   const wheelFrameRef = useRef<number | null>(null);
-  const wheelTargetRef = useRef<Viewport | null>(null);
+  const wheelResamplerRef = useRef<WheelResampler | null>(null);
+  wheelResamplerRef.current ??= new WheelResampler();
 
   const applyViewport = useCallback((next: Viewport) => {
     viewportRef.current = next;
@@ -193,10 +195,17 @@ export function CanvasStage({
       pendingViewportOptionsRef.current = undefined;
       if (wheelFrameRef.current !== null) window.cancelAnimationFrame(wheelFrameRef.current);
       wheelFrameRef.current = null;
-      wheelTargetRef.current = null;
+      wheelResamplerRef.current?.reset();
     },
     [],
   );
+
+  /** Stop wheel motion where it is, e.g. when a drag pan takes over. */
+  const cancelWheelMotion = useCallback(() => {
+    if (wheelFrameRef.current !== null) window.cancelAnimationFrame(wheelFrameRef.current);
+    wheelFrameRef.current = null;
+    wheelResamplerRef.current?.reset();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -272,10 +281,25 @@ export function CanvasStage({
     const el = ref.current;
     if (!el) return;
 
+    const resampler = wheelResamplerRef.current!;
+    let lastContinuousWheelAt = Number.NEGATIVE_INFINITY;
+    const step = (now: number) => {
+      wheelFrameRef.current = null;
+      const next = resampler.sample(now);
+      if (!next) return;
+      enqueueViewportChange(next, { userInitiated: true });
+      // Keep the input history: the next event may still belong to this gesture.
+      if (resampler.settled(now)) return;
+      wheelFrameRef.current = window.requestAnimationFrame(step);
+    };
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const cur = wheelTargetRef.current ?? viewportRef.current;
+      // While frames are pending, continue from the requested viewport rather
+      // than the resampled frame on screen.
+      const idle = wheelFrameRef.current === null;
+      const cur = (idle ? null : resampler.target) ?? viewportRef.current;
       const deltaX = normalizedWheelDelta(e.deltaX, e.deltaMode, el.clientWidth);
       const deltaY = normalizedWheelDelta(e.deltaY, e.deltaMode, el.clientHeight);
       let next: Viewport;
@@ -296,14 +320,15 @@ export function CanvasStage({
           panY: cur.panY - deltaY,
         };
       }
-      wheelTargetRef.current = next;
-      if (wheelFrameRef.current !== null) return;
-      wheelFrameRef.current = window.requestAnimationFrame(() => {
-        wheelFrameRef.current = null;
-        const target = wheelTargetRef.current;
-        wheelTargetRef.current = null;
-        if (target) enqueueViewportChange(target, { userInitiated: true });
-      });
+      const receivedAt = performance.now();
+      const time = wheelEventTime(e, receivedAt);
+      if (isSteppedWheel(e, time - lastContinuousWheelAt)) {
+        resampler.glide(time, next, viewportRef.current);
+      } else {
+        lastContinuousWheelAt = time;
+        resampler.push(time, next, viewportRef.current, idle, receivedAt);
+      }
+      if (idle) wheelFrameRef.current = window.requestAnimationFrame(step);
     };
 
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -396,6 +421,7 @@ export function CanvasStage({
         if (shouldPan) {
           if (e.button === 0 && (e.target as Element).closest("[data-interactive]")) return;
           e.preventDefault();
+          cancelWheelMotion();
           const startX = e.clientX;
           const startY = e.clientY;
           const origin = viewportRef.current;
