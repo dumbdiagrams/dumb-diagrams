@@ -1,11 +1,87 @@
-<section class="provider-strip" aria-label="Supported cloud providers">
-  <div class="provider-strip-panel">
-    <p class="provider-strip-heading">Your cloud. <span>Your call.</span></p>
-    <ul class="provider-strip-list" role="list">
-      <li>AWS</li>
-      <li>Azure</li>
-      <li>Google Cloud</li>
-      <li>Cloud agnostic</li>
-    </ul>
-  </div>
+---
+import { url } from '../lib/site';
+
+// Vendor marks load as static images (kept out of the HTML budget) and share one height so they can be tinted together.
+const awsLogo = url('providers/aws.svg');
+const azureLogo = url('providers/azure.svg');
+const gcpLogo = url('providers/gcp.svg');
+const providers = [
+  { name: 'Amazon Web Services', logo: awsLogo, size: 'aws' },
+  { name: 'Microsoft Azure', logo: azureLogo, size: 'azure' },
+  { name: 'Google Cloud', logo: gcpLogo, size: 'gcp', wordmark: 'Google Cloud' },
+  { name: 'Cloud agnostic', size: 'agnostic', wordmark: 'Cloud agnostic' },
+];
+---
+<section class="provider-strip" aria-labelledby="provider-strip-title" data-provider-strip>
+  <p class="provider-strip-heading is-revealed" id="provider-strip-title" data-reveal style="--reveal-delay: 320ms">Your cloud. <span>Your call.</span></p>
+  <ul class="provider-logos is-revealed" role="list" data-reveal="stagger">
+    {providers.map((provider, index) => (
+      <li class:list={['provider-logo', `provider-logo--${provider.size}`]} style={`--ri: ${index + 4}`}>
+        <span class="provider-logo__body">
+          <span class="provider-logo__mark">
+            {provider.logo
+              ? <img src={provider.logo} alt="" decoding="async" />
+              : <svg aria-hidden="true" focusable="false" viewBox="3.9 6.4 24.6 19.2" fill="none"><path d="M9.5 24.5h13.25a6.25 6.25 0 0 0 .9-12.43A8.5 8.5 0 0 0 7.3 14.2 5.25 5.25 0 0 0 9.5 24.5Z" stroke="#163964" stroke-width="2.2" stroke-linejoin="round" /><circle cx="11.5" cy="19" r="2" fill="#163964" /><circle cx="20.5" cy="19" r="2" fill="#163964" /><circle cx="16" cy="13.5" r="2" fill="#f0531e" /><path d="M13.3 17.9 15 15.2M18.7 17.9 17 15.2M13.5 19h5" stroke="#163964" stroke-width="1.6" stroke-linecap="round" /></svg>}
+          </span>
+          {provider.wordmark && <span class="provider-logo__word" aria-hidden="true">{provider.wordmark}</span>}
+        </span>
+        <span class="sr-only">{provider.name}</span>
+      </li>
+    ))}
+  </ul>
 </section>
+
+<style>
+  /* One row closing the hero: the line on the left, the providers across the rest. */
+  .provider-strip { position: relative; display: flex; align-items: center; gap: 24px clamp(32px, 4.5vw, 72px); padding: clamp(10px, 1.6svh, 24px) 0; border-block: 1px solid var(--rule, #e4ded3); }
+  .provider-strip-heading { flex: none; margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+  .provider-strip-heading span { color: var(--text-soft, #586a7f); font-weight: 450; }
+  .provider-logos { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 16px 24px; margin: 0; padding: 0; list-style: none; }
+  .provider-logo { position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 4px; color: #5f6368; pointer-events: none; user-select: none; }
+  .provider-logo__body { display: inline-flex; align-items: center; gap: 10px; height: 100%; transition: filter .5s var(--motion-ease), opacity .5s var(--motion-ease), translate .5s var(--motion-ease); }
+  .provider-logo__mark { display: inline-flex; align-items: center; }
+  .provider-logo__mark :is(img, svg) { display: block; width: auto; height: 100%; overflow: visible; }
+  .provider-logo--aws .provider-logo__mark { height: 31px; }
+  /* Optical centering: the AWS box is centered, but its dark lettering sits high above a pale smile. */
+  .provider-logo--aws .provider-logo__mark { translate: 0 13%; }
+  .provider-logo--azure .provider-logo__mark { height: 25px; }
+  .provider-logo--gcp .provider-logo__mark { height: 26px; }
+  .provider-logo--agnostic .provider-logo__mark { height: 24px; }
+  .provider-logo__word { font: 500 21px/1 var(--sans); padding-bottom: .06em; letter-spacing: -.02em; white-space: nowrap; }
+  .provider-logo--agnostic .provider-logo__word { color: var(--ink); font-weight: 600; }
+  /* A short underline marks the provider in the spotlight. */
+  .provider-logo::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 22px; height: 2px; border-radius: 2px; background: var(--orange); opacity: 0; translate: -50% 0; scale: .2 1; transition: opacity .4s var(--motion-ease), scale .5s var(--motion-ease); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Monochrome by default; one provider at a time comes up in full color. */
+    .provider-logo__body { filter: grayscale(1); opacity: .5; }
+    [data-provider-strip].is-live .provider-logo__body { animation: provider-spot 6s var(--motion-ease) infinite; }
+    [data-provider-strip].is-live .provider-logo::after { animation: provider-mark 6s var(--motion-ease) infinite; }
+    [data-provider-strip].is-live .provider-logo:nth-child(2) .provider-logo__body, [data-provider-strip].is-live .provider-logo:nth-child(2)::after { animation-delay: 1.5s; }
+    [data-provider-strip].is-live .provider-logo:nth-child(3) .provider-logo__body, [data-provider-strip].is-live .provider-logo:nth-child(3)::after { animation-delay: 3s; }
+    [data-provider-strip].is-live .provider-logo:nth-child(4) .provider-logo__body, [data-provider-strip].is-live .provider-logo:nth-child(4)::after { animation-delay: 4.5s; }
+  }
+  @keyframes provider-spot {
+    0%, 30%, 100% { filter: grayscale(1); opacity: .5; }
+    6%, 22% { filter: grayscale(0); opacity: 1; }
+  }
+  @keyframes provider-mark {
+    0%, 28%, 100% { opacity: 0; scale: .2 1; }
+    6%, 21% { opacity: 1; scale: 1 1; }
+  }
+  @media (max-width: 1000px) {
+    .provider-strip { flex-direction: column; gap: 18px; }
+    .provider-logos { flex: none; flex-wrap: wrap; justify-content: center; gap: 18px 40px; width: 100%; }
+  }
+  @media (max-width: 800px) {
+    .provider-strip { padding: 28px 0 32px; gap: 20px; }
+    .provider-logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; width: 100%; justify-items: center; }
+    .provider-logo { height: 44px; }
+    .provider-logo__body { gap: 7px; }
+    .provider-logo--aws .provider-logo__mark { height: 28px; }
+    .provider-logo--gcp .provider-logo__mark { height: 24px; }
+    .provider-logo--azure .provider-logo__mark { height: 23px; }
+    .provider-logo--agnostic .provider-logo__mark { height: 22px; }
+    .provider-logo__word { font-size: 17px; }
+  }
+</style>

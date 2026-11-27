@@ -45,10 +45,6 @@
       background: conic-gradient(from var(--trace-angle), transparent 0deg 305deg, var(--brand-navy) 318deg, var(--brand-coral) 330deg, var(--brand-orange) 338deg, transparent 355deg) border-box;
       animation: border-orbit 8s linear infinite;
     }
-    .provider-strip-list li::before { animation: provider-pulse 12s linear infinite; }
-    .provider-strip-list li:nth-child(2)::before { animation-delay: -9s; }
-    .provider-strip-list li:nth-child(3)::before { animation-delay: -6s; }
-    .provider-strip-list li:nth-child(4)::before { animation-delay: -3s; }
   }
   @keyframes border-orbit { to { --trace-angle: 360deg; } }
   @supports (offset-path: rect(0 100% 100% 0)) {
