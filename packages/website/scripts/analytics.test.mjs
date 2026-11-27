@@ -5,7 +5,7 @@ import { initAnalytics } from '../src/scripts/analytics.ts';
 
 const key = 'dumb-diagrams:analytics-consent:v1';
 function harness(t, saved, blocked = false, workspaceContent) {
-  const appended = [], events = [], storage = new Map(), windowEvents = new Map();
+  const appended = [], events = [], storage = new Map(), windowEvents = new Map(), docListeners = new Map();
   let reloads = 0;
   const element = (dataset = {}) => ({
     dataset, hidden: true, focused: false, listeners: new Map(),
@@ -24,6 +24,7 @@ function harness(t, saved, blocked = false, workspaceContent) {
   const doc = {
     querySelector: selector => ({ '[data-analytics-id]': banner, '[data-analytics-settings]': settings, '[data-analytics-status]': status })[selector],
     querySelectorAll: selector => ({ '[data-analytics-settings]': [settings, extraSettings], '[data-analytics-revoke]': [revoke], '[data-analytics-status]': [status] })[selector] || [],
+    addEventListener: (name, callback) => docListeners.set(name, callback),
     createElement: () => ({}),
     head: { append: (...scripts) => appended.push(...scripts) },
     cookie: '_ga=visitor; _ga_TEST12345=session; unrelated=keep',
@@ -34,7 +35,7 @@ function harness(t, saved, blocked = false, workspaceContent) {
   if (workspaceContent !== undefined) storage.set('dumb-diagrams:workspace', workspaceContent);
   const globals = {
     document: doc,
-    window: { location: { reload: () => reloads++ }, addEventListener: (name, fn) => windowEvents.set(name, fn), dispatchEvent: event => events.push(event.type) },
+    window: { location: { reload: () => reloads++ }, addEventListener: (name, fn) => windowEvents.set(name, fn), dispatchEvent: event => events.push(event.type), dataLayer: [] },
     localStorage: {
       getItem: name => { if (blocked) throw new Error('blocked'); return storage.get(name) || null; },
       setItem: (name, value) => { if (blocked) throw new Error('blocked'); storage.set(name, value); },
@@ -46,7 +47,7 @@ function harness(t, saved, blocked = false, workspaceContent) {
     t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
   }
   initAnalytics();
-  return { allow, decline, banner, close, settings, extraSettings, status, revoke, appended, events, storage, cookiesRemoved, windowEvents, reloads: () => reloads };
+  return { docListeners, dataLayer: globals.window.dataLayer, allow, decline, banner, close, settings, extraSettings, status, revoke, appended, events, storage, cookiesRemoved, windowEvents, reloads: () => reloads };
 }
 
 test('fresh and declined visits never insert a Google script', t => {
@@ -169,4 +170,21 @@ test('every settings link opens the same panel and restores focus to its trigger
   app.decline.click();
   assert.equal(app.extraSettings.focused, true);
   assert.equal(app.settings.focused, false);
+});
+
+test('accepted visits record Open Studio clicks by page area, without diagram content', t => {
+  const app = harness(t);
+  app.allow.click();
+  const link = { closest: selector => selector === 'header' ? {} : null };
+  app.docListeners.get('click')({ target: { closest: selector => selector === 'a[data-studio-link]' ? link : null } });
+  app.docListeners.get('auxclick')({ target: { closest: () => null } });
+  assert.equal(app.dataLayer.length, 1);
+  assert.deepEqual(Array.from(app.dataLayer[0]), ['event', 'studio_open', { link_location: 'header' }]);
+});
+
+test('declined visits never listen for or record Studio clicks', t => {
+  const app = harness(t);
+  app.decline.click();
+  assert.equal(app.docListeners.has('click'), false);
+  assert.equal(app.dataLayer.length, 0);
 });

@@ -12,6 +12,21 @@ function readChoice(): Choice | undefined {
   }
 }
 
+// Counts Open Studio clicks once analytics is allowed. The only parameter is
+// the page area of the link; no diagram content is read or sent.
+function gtagCommand(..._args: unknown[]) {
+  const scoped = window as Window & { dataLayer?: unknown[] };
+  scoped.dataLayer = scoped.dataLayer || [];
+  scoped.dataLayer.push(arguments);
+}
+
+function trackStudioClick(event: Event) {
+  const link = (event.target as Element | null)?.closest?.("a[data-studio-link]");
+  if (!link) return;
+  const area = link.closest("header") ? "header" : link.closest("footer") ? "footer" : "content";
+  gtagCommand("event", "studio_open", { link_location: area });
+}
+
 export function initAnalytics() {
   const banner = document.querySelector<HTMLElement>("[data-analytics-id]");
   const settings = document.querySelectorAll<HTMLElement>("[data-analytics-settings]");
@@ -58,6 +73,7 @@ export function initAnalytics() {
     tag.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
     document.head.append(config, tag);
     window.dispatchEvent(new CustomEvent("ptupdate"));
+    for (const name of ["click", "auxclick"]) document.addEventListener(name, trackStudioClick, true);
   }
 
   function choose(next: Choice) {
