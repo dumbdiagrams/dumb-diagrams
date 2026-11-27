@@ -13,7 +13,9 @@ export async function waitForStudioReady(page: Page) {
 }
 
 export async function openSourceDrawer(page: Page) {
-  await page.getByRole("button", { name: "Source", exact: true }).click();
+  const button = page.getByRole("button", { name: "Source", exact: true });
+  // The rail icon toggles, so leave a drawer that is already open alone.
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
   const drawer = page.getByRole("dialog", { name: "Source", exact: true });
   await expect(drawer).toBeVisible();
   return drawer;

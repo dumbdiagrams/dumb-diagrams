@@ -28,15 +28,7 @@ const TOOLS: Array<{
   { id: "code", label: "Source", Icon: IconCode },
 ];
 
-export function ToolDock({
-  active,
-  onChange,
-  onActiveDoubleClick,
-}: {
-  active: ToolId;
-  onChange: (tool: ToolId) => void;
-  onActiveDoubleClick?: (tool: ToolId) => void;
-}) {
+export function ToolDock({ active, onChange }: { active: ToolId; onChange: (tool: ToolId) => void }) {
   return (
     <nav className="tool-dock" aria-label="Diagram tools">
       {TOOLS.map((tool) => (
@@ -45,9 +37,6 @@ export function ToolDock({
           type="button"
           className={active === tool.id ? "is-active" : ""}
           onClick={() => onChange(tool.id)}
-          onDoubleClick={() => {
-            if (tool.id === active) onActiveDoubleClick?.(tool.id);
-          }}
           title={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}`}
           aria-label={tool.label}
           aria-pressed={active === tool.id}

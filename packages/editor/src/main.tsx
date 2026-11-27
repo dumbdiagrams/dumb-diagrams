@@ -2277,10 +2277,12 @@ function App() {
 
         <ToolDock
           active={tool}
-          onActiveDoubleClick={(activeTool) => {
-            if (isLeftDrawerTool(activeTool)) beginLeftDrawerClose(activeTool);
-          }}
           onChange={(next) => {
+            // One click on the open drawer's own icon closes it.
+            if (next === tool && isLeftDrawerTool(next)) {
+              beginLeftDrawerClose(next);
+              return;
+            }
             clearLeftDrawerClose();
             if (next === "note") {
               openNoteComposer();
