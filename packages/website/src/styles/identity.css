@@ -14,7 +14,7 @@
     --night: #0d1a2c;
   }
   body { font-size: 16px; line-height: 1.6; }
-  body h1, body h2 { font-weight: 560; letter-spacing: -.06em; }
+  body h1, body h2 { font-weight: 560; letter-spacing: -.042em; }
   body h3 { font-weight: 650; letter-spacing: -.03em; }
   body ::selection { background: #f7982c40; }
   body .page-shell { padding: 0 clamp(20px, 4.5vw, 64px); }
@@ -209,7 +209,7 @@
   body .closing { position: relative; margin-bottom: 24px; padding: 64px 56px; border: 1px solid rgba(247,152,44,.7); border-top: 1px solid rgba(247,152,44,.7); border-radius: 16px; background: var(--ink); background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.4px); background-size: 22px 22px; color: #fff; gap: 40px; }
   body .closing .eyebrow { color: rgba(255,255,255,.75); }
   body .closing h2 { margin: 18px 0 0; font-size: clamp(40px, 4.2vw, 60px); line-height: 1.02; color: #fff; }
-  body .closing h2 em { font: italic 400 1em/1.1 Georgia, serif; letter-spacing: -.02em; color: var(--orange); }
+  body .closing h2 em { font: italic 400 1.12em/1 var(--serif); letter-spacing: -.015em; color: var(--orange); white-space: nowrap; }
   body .closing-actions { display: flex; flex: none; gap: 10px; flex-wrap: nowrap; }
   body .closing > div:first-child { min-width: 0; }
   body .closing-cta { height: 52px; padding: 0 22px; background: var(--paper-card); color: var(--ink); border: 1px solid var(--paper-card); }
@@ -300,7 +300,7 @@
   body .privacy-page .doc-header, body .not-found { display: flex; flex-direction: column; gap: 14px; }
   body .privacy-page .doc-header { padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
   body .privacy-page .doc-header .eyebrow { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; text-transform: none; letter-spacing: 0; font: 700 13px/1.4 var(--sans); color: var(--text-soft); }
-  body .privacy-page h1, body .not-found h1 { margin: 0; font-size: clamp(44px, 4.2vw, 60px); line-height: 1.02; font-weight: 560; letter-spacing: -.06em; color: var(--ink); }
+  body .privacy-page h1, body .not-found h1 { margin: 0; font-size: clamp(44px, 4.2vw, 60px); line-height: 1.02; font-weight: 560; letter-spacing: -.042em; color: var(--ink); }
   body .privacy-page .doc-header > p:not(.eyebrow) { margin: 0; font-size: 20px; line-height: 1.5; color: var(--text-soft); }
   body .privacy-page .prose h2 { margin: 28px 0 14px; padding-top: 0; border-top: 0; font-size: 30px; font-weight: 600; letter-spacing: -.045em; color: var(--ink); }
   body .privacy-page .prose { font-size: 17px; line-height: 1.75; color: #1b2a3d; }

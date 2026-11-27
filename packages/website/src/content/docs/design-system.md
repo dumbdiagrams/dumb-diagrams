@@ -41,14 +41,17 @@ own colors; do not recolor them to match the interface.
 
 | Use | Typeface and treatment |
 | --- | --- |
-| Wordmark, website, and Studio interface | Manrope Variable |
-| Code, commands, and compact technical labels | IBM Plex Mono |
-| Editorial italic emphasis | Georgia, used sparingly |
+| Wordmark and Studio interface | Manrope Variable |
+| Studio code and compact technical labels | IBM Plex Mono |
+| Website text and headings | Geist Variable |
+| Website code, commands, and technical labels | Geist Mono Variable |
+| Editorial italic emphasis on the website | Instrument Serif italic, used sparingly |
 | Diagram labels and annotations | The existing Inter / Noto Sans / system sans-serif stack |
 
-Manrope and IBM Plex Mono are bundled locally; the website and Studio do not
-request them from Google Fonts. Keep diagram typography separate from interface
-typography because changing it can affect text measurement and exported geometry.
+All of these fonts are bundled locally; the website and Studio do not request
+them from Google Fonts. The wordmark stays in Manrope everywhere, including on
+the website. Keep diagram typography separate from interface typography because
+changing it can affect text measurement and exported geometry.
 
 Studio supports warm light surfaces and a dark navy theme. On dark surfaces,
 the wordmark turns light while its orange period stays. Check both themes when

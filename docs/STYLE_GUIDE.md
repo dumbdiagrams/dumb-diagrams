@@ -16,12 +16,14 @@ The reusable wordmark and identity tokens live in `packages/brand/styles.css`, c
 | Use | Typeface | Treatment |
 | --- | --- | --- |
 | Official wordmark | Manrope Variable | `dumb` 800, `diagrams` 450, tracking `-.065em`, line height 1.15 |
-| Website and Studio interface | Manrope Variable | `--font-brand`; usually 400–750 |
-| Code and compact technical labels | IBM Plex Mono | `--font-code`, regular 400 |
-| Website editorial emphasis | Georgia, system serif | Italic and limited to editorial emphasis |
+| Studio interface (and the Studio mock in the website hero) | Manrope Variable | `--font-brand`; usually 400–750 |
+| Studio code and compact technical labels | IBM Plex Mono | `--font-code`, regular 400 |
+| Website interface, headings and body | Geist Variable | website `--sans`; body 400–500, headings 560–650 with tracking around `-.042em` (hero `-.048em`) |
+| Website code and compact technical labels | Geist Mono Variable | website `--mono` |
+| Website editorial emphasis | Instrument Serif italic | website `--serif`; limited to editorial emphasis, set about 1.12em of the surrounding heading |
 | Diagram labels and annotations | Runtime diagram stack | Inter, Noto Sans, system sans-serif as available |
 
-Manrope and IBM Plex Mono are self-hosted through Fontsource; there are no Google Fonts requests. Licenses live in `packages/brand/FONT-LICENSES.txt` and are copied into both built apps.
+All faces are self-hosted through Fontsource; there are no Google Fonts requests. Manrope and IBM Plex Mono come from the brand package; Geist, Geist Mono and Instrument Serif are website dependencies. Licenses live in `packages/brand/FONT-LICENSES.txt` and are copied into both built apps.
 
 Keep interface typography and diagram typography separate. The runtime stack is not a promise that Inter is bundled: exported SVGs retain existing fallback behavior. Changing diagram typography changes measurement and geometry, so treat it as a renderer change with its own tests. Use readable sentence case; uppercase monospace belongs in short labels, not paragraphs.
 

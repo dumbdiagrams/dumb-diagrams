@@ -14,16 +14,17 @@ const svgPath = join(siteRoot, 'public/social-card.svg');
 const pngPath = join(siteRoot, 'public/social-card.png');
 
 const brandRequire = createRequire(new URL('../../brand/package.json', import.meta.url));
-const [template, diagram, brandBytes, codeBytes] = await Promise.all([
+const siteRequire = createRequire(new URL('../package.json', import.meta.url));
+const [template, diagram, brandBytes, sansBytes] = await Promise.all([
   readFile(templatePath, 'utf8'),
   readFile(diagramPath, 'utf8'),
   readFile(brandRequire.resolve('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2')),
-  readFile(brandRequire.resolve('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2')),
+  readFile(siteRequire.resolve('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')),
 ]);
 // Decode WOFF2 before selecting variable weights: fontkit's variation API
 // expects the uncompressed SFNT directory. No machine-installed fonts are used.
 const brandFont = createFont(Buffer.from(await wawoff2.decompress(brandBytes)));
-const codeFont = createFont(Buffer.from(await wawoff2.decompress(codeBytes)));
+const sansFont = createFont(Buffer.from(await wawoff2.decompress(sansBytes)));
 const weights = new Map();
 
 function parseSvg(source) {
@@ -87,10 +88,12 @@ function inlineIcons(node) {
 }
 
 function fontFor(attributes) {
-  if (attributes['font-family'] === 'IBM Plex Mono') return codeFont;
+  // Manrope is reserved for the wordmark; everything else uses the website face.
+  const font = attributes['font-family'] === 'Manrope' ? brandFont : sansFont;
   const weight = Number(attributes['font-weight'] || 400);
-  if (!weights.has(weight)) weights.set(weight, brandFont.getVariation({ wght: weight }));
-  return weights.get(weight);
+  const key = `${attributes['font-family']}:${weight}`;
+  if (!weights.has(key)) weights.set(key, font.getVariation({ wght: weight }));
+  return weights.get(key);
 }
 
 // This operates on the controlled template and engine-generated text/tspans.
@@ -159,13 +162,16 @@ function prepareDiagram(node, textAnnotation = false) {
   const annotation = textAnnotation || node.attributes['data-annotation-style'] === 'text';
   if (node.name === 'text') {
     node.attributes.fill = /(?:group-badge|edge-badge)-text/.test(node.attributes.class || '') ? '#FFFFFF' : (node.attributes.fill || '#163964');
-    node.attributes['font-family'] = 'Manrope';
+    node.attributes['font-family'] = 'Geist';
     if (annotation) node.attributes['font-size'] = '14';
   }
   node.children = node.children.filter(child => child.name !== 'style');
   node.children.forEach(child => prepareDiagram(child, annotation));
 }
 prepareDiagram(diagramRoot);
+// Drop the export's white page so the artboard grid shows behind the diagram.
+const background = diagramRoot.children.findIndex(node => node.name === 'rect' && /^(?:#fff(?:fff)?|white)$/i.test(node.attributes.fill ?? ''));
+if (background >= 0) diagramRoot.children.splice(background, 1);
 Object.assign(diagramRoot.attributes, { x: '58', y: '366', width: '1084', height: '220', preserveAspectRatio: 'xMidYMid meet' });
 const placeholder = '__DIAGRAM_SVG__';
 if (template.split(placeholder).length !== 2) throw new Error('Social card template must have one diagram placeholder');
