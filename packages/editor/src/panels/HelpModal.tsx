@@ -13,7 +13,7 @@ export function HelpModal({
   return (
     <Modal
       open={open}
-      title="DumbDiagrams Studio help"
+      title="Dumb Diagrams Studio help"
       subtitle="Workflow, shortcuts, and credits."
       onClose={onClose}
       className="help-modal"
@@ -63,7 +63,7 @@ export function HelpModal({
         <section className="help-about">
           <h3>About</h3>
           <p>
-            © 2026 DumbDiagrams contributors. Licensed under AGPL-3.0-only, without warranty.{" "}
+            © 2026 Dumb Diagrams contributors. Licensed under AGPL-3.0-only, without warranty.{" "}
             <a href="./LICENSE" target="_blank" rel="noreferrer">
               Full license
             </a>

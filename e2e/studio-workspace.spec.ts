@@ -21,7 +21,7 @@ test("opens File actions and creates a fresh document tab", async ({ page }) => 
   await expect(wordmark.locator(".dd-wordmark__light")).toHaveCSS("font-weight", "450");
 
   const privacyFooter = page.locator(".privacy-footer");
-  await expect(privacyFooter).toContainText("© 2026 DumbDiagrams");
+  await expect(privacyFooter).toContainText("© 2026 Dumb Diagrams");
   await expect(privacyFooter).toContainText("Your data stays on your device");
 
   await expect(page.locator(".studio-tabbar > *")).toHaveClass([
@@ -281,7 +281,7 @@ test("opens the Help and Examples modals and launches an example in a new tab", 
   await expect(examples.locator(".examples-progress")).toHaveText(/Preparing previews \d+ of 16…|Previews ready/);
   await expect(examples.locator(".example-card")).toHaveCount(16);
   await expect(examples.getByText("Prompt · Try this with your agent", { exact: true })).toHaveCount(16);
-  await expect(examples.getByText("How DumbDiagrams interprets it", { exact: true })).toHaveCount(16);
+  await expect(examples.getByText("How Dumb Diagrams interprets it", { exact: true })).toHaveCount(16);
   await expect(examples.getByText(".dgm code", { exact: true })).toHaveCount(16);
   await expect(examples.getByText("Private Azure Order Processing", { exact: true })).toBeVisible();
   await expect(examples.getByText("GCP Media Processing", { exact: true })).toBeVisible();
@@ -289,7 +289,7 @@ test("opens the Help and Examples modals and launches an example in a new tab", 
 
   const thumbnails = examples.locator(".example-card").filter({ hasText: "Image thumbnail pipeline" });
   await expect(thumbnails.locator(".example-prompt pre").first()).toContainText("Create an AWS image thumbnail pipeline");
-  await thumbnails.getByText("How DumbDiagrams interprets it", { exact: true }).click();
+  await thumbnails.getByText("How Dumb Diagrams interprets it", { exact: true }).click();
   await expect(thumbnails.locator(".example-prompt pre").nth(1)).toContainText(
     "CloudFront fetches the original or thumbnail from the image bucket",
   );
@@ -300,9 +300,9 @@ test("opens the Help and Examples modals and launches an example in a new tab", 
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "DumbDiagrams Studio help" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Dumb Diagrams Studio help" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "DumbDiagrams Studio help" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Dumb Diagrams Studio help" })).toHaveCount(0);
 });
 
 test("keeps the Help menu inside the viewport", async ({ page }) => {

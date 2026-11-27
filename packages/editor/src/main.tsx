@@ -826,7 +826,7 @@ function App() {
     try {
       const handles = await picker({
         multiple: true,
-        types: [{ description: "DumbDiagrams source", accept: { "text/plain": [".dgm"] } }],
+        types: [{ description: "Dumb Diagrams source", accept: { "text/plain": [".dgm"] } }],
       });
       const { entries, rejected } = await readFileHandles(handles);
       await openFileEntries(entries, rejected);
@@ -1614,7 +1614,7 @@ function App() {
     ...(HOSTED_STUDIO
       ? [{ id: "hosted-settings", label: "Settings", onSelect: () => setHostedSettingsOpen(true) }]
       : []),
-    { id: "about", label: "About DumbDiagrams", onSelect: () => setHelpOpen(true) },
+    { id: "about", label: "About Dumb Diagrams", onSelect: () => setHelpOpen(true) },
   ];
 
   const commands: Command[] = [
@@ -2713,9 +2713,9 @@ function App() {
         <footer
           className="privacy-footer"
           aria-label="Privacy notice"
-          title="Your diagrams stay on this device. DumbDiagrams does not upload or store them on our servers."
+          title="Your diagrams stay on this device. Dumb Diagrams does not upload or store them on our servers."
         >
-          <span className="privacy-footer-brand">© 2026 DumbDiagrams</span>
+          <span className="privacy-footer-brand">© 2026 Dumb Diagrams</span>
           <span aria-label={`Studio version ${__DUMB_DIAGRAMS_VERSION__}`}>v{__DUMB_DIAGRAMS_VERSION__}</span>
           <span className="privacy-footer-divider" aria-hidden="true">
             |

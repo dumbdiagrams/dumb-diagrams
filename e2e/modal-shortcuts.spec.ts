@@ -16,7 +16,7 @@ test("a modal owns keyboard input without changing the diagram behind it", async
   const tabCount = await page.getByRole("tab").count();
   await page.getByRole("button", { name: "Help", exact: true }).click();
   await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
-  const modal = page.getByRole("dialog", { name: "DumbDiagrams Studio help" });
+  const modal = page.getByRole("dialog", { name: "Dumb Diagrams Studio help" });
   const close = modal.getByRole("button", { name: "Close", exact: true });
   await expect(close).toBeFocused();
   for (const shortcut of ["Delete", "Backspace", `${MOD}+x`, `${MOD}+z`, `${MOD}+g`, `${MOD}+n`, `${MOD}+w`, "ArrowRight"]) {

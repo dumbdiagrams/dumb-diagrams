@@ -221,7 +221,7 @@ export function ExamplesModal({
                   </details>
                   {example.architectureBrief && (
                     <details className="example-prompt">
-                      <summary>How DumbDiagrams interprets it</summary>
+                      <summary>How Dumb Diagrams interprets it</summary>
                       <pre>{example.architectureBrief}</pre>
                     </details>
                   )}
