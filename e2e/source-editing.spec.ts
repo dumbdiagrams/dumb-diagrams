@@ -221,3 +221,18 @@ view default {
   await expect(drawer.locator(".issues")).toHaveCount(0);
   await expect(drawer.getByText(/error/)).toHaveCount(0);
 });
+
+test("scrolls long source lines sideways inside the drawer", async ({ page }) => {
+  await page.goto("/");
+  const drawer = await replaceSource(page, `# ${"long-source-line ".repeat(30)}`);
+  const scroller = drawer.locator(".cm-scroller");
+  const overflow = () => scroller.evaluate((element) => element.scrollWidth - element.clientWidth);
+  await expect.poll(overflow).toBeGreaterThan(0);
+  await scroller.evaluate((element) => element.scrollTo({ left: 0 }));
+
+  await scroller.hover();
+  await page.mouse.wheel(10_000, 0);
+  await expect
+    .poll(() => scroller.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft))
+    .toBeLessThanOrEqual(1);
+});

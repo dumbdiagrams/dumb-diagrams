@@ -1008,6 +1008,13 @@
   overflow: hidden;
 }
 
+/* CodeMirror's React wrapper must not grow to the longest line, otherwise the
+ * shell clips it and the scroller has nothing to scroll. */
+.source-editor-shell > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .source-drawer .cm-editor {
   display: flex;
   flex: 1 1 auto;
