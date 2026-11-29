@@ -1,4 +1,4 @@
-import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
+import type { DiagramDocument, LayoutResult } from "@dumb-diagrams/runtime/core";
 import { canGroupSelection, groupingBlocker, ungroupTargets } from "../model/grouping";
 import type { Selection } from "../model/types";
 import {
@@ -33,6 +33,7 @@ export function buildContextMenuItems(
     onDeleteGroupAndContents: () => void;
     onMutate: (change: (doc: DiagramDocument) => DiagramDocument) => void;
   },
+  layout?: LayoutResult,
 ): ContextMenuItem[] {
   const items: ContextMenuItem[] = [];
   const hasSelection = selection.length > 0;
@@ -83,12 +84,12 @@ export function buildContextMenuItems(
   };
   const canUngroup = ungroupTargets(doc, selection).length > 0;
   // When Ungroup applies, it replaces the explanation of why Group does not.
-  const blocker = canUngroup ? null : groupingBlocker(doc, selection);
+  const blocker = canUngroup ? null : groupingBlocker(doc, selection, layout);
   if (blocker) {
     items.push({ id: "group-unavailable", icon: IconGroups, label: blocker, disabled: true });
   }
 
-  if (canGroupSelection(doc, selection)) {
+  if (canGroupSelection(doc, selection, layout)) {
     items.push({
       id: "group",
       icon: IconGroups,

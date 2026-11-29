@@ -1513,8 +1513,8 @@ function App() {
 
   const groupCurrentSelection = (items: Selection = selection) => {
     if (!compiled.ok) return;
-    if (!canGroupSelection(compiled.doc, items)) {
-      const blocker = groupingBlocker(compiled.doc, items);
+    if (!canGroupSelection(compiled.doc, items, compiled.layout)) {
+      const blocker = groupingBlocker(compiled.doc, items, compiled.layout);
       if (blocker) setToast(blocker);
       return;
     }
@@ -1632,7 +1632,7 @@ function App() {
       label: "Group selection",
       section: "Arrange",
       shortcut: "Cmd/Ctrl+G",
-      disabled: !compiled.ok || !canGroupSelection(compiled.doc, selection),
+      disabled: !compiled.ok || !canGroupSelection(compiled.doc, selection, compiled.layout),
       onSelect: groupCurrentSelection,
     },
     {
@@ -2546,7 +2546,7 @@ function App() {
               query={layersQuery}
               onQuery={setLayersQuery}
               onSelect={selectItem}
-              canGroup={canGroupSelection(compiled.doc, selection)}
+              canGroup={canGroupSelection(compiled.doc, selection, compiled.layout)}
               canUngroup={ungroupTargets(compiled.doc, selection).length > 0}
               onGroup={() => groupCurrentSelection()}
               onUngroup={() => ungroupCurrentSelection()}
@@ -3002,19 +3002,24 @@ function App() {
             x={contextMenu.x}
             y={contextMenu.y}
             onClose={() => setContextMenu(null)}
-            items={buildContextMenuItems(contextMenu.selection, compiled.doc, {
-              onCopy: () => void copySelection(contextMenu.selection),
-              onCut: () => void cutSelection(contextMenu.selection),
-              onPaste: () => void pasteSelection(contextMenu.canvasPoint),
-              onDuplicate: () => duplicateCurrentSelection(contextMenu.selection),
-              onDelete: () => removeCurrentSelection(contextMenu.selection),
-              onGroup: () => groupCurrentSelection(contextMenu.selection),
-              onDeleteGroup: () => removeCurrentSelection(contextMenu.selection),
-              onFitGroup: () => fitCurrentGroup(contextMenu.selection),
-              onUngroup: () => ungroupCurrentSelection(contextMenu.selection),
-              onDeleteGroupAndContents: () => deleteGroupAndContents(contextMenu.selection),
-              onMutate: (change) => mutateCurrent(change),
-            })}
+            items={buildContextMenuItems(
+              contextMenu.selection,
+              compiled.doc,
+              {
+                onCopy: () => void copySelection(contextMenu.selection),
+                onCut: () => void cutSelection(contextMenu.selection),
+                onPaste: () => void pasteSelection(contextMenu.canvasPoint),
+                onDuplicate: () => duplicateCurrentSelection(contextMenu.selection),
+                onDelete: () => removeCurrentSelection(contextMenu.selection),
+                onGroup: () => groupCurrentSelection(contextMenu.selection),
+                onDeleteGroup: () => removeCurrentSelection(contextMenu.selection),
+                onFitGroup: () => fitCurrentGroup(contextMenu.selection),
+                onUngroup: () => ungroupCurrentSelection(contextMenu.selection),
+                onDeleteGroupAndContents: () => deleteGroupAndContents(contextMenu.selection),
+                onMutate: (change) => mutateCurrent(change),
+              },
+              compiled.layout,
+            )}
           />
         )}
       </section>

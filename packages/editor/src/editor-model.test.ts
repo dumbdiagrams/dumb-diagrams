@@ -801,14 +801,14 @@ describe("editor commands", () => {
     const nested = groupSelection(
       doc,
       [
-        { kind: "group", id: "queues" },
-        { kind: "group", id: "storage" },
+        { kind: "resource", id: "jobs" },
+        { kind: "resource", id: "jobs_dlq" },
       ],
       layout,
     );
     expect(nested).toBeTruthy();
-    expect(nested!.doc.groups.find((group) => group.id === nested!.id)?.children).toEqual(["queues", "storage"]);
-    expect(nested!.doc.groups.find((group) => group.id === "use1")?.children).toEqual(["main", nested!.id]);
+    expect(nested!.doc.groups.find((group) => group.id === nested!.id)?.children).toEqual(["jobs", "jobs_dlq"]);
+    expect(nested!.doc.groups.find((group) => group.id === "queues")?.children).toEqual([nested!.id]);
     expect(
       groupSelection(
         doc,
@@ -949,7 +949,7 @@ describe("editor commands", () => {
     ).toBe(false);
   });
 
-  it("groups mixed selections by projecting eligible sibling roots", () => {
+  it("does not wrap projected boundary roots in a new group", () => {
     const doc = createAsyncDocsFixture();
     const layout = layoutDocument(doc);
     const mixed = [
@@ -959,13 +959,10 @@ describe("editor commands", () => {
       { kind: "edge" as const, id: "e1" },
     ];
 
-    expect(canGroupSelection(doc, mixed)).toBe(true);
-    const grouped = groupSelection(doc, mixed, layout);
-    expect(grouped).toBeTruthy();
-    const wrapper = grouped!.doc.groups.find((group) => group.id === grouped!.id);
-    expect(wrapper?.children).toEqual(expect.arrayContaining(["queues", "storage"]));
-    expect(wrapper?.children).toHaveLength(2);
-    expect(grouped!.doc.edges).toHaveLength(doc.edges.length);
+    // Only the two boundaries are roots, and neither holds the other, so nothing new is wrapped around them.
+    expect(canGroupSelection(doc, mixed, layout)).toBe(false);
+    expect(groupSelection(doc, mixed, layout)).toBeNull();
+    expect(groupingBlocker(doc, mixed, layout)).toBe("Select only one boundary to group into");
   });
 
   it("rejects projected grouping candidates with fewer than two roots or different parents", () => {
@@ -1612,6 +1609,134 @@ view default {
     // Both resources are roots, so only root-level boundaries qualify; the nested boundary is not a sibling.
     expect(result).not.toBeNull();
     expect(result!.doc.groups.find((group) => group.id === "inner")?.parent).toBe("outer");
+  });
+
+  it("moves items into a selected boundary even when one sticks out, growing it instead of wrapping", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud box "Box" {
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "A long label that sticks out"
+}
+view default {
+  place box { x 0 y 0 w 420 h 300 pin manual }
+  place a { x 60 y 120 pin manual }
+  place b { x 340 y 120 pin manual }
+}`);
+    const layout = layoutDocument(doc);
+    const box = layout.groups[0]!.bounds;
+    const b = layout.nodes.find((node) => node.id === "b")!.obstacle;
+    expect(b.x + b.w).toBeGreaterThan(box.x + box.w);
+
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "group", id: "box" },
+        { kind: "resource", id: "a" },
+        { kind: "resource", id: "b" },
+      ],
+      layout,
+    )!;
+
+    expect(result.id).toBe("box");
+    expect(result.doc.groups).toHaveLength(1);
+    expect(result.doc.resources.map((resource) => resource.parent)).toEqual(["box", "box"]);
+    const after = layoutDocument(result.doc);
+    const grown = after.groups[0]!.bounds;
+    expect(grown.x).toBe(box.x);
+    expect(grown.y).toBe(box.y);
+    expect(grown.x + grown.w).toBeGreaterThanOrEqual(b.x + b.w);
+    expect(after.nodes.find((node) => node.id === "b")!.obstacle).toEqual(b);
+    expect(compileDiagram(result.doc).issues.filter((issue) => issue.level === "error")).toEqual([]);
+  });
+
+  it("nests items the way the selected boundaries are drawn, growing each level that needs it", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud outer "Outer" {
+  }
+  aws.region inner "Inner" {
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "A long label that sticks out"
+  aws.aws-lambda c "C"
+}
+view default {
+  place outer { x 0 y 0 w 700 h 420 pin manual }
+  place inner { x 32 y 64 w 420 h 300 pin manual }
+  place a { x 80 y 180 pin manual }
+  place b { x 320 y 180 pin manual }
+  place c { x 560 y 180 pin manual }
+}`);
+    const everything = [
+      ...doc.groups.map(({ id }) => ({ kind: "group" as const, id })),
+      ...doc.resources.map(({ id }) => ({ kind: "resource" as const, id })),
+    ];
+    const layout = layoutDocument(doc);
+    const b = layout.nodes.find((node) => node.id === "b")!.obstacle;
+    const parents = (next: typeof doc) =>
+      Object.fromEntries([...next.groups, ...next.resources].map((item) => [item.id, item.parent]));
+    const nested = { outer: undefined, inner: "outer", a: "inner", b: "inner", c: "outer" };
+
+    const innerBounds = layout.groups.find((group) => group.id === "inner")!.bounds;
+    expect(b.x + b.w).toBeGreaterThan(innerBounds.x + innerBounds.w);
+
+    const result = groupSelection(doc, everything, layout)!;
+    expect(result.id).toBe("outer");
+    expect(result.doc.groups).toHaveLength(2);
+    expect(parents(result.doc)).toEqual(nested);
+    const grown = layoutDocument(result.doc).groups.find((group) => group.id === "inner")!.bounds;
+    expect(grown.x + grown.w).toBeGreaterThanOrEqual(b.x + b.w);
+    expect(compileDiagram(result.doc).issues.filter((issue) => issue.level === "error")).toEqual([]);
+
+    // The inner boundary may already belong to the outer one while the items are still loose.
+    const partly = groupSelection(
+      doc,
+      [
+        { kind: "group", id: "outer" },
+        { kind: "group", id: "inner" },
+      ],
+      layout,
+    )!;
+    expect(parents(partly.doc)).toMatchObject({ inner: "outer", a: undefined });
+    expect(parents(groupSelection(partly.doc, everything, layoutDocument(partly.doc))!.doc)).toEqual(nested);
+
+    // Ungrouping everything and grouping it again restores the same hierarchy.
+    const once = ungroupSelection(result.doc, everything, layoutDocument(result.doc))!;
+    expect(parents(once.doc)).toMatchObject({ inner: undefined, a: "inner", c: undefined });
+    expect(parents(groupSelection(once.doc, everything, layoutDocument(once.doc))!.doc)).toEqual(nested);
+  });
+
+  it("refuses to wrap separate boundaries in another one", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud left "Left" {
+  }
+  aws.cloud right "Right" {
+  }
+  aws.aws-lambda a "A"
+}
+view default {
+  place left { x 0 y 0 w 300 h 200 pin manual }
+  place right { x 400 y 0 w 300 h 200 pin manual }
+  place a { x 800 y 80 pin manual }
+}`);
+    const layout = layoutDocument(doc);
+    const selection = [
+      { kind: "group" as const, id: "left" },
+      { kind: "group" as const, id: "right" },
+      { kind: "resource" as const, id: "a" },
+    ];
+
+    expect(canGroupSelection(doc, selection, layout)).toBe(false);
+    expect(groupSelection(doc, selection, layout)).toBeNull();
+    expect(groupingBlocker(doc, selection, layout)).toBe("Select only one boundary to group into");
   });
 
   it("ungroups a whole selection one level at a time", () => {
