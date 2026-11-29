@@ -268,6 +268,8 @@ journeys.forEach((journey) => {
       promptElement.textContent = fullPrompt;
       autoplay = !reduced.matches;
       studioMock?.then((mock) => mock?.reset());
+      // Clears the finished flag first, so step 1 waits for the new run before advancing.
+      terminal.dispatchEvent(new CustomEvent("terminal:restart"));
       setStage(0, true);
     }
   });

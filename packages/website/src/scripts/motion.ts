@@ -150,6 +150,8 @@ if (terminal) {
     syncPlayback();
   });
   replay.addEventListener("click", play);
+  // The hero journey's "Watch again" restarts the run along with the other stages.
+  terminalElement.addEventListener("terminal:restart", play);
   viewport.addEventListener("wheel", pauseForReading, { passive: true });
   viewport.addEventListener("touchstart", pauseForReading, { passive: true });
   viewport.addEventListener("keydown", (event) => {
