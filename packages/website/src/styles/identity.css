@@ -367,6 +367,49 @@
   body .not-found__cta { display: inline-flex; align-self: flex-start; align-items: center; gap: 12px; height: 52px; padding: 0 24px; border-radius: 7px; background: var(--ink); color: #fff; font: 700 16px var(--sans); }
 }
 
+/* Tablet and phone polish: give stacked content room to breathe and keep every row on its own line. */
+@layer responsive {
+  @media (max-width: 1100px) { body .install { width: 100%; flex-shrink: 1; } }
+  @media (max-width: 900px) {
+    body .hero-copy { display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+    body .hero-description { max-width: 620px; }
+    body .hero-start, body .hero .install { max-width: 620px; }
+    body .hero-meta { margin-top: 2px; }
+  }
+  @media (max-width: 800px) {
+    /* The engine band is full-bleed, so it keeps its own side gutter when sections tighten. */
+    body .manifesto.section { padding: 64px clamp(20px, 4.5vw, 64px); }
+    body .closing { padding: 40px 28px; }
+    body .example-workspace { align-content: start; align-items: start; }
+    body .footer-top > p { order: 0; width: auto; }
+    body .footer-links { order: 3; width: 100%; margin-left: 0; }
+  }
+  @media (max-width: 540px) {
+    body .hero-copy { gap: 20px; }
+    body .hero-meta { margin-top: 0; font-size: 13px; }
+    body .faq-brand { display: none; }
+    body .faq-help { margin-top: 18px; }
+    /* Icon-only copy button so the whole install command fits on a phone. */
+    body .install-command code { font-size: 12.5px; }
+    body .install-command .copy-button--labeled { width: 36px; padding: 0; justify-content: center; }
+    body .install-command .copy-button--labeled:not([data-feedback]) [data-copy-label] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    body .install-command .copy-button--labeled[data-feedback] { width: auto; padding: 0 10px; }
+    body .install-command .copy-button--labeled[data-feedback] svg { display: none; }
+    body .input-tabs { gap: 18px; overflow-x: auto; scrollbar-width: none; }
+    body .input-tabs::-webkit-scrollbar { display: none; }
+    body .input-tabs button { flex: none; white-space: nowrap; font-size: 13px; }
+    body .diagram-viewer .output-bar { flex-wrap: nowrap; padding: 0 8px 0 14px; }
+    body .diagram-viewer .output-bar > a { display: none; }
+    body .diagram-viewer .viewer-expand { margin-left: auto; white-space: nowrap; }
+    body .examples-footnote-links .examples-cloud-link { width: 100%; }
+    body .manifesto.section { padding-block: 56px; }
+    body .closing { padding: 36px 22px; border-radius: 8px; }
+    body .closing h2 em { white-space: normal; }
+    body .closing-actions { flex-direction: column; width: 100%; }
+    body .closing-cta { justify-content: space-between; width: 100%; }
+  }
+}
+
 /* --reach is the distance from the toggle to the far corner, so the edge is moving for the whole animation. */
 @keyframes mobile-nav-in { from { clip-path: circle(22px at var(--origin)); } to { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } }
 @keyframes mobile-nav-out { from { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } 75% { opacity: 1; } to { clip-path: circle(22px at var(--origin)); opacity: 0; visibility: hidden; } }

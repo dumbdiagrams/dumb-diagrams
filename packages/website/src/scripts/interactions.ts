@@ -15,6 +15,8 @@ async function copyText(button: HTMLButtonElement, text: string) {
   const compact = button.classList.contains("copy-button") && !button.classList.contains("copy-button--labeled");
   const label = button.querySelector<HTMLElement>("[data-copy-label]");
   const showFeedback = (message: string) => {
+    // Lets an icon-only copy button reveal its feedback text.
+    button.setAttribute("data-feedback", "");
     if (label) label.textContent = message;
     else button.textContent = message;
   };
@@ -40,6 +42,7 @@ async function copyText(button: HTMLButtonElement, text: string) {
     button,
     window.setTimeout(() => {
       button.innerHTML = original;
+      button.removeAttribute("data-feedback");
     }, 1800),
   );
 }
