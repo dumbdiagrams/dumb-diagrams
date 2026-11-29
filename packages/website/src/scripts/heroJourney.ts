@@ -3,6 +3,7 @@ const journeys = document.querySelectorAll<HTMLElement>("[data-hero-journey]");
 journeys.forEach((journey) => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const tabs = [...journey.querySelectorAll<HTMLButtonElement>("[data-stage-tab]")];
+  const fills = tabs.map((tab) => tab.querySelector<HTMLElement>(".journey-stage-progress"));
   const panels = [...journey.querySelectorAll<HTMLElement>("[data-stage-panel]")];
   const next = journey.querySelector<HTMLButtonElement>("[data-next-step]");
   const nextStepNumber = journey.querySelector<HTMLElement>("[data-next-step-number]");
@@ -36,18 +37,32 @@ journeys.forEach((journey) => {
     "Studio picks up the file and keeps it in live sync. Move, route and export, then commit.",
   ];
 
+  // Moves one stage's progress bar to `value` (0-1), optionally easing there over `ms`.
+  function fill(index: number, value: number, ms = 0, easing = "linear") {
+    const bar = fills[index];
+    if (!bar) return;
+    bar.style.transition = ms && !reduced.matches ? `transform ${ms}ms ${easing}` : "none";
+    bar.style.transform = `scaleX(${value})`;
+  }
+
+  // While a stage plays on its own its bar creeps forward; once the stage settles it runs out to the end.
+  function startStageProgress() {
+    if (!autoplay || current >= 2) {
+      fill(current, 1, 320, "ease-out");
+      return;
+    }
+    fill(current, 0);
+    void fills[current]?.offsetWidth;
+    fill(current, 0.82, 9000, "cubic-bezier(.2, .7, .3, 1)");
+  }
+
   function updateControls() {
     tabs.forEach((tab, index) => {
       const active = index === current;
       tab.setAttribute("aria-selected", String(active));
+      tab.toggleAttribute("data-done", index < current);
+      if (index !== current) fill(index, index < current ? 1 : 0);
       tab.id = `journey-stage-tab-${index}`;
-    });
-    panels.forEach((panel, index) => {
-      const active = index === current;
-      panel.dataset.active = active ? "" : undefined;
-      panel.setAttribute("aria-hidden", String(!active));
-      if (active) panel.setAttribute("data-entering", "");
-      else panel.removeAttribute("data-entering");
     });
     if (current === 0) {
       nextStepNumberElement.textContent = "Next";
@@ -62,6 +77,34 @@ journeys.forEach((journey) => {
       nextLabelElement.textContent = "Watch again";
       statusElement.textContent = messages[2];
     }
+  }
+
+  // Drops the window left underneath once the next one fully covers it.
+  function settlePanels() {
+    panels.forEach((panel, index) => {
+      panel.removeAttribute("data-entering");
+      panel.removeAttribute("data-leaving");
+      if (index !== current) panel.removeAttribute("data-active");
+    });
+  }
+
+  // Fades the current panel in over the previous one, which keeps its finished state until covered.
+  function showPanel(previous: number) {
+    settlePanels();
+    panels.forEach((panel, index) => {
+      panel.setAttribute("aria-hidden", String(index !== current));
+      panel.inert = index !== current;
+    });
+    const incoming = panels[current];
+    if (!reduced.matches) {
+      panels[previous].setAttribute("data-active", "");
+      panels[previous].setAttribute("data-leaving", "");
+      // Restart the entrance animations if this panel was only just left.
+      incoming.removeAttribute("data-active");
+      void incoming.offsetWidth;
+      incoming.setAttribute("data-entering", "");
+    }
+    incoming.setAttribute("data-active", "");
   }
 
   function finishPrompt() {
@@ -97,6 +140,7 @@ journeys.forEach((journey) => {
     autoplay = false;
     window.clearTimeout(autoTimer);
     journey.classList.remove("is-timing");
+    fill(current, 1, 320, "ease-out");
   }
 
   // Returns true while the active panel still has a finite animation running; re-schedules once they all settle.
@@ -105,7 +149,11 @@ journeys.forEach((journey) => {
     if (!panel || typeof panel.getAnimations !== "function") return false;
     const running = panel
       .getAnimations({ subtree: true })
-      .filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY);
+      .filter(
+        (animation) =>
+          animation.playState === "running" &&
+          animation.effect?.getComputedTiming().iterations !== Number.POSITIVE_INFINITY,
+      );
     if (running.length === 0) return false;
     const stage = current;
     Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
@@ -125,19 +173,20 @@ journeys.forEach((journey) => {
     // ...and once the editor's own reveal (the .dgm lines fading in) has finished too, so the bar never runs mid-generation.
     if (current === 1 && waitForPanelAnimations()) return;
     const duration = stepDurations[current];
-    journey.style.setProperty("--journey-step-ms", `${duration}ms`);
-    // Restart the progress line for the current step.
-    void journey.offsetWidth;
     journey.classList.add("is-timing");
+    fill(current, 1, duration);
     autoTimer = window.setTimeout(() => setStage(current + 1, true), duration);
   }
 
   function setStage(stage: number, auto = false) {
     if (!auto) stopAutoplay();
     const target = Math.max(0, Math.min(2, stage));
+    const previous = current;
     current = target;
+    if (current !== previous) showPanel(previous);
     if (current === 1) typePrompt();
     updateControls();
+    if (auto || current !== previous) startStageProgress();
     scheduleAdvance();
   }
 
@@ -146,6 +195,11 @@ journeys.forEach((journey) => {
   });
 
   journey.classList.add("is-enhanced");
+  panels.forEach((panel) => {
+    panel.addEventListener("animationend", (event) => {
+      if (event.target === panel && event.animationName === "journey-panel-in") settlePanels();
+    });
+  });
   // Swap the static preview for the inline SVG so Studio can draw it in: edges trace, icons and step badges pop.
   const staticDiagram = journey.querySelector<HTMLImageElement>("img[data-studio-diagram]");
   if (staticDiagram) {
@@ -154,9 +208,18 @@ journeys.forEach((journey) => {
       .then((source) => {
         let drawIndex = 0;
         const markup = source
-          .replace(/<svg\b([^>]*?)\swidth="\d+"\s+height="\d+"/, '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS image thumbnail pipeline diagram" preserveAspectRatio="xMidYMid meet"')
-          .replace(/(<g id="edge-[^"]*" class="edge[^"]*">\s*)<path /g, (_m, g) => `${g}<path pathLength="1" style="--i:${drawIndex++}" `)
-          .replace(/<(image|circle class="edge-badge-circle"|text class="edge-badge-text")/g, (_m, t) => `<${t} style="--p:${drawIndex++ % 9}"`);
+          .replace(
+            /<svg\b([^>]*?)\swidth="\d+"\s+height="\d+"/,
+            '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS image thumbnail pipeline diagram" preserveAspectRatio="xMidYMid meet"',
+          )
+          .replace(
+            /(<g id="edge-[^"]*" class="edge[^"]*">\s*)<path /g,
+            (_m, g) => `${g}<path pathLength="1" style="--i:${drawIndex++}" `,
+          )
+          .replace(
+            /<(image|circle class="edge-badge-circle"|text class="edge-badge-text")/g,
+            (_m, t) => `<${t} style="--p:${drawIndex++ % 9}"`,
+          );
         const holder = document.createElement("div");
         holder.innerHTML = markup;
         const svg = holder.querySelector("svg");
@@ -208,10 +271,12 @@ journeys.forEach((journey) => {
       stopAutoplay();
       cancelAnimationFrame(typingFrame);
       finishPrompt();
+      settlePanels();
       updateControls();
     }
   });
 
   updateControls();
+  startStageProgress();
   scheduleAdvance();
 });

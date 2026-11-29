@@ -24,7 +24,7 @@ html:not(#_) :is(
   .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
   .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
   a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
-  .example-tabs button, .journey-stage-nav button,
+  .example-tabs button,
   .pipeline-controls button, .route-controls button,
   .quality-controls button, .preview-controls button, .viewer-expand, .viewer-close, .reviewed-zoom button,
   .reviewed-expand, .dialog-toolbar button, .terminal-controls button, .consent-close, .code-copy,
@@ -45,7 +45,7 @@ html:not(#_) :is(
   .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
   .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
   a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
-  .example-tabs button, .journey-stage-nav button,
+  .example-tabs button,
   .pipeline-controls button, .route-controls button,
   .quality-controls button, .preview-controls button, .viewer-expand, .viewer-close, .reviewed-zoom button,
   .reviewed-expand, .dialog-toolbar button, .terminal-controls button, .consent-close, .code-copy,
@@ -65,12 +65,12 @@ html:not(#_) :is(
 html:not(#_) :is(
   .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .footer-cookie-settings,
   .search-trigger, .pipeline-nav button, .doc-pagination > a, .mobile-nav__cta, .example-tabs button,
-  .journey-stage-nav button, .pipeline-controls button, .route-controls button, .quality-controls button,
+  .pipeline-controls button, .route-controls button, .quality-controls button,
   .search-results a, .copy-button, .clipboard-copy
 ):is(:hover, :focus-visible):not(:disabled, [aria-selected='true']) :is(span, strong, em):not(.stage-badge) {
   color: var(--hover-ink);
 }
-html:not(#_) :is(.example-tabs, .journey-stage-nav, .route-controls, .quality-controls) button:is(:hover, :focus-visible):not(:disabled, [aria-selected='true']) :is(.tab-num, .journey-stage-number, .route-controls span, .quality-controls span),
+html:not(#_) :is(.example-tabs, .route-controls, .quality-controls) button:is(:hover, :focus-visible):not(:disabled, [aria-selected='true']) :is(.tab-num, .route-controls span, .quality-controls span),
 html:not(#_) .pipeline-controls button:is(:hover, :focus-visible):not([aria-selected='true'], [data-done]) .stage-badge,
 html:not(#_) .journey-next:is(:hover, :focus-visible):not(:disabled) .journey-next-arrow {
   background-color: #fff;
@@ -79,6 +79,12 @@ html:not(#_) .journey-next:is(:hover, :focus-visible):not(:disabled) .journey-ne
 html:not(#_) .journey-next-arrow { transition: background-color .25s ease, color .2s ease; }
 html:not(#_) .example-tabs button::after { transition: color .2s ease; }
 html:not(#_) .example-tabs button:is(:hover, :focus-visible):not([aria-selected='true'])::after { color: var(--hover-ink); }
+
+/* ---------- Progress tabs: the hairline track warms to orange ---------- */
+/* Hero stages and example tabs are tracks, not buttons, so hover only inks the label and tints the line. */
+html:not(#_) .journey-stage-nav button:is(:hover, :focus-visible):not([aria-selected='true']) { color: var(--brand-navy); }
+html:not(#_) .journey-stage-nav button:is(:hover, :focus-visible):not([aria-selected='true']) .journey-stage-track { background: color-mix(in srgb, var(--hover-fill) 55%, var(--rule, #e0d9ce)); }
+html:not(#_) .journey-stage-nav button:focus-visible { outline-offset: 4px; }
 
 /* ---------- Bare text tabs and header links: sliding underline ---------- */
 /* A softer orange than the selected tab, so hover never reads as selection. */

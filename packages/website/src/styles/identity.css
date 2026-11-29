@@ -248,14 +248,12 @@
   }
 }
 
-/* Hero journey: Next / Again action */
+/* Hero journey: status line and a quiet Next / Again action */
 @layer pages {
-  body .journey-action-row { align-items: center; gap: 20px; padding-top: 16px; }
-  body .journey-status { font: 400 15px/1.5 var(--sans); letter-spacing: 0; color: var(--text-soft); min-height: 0; }
-  body .journey-next { width: auto; height: 44px; gap: 12px; padding: 0 8px 0 16px; border-radius: 7px; border: 0; background: var(--ink); color: #fff; font: 700 14px/1 var(--sans); }
-  body .journey-next-step { align-self: auto; padding: 0; background: transparent; border-radius: 0; color: var(--orange); font: 800 14px var(--sans); letter-spacing: 0; }
+  body .journey-action-row { gap: 24px; padding-top: 14px; }
+  body .journey-status { font: 400 14.5px/1.5 var(--sans); letter-spacing: 0; color: var(--text-soft); min-height: 0; }
+  body .journey-next { width: auto; }
   body .journey-next [data-next-label] { flex: none; }
-  body .journey-next-arrow { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 5px; background: rgba(255,255,255,.12); color: #fff; font-size: 16px; line-height: 1; }
 }
 
 /* Mobile header + menu (Web-Mobile board) */
