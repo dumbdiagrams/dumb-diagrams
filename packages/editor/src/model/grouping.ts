@@ -51,7 +51,7 @@ export function groupSelection(
   doc: DiagramDocument,
   selection: Selection,
   layout: LayoutResult,
-  label = "Group",
+  label = "",
 ): { doc: DiagramDocument; id: string } | null {
   if (!canGroupSelection(doc, selection)) return null;
   const normalized = normalizeGroupingSelection(doc, selection);
@@ -204,7 +204,7 @@ export function groupSelection(
   const newGroup = {
     id: groupId,
     kind: "logical" as const,
-    label: label.trim() || "Group",
+    label: label.trim(),
     parent: parentId,
     children: selectedIds,
   };

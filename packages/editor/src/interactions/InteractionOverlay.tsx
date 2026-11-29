@@ -729,7 +729,7 @@ function InteractionOverlayComponent({
             data-entity-kind="group"
             data-entity-id={group.id}
             aria-selected={isSelected(selection, "group", group.id)}
-            aria-label={`Group ${group.label}`}
+            aria-label={group.label ? `Group ${group.label}` : "Group"}
             className={`hit-group ${isSelected(displayedSelection, "group", group.id) ? "is-selected" : ""}`}
             x={group.bounds.x}
             y={group.bounds.y}

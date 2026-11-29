@@ -50,8 +50,22 @@ export function layoutDocument(doc: DiagramDocument, options: { compoundFlow?: b
   const layout = finalizeAbsoluteLayout(doc, state);
   applyPinnedViewOverrides(doc, layout);
   const aligned = isSimpleAutomaticGridFlow(doc) ? alignAutomaticIconCentres(doc, layout) : layout;
+  collapseEmptyHeadings(doc, aligned);
   sortLayoutByZIndex(doc, aligned);
   return aligned;
+}
+
+/** A boundary with neither label nor icon has no heading for connectors to avoid. */
+function collapseEmptyHeadings(doc: DiagramDocument, layout: LayoutResult): void {
+  for (const geom of layout.groups) {
+    const group = getGroup(doc, geom.id);
+    if (!group || group.label || !geom.labelRect) continue;
+    const iconless =
+      group.hideIcon ||
+      group.type === "cloud-agnostic.boundary" ||
+      (!group.type && (group.kind === "logical" || group.kind === "overlay"));
+    if (iconless) geom.labelRect = { ...geom.labelRect, w: 0, h: 0 };
+  }
 }
 
 function layoutGroup(doc: DiagramDocument, groupId: ID, state: LayoutState): Measured {

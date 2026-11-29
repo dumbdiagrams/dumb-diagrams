@@ -2067,7 +2067,8 @@ function buildObstacles(layout: LayoutResult): Obstacle[] {
     out.push({ ...inflate(n.obstacle, 8), id: n.id, kind: "node", content: undefined });
   }
   for (const g of layout.groups) {
-    out.push({ ...headerLabelRect(g), id: g.id, kind: "header" });
+    const heading = headerLabelRect(g);
+    if (heading.w > 0) out.push({ ...heading, id: g.id, kind: "header" });
   }
   return out;
 }
@@ -2082,6 +2083,7 @@ function buildDecorationObstacles(layout: LayoutResult): Obstacle[] {
   }
   for (const group of layout.groups) {
     const content = headerLabelRect(group);
+    if (content.w === 0) continue;
     out.push({ ...inflate(content, 2), content, id: group.id, kind: "header" });
   }
   for (const stroke of boundaryStrokeRects(layout.groups)) out.push({ ...stroke, kind: "header", soft: true });

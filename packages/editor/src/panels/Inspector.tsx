@@ -123,13 +123,17 @@ export function Inspector({
     ? isCustomResource
       ? (resource.label.service ?? resource.label.role ?? "Custom")
       : (resource.label.role ?? resource.label.service ?? resourceServiceLabel ?? resource.id)
-    : (group?.label ?? edge?.label ?? annotation?.text ?? edge?.id ?? item?.id ?? `${selection.length} selected`);
+    : group
+      ? group.label || "Group"
+      : (edge?.label ?? annotation?.text ?? edge?.id ?? item?.id ?? `${selection.length} selected`);
 
   const editableLabel = resource
     ? isCustomResource
       ? (resource.label.service ?? resource.label.role ?? "")
       : (resource.label.role ?? "")
-    : title;
+    : group
+      ? group.label
+      : title;
   const [labelDraft, setLabelDraft] = useState(editableLabel);
   const [mainLabelDraft, setMainLabelDraft] = useState(resource?.label.service ?? "");
   const mainLabelTarget = resource?.id ?? "";
@@ -600,7 +604,7 @@ export function Inspector({
               <span className="inspector-detail-label">Parent group</span>
               <div className="readonly-value">
                 {resource.parent
-                  ? (doc.groups.find((candidate) => candidate.id === resource.parent)?.label ?? resource.parent)
+                  ? doc.groups.find((candidate) => candidate.id === resource.parent)?.label || resource.parent
                   : "Canvas"}
               </div>
             </div>

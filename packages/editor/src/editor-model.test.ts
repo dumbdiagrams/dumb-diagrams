@@ -776,6 +776,22 @@ describe("editor commands", () => {
     }
   });
 
+  it("creates groups with a blank label that compiles and survives a round trip", () => {
+    const doc = createAsyncDocsFixture();
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "resource", id: "jobs" },
+        { kind: "resource", id: "jobs_dlq" },
+      ],
+      layoutDocument(doc),
+    )!;
+    expect(result.doc.groups.find((group) => group.id === result.id)?.label).toBe("");
+    expect(compileDiagram(result.doc).issues.filter((issue) => issue.level === "error")).toEqual([]);
+    const reparsed = parseDgmResult(printDgm(result.doc))._unsafeUnwrap();
+    expect(reparsed.groups.find((group) => group.id === result.id)?.label).toBe("");
+  });
+
   it("groups nested siblings and rejects invalid or ancestor selections", () => {
     const doc = createAsyncDocsFixture();
     const layout = layoutDocument(doc);

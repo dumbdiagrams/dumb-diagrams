@@ -168,7 +168,7 @@ const SOURCE_DRAWER_WIDTH = 540;
 function endpointLabel(doc: DiagramDocument, id: string): string {
   const resource = doc.resources.find((candidate) => candidate.id === id);
   if (resource) return resource.label.role ?? resource.label.service ?? resource.type;
-  return doc.groups.find((candidate) => candidate.id === id)?.label ?? id;
+  return doc.groups.find((candidate) => candidate.id === id)?.label || id;
 }
 
 function endpointIcon(doc: DiagramDocument, id: string): string | undefined {
