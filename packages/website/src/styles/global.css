@@ -178,7 +178,6 @@
     .desktop-nav { display: none; }
     .mobile-nav { display: block; }
     .mobile-nav > summary { list-style: none; font-size: 20px; cursor: pointer; padding: 7px; }
-    .mobile-nav nav { position: absolute; top: 77px; left: 0; right: 0; z-index: 10; padding: 20px; display: grid; gap: 15px; border-bottom: 1px solid var(--line); background: var(--paper); }
     .hero { --hero-window-height: 355px; }
     .hero-eyebrow { margin-bottom: 22px; }
     .hero-eyebrow .eyebrow { font-size: 10px; letter-spacing: .045em; }

@@ -23,7 +23,7 @@ html:not(#_) :is(
   .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .github-link, .npm-link,
   .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
   .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
-  a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
+  a.figure-chip, .engine-exhibit__replay, .mobile-nav__icon-link, .mobile-nav__cta,
   .pipeline-controls button, .route-controls button,
   .quality-controls button, .preview-controls button, .viewer-expand, .viewer-close, .reviewed-zoom button,
   .reviewed-expand, .dialog-toolbar button, .terminal-controls button, .consent-close, .code-copy,
@@ -43,7 +43,7 @@ html:not(#_) :is(
   .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .github-link, .npm-link,
   .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
   .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
-  a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
+  a.figure-chip, .engine-exhibit__replay, .mobile-nav__icon-link, .mobile-nav__cta,
   .pipeline-controls button, .route-controls button,
   .quality-controls button, .preview-controls button, .viewer-expand, .viewer-close, .reviewed-zoom button,
   .reviewed-expand, .dialog-toolbar button, .terminal-controls button, .consent-close, .code-copy,
@@ -85,7 +85,7 @@ html:not(#_) :is(.journey-stage-nav, .example-tabs) button:focus-visible { outli
 
 /* ---------- Bare text tabs and header links: sliding underline ---------- */
 /* A softer orange than the selected tab, so hover never reads as selection. */
-html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, .reviewed-file-tabs button, .reviewed-variant > label, .mobile-nav nav > a:not(.mobile-nav__cta)) {
+html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, .reviewed-file-tabs button, .reviewed-variant > label) {
   background-image: linear-gradient(color-mix(in srgb, var(--hover-fill) 60%, transparent) 0 0);
   background-repeat: no-repeat;
   background-origin: border-box;
@@ -93,7 +93,7 @@ html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, 
   background-size: 0 2px;
   transition: background-size .35s var(--hover-ease), color .2s ease;
 }
-html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, .reviewed-file-tabs button, .reviewed-variant > label, .mobile-nav nav > a:not(.mobile-nav__cta)):is(:hover, :focus-visible, .reviewed-variant > input:focus-visible + label):not([aria-selected='true'], [aria-pressed='true'], .reviewed-variant > input:checked + label) {
+html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, .reviewed-file-tabs button, .reviewed-variant > label):is(:hover, :focus-visible, .reviewed-variant > input:focus-visible + label):not([aria-selected='true'], [aria-pressed='true'], .reviewed-variant > input:checked + label) {
   background-size: 100% 2px;
   box-shadow: none;
   color: var(--brand-navy);

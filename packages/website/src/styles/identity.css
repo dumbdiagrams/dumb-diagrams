@@ -263,22 +263,61 @@
   @media (max-width: 540px) {
     body .site-header { height: 72px; }
     body .site-header > .github-link, body .site-header > .npm-link, body .site-header > .header-cta { display: none; }
-    body .mobile-nav { margin-left: auto; }
-    body .mobile-nav > summary { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--paper-card); color: var(--ink); list-style: none; }
+    /* The details element keeps the toggle's place in the header; the toggle itself floats so it follows the scroll. */
+    body .mobile-nav { width: 44px; height: 44px; margin-left: auto; }
+    /* Round toggle that morphs into a close button and stays above the open sheet. */
+    body .mobile-nav > summary { position: fixed; top: 14px; right: clamp(20px, 4.5vw, 64px); z-index: 41; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--rule-strong); border-radius: 50%; background: var(--paper-card); color: var(--ink); list-style: none; transition: background-color .35s ease, border-color .35s ease, color .35s ease, box-shadow .3s ease; }
+    /* Once the page moves under it, a soft shadow lifts it off the content. */
+    html[data-scrolled] body .mobile-nav:not([open]) > summary { box-shadow: 0 1px 2px rgba(17,45,81,.08), 0 8px 24px -8px rgba(17,45,81,.35); }
     body .mobile-nav > summary::-webkit-details-marker { display: none; }
-    body .mobile-nav__icon, body .mobile-nav__icon::before, body .mobile-nav__icon::after { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; content: ""; transition: transform .2s; }
-    body .mobile-nav__icon { position: relative; }
-    body .mobile-nav__icon::before { position: absolute; top: -6px; }
-    body .mobile-nav__icon::after { position: absolute; top: 6px; }
-    body .mobile-nav[open] .mobile-nav__icon { background: transparent; }
-    body .mobile-nav[open] .mobile-nav__icon::before { top: 0; transform: rotate(45deg); }
-    body .mobile-nav[open] .mobile-nav__icon::after { top: 0; transform: rotate(-45deg); }
-    body .mobile-nav nav { top: 72px; padding: 14px 20px 28px; gap: 0; border-bottom: 1px solid var(--rule); background: var(--brand-paper); box-shadow: 0 24px 40px -28px rgba(17, 45, 81, .4); }
-    body .mobile-nav nav > a { padding: 16px 0; border-bottom: 1px solid var(--rule); font-size: 20px; font-weight: 750; letter-spacing: -.02em; color: var(--ink); }
-    body .mobile-nav__actions { display: flex; align-items: center; gap: 10px; padding-top: 22px; }
-    body .mobile-nav nav .mobile-nav__icon-link { display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 1px solid var(--rule-strong); border-radius: 8px; background: var(--paper-card); font: 800 14px var(--sans); letter-spacing: -.03em; color: var(--ink); }
+    body .mobile-nav > summary:hover { border-color: var(--ink); }
+    body .mobile-nav > summary:focus-visible { outline-offset: 3px; }
+    /* On close, the toggle and logo wait for the sheet to pull back before turning dark again. */
+    body .mobile-nav[data-closing] > summary { transition-delay: .28s; }
+    body .site-header:has(.mobile-nav[data-closing]) .brand .dd-wordmark { transition-delay: .14s; }
+    body .mobile-nav[open]:not([data-closing]) > summary { border-color: rgba(255,255,255,.28); background: transparent; color: #fff; }
+    body .mobile-nav__icon, body .mobile-nav__icon::before, body .mobile-nav__icon::after { display: block; width: 16px; height: 1.75px; border-radius: 2px; background: currentColor; content: ""; }
+    body .mobile-nav__icon { position: relative; transition: background-color .15s ease .1s; }
+    body .mobile-nav__icon::before, body .mobile-nav__icon::after { position: absolute; left: 0; transition: top .2s ease .15s, transform .25s var(--motion-ease); }
+    body .mobile-nav__icon::before { top: -5px; }
+    body .mobile-nav__icon::after { top: 5px; }
+    body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon { background: transparent; transition-delay: 0s; }
+    body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::before, body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::after { top: 0; transition: top .2s ease, transform .3s var(--motion-ease) .18s; }
+    body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::before { transform: rotate(45deg); }
+    body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::after { transform: rotate(-45deg); }
+    /* The logo rides above the sheet in white while it is open. */
+    body .site-header:has(.mobile-nav[open]) .brand { position: relative; z-index: 41; }
+    body .site-header .brand .dd-wordmark { transition: color .3s ease; }
+    body .site-header:has(.mobile-nav[open]:not([data-closing])) .brand .dd-wordmark { --brand-wordmark-color: #fff; }
+
+    /* Full-screen sheet: grows out of the toggle as a circle and folds back into it. */
+    body .mobile-nav__sheet { --origin: calc(100% - 42px) 36px; position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 112px 24px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--ink); color: #fff; }
+    body .mobile-nav__sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); pointer-events: none; }
+    body .mobile-nav[open] .mobile-nav__sheet { animation: mobile-nav-in .6s cubic-bezier(.76, 0, .24, 1) both; }
+    body .mobile-nav[data-closing] .mobile-nav__sheet { animation: mobile-nav-out .42s cubic-bezier(.6, 0, .3, 1) .06s both; }
+    body .mobile-nav nav { position: static; display: flex; flex-direction: column; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+    body .mobile-nav nav > a { display: flex; align-items: baseline; gap: 14px; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,.12); font-size: clamp(32px, 10vw, 40px); font-weight: 560; line-height: 1.05; letter-spacing: -.045em; color: #fff; transition: color .2s ease; }
+    body .mobile-nav nav > a:first-child { border-top: 1px solid rgba(255,255,255,.12); }
+    body .mobile-nav nav > a:is(:hover, :focus-visible), body .mobile-nav nav > a[aria-current] { color: var(--orange); }
+    /* Numbers and arrows are drawn in CSS to keep the page light. */
+    body .mobile-nav nav { counter-reset: menu; }
+    body .mobile-nav nav > a::before { content: counter(menu, decimal-leading-zero); counter-increment: menu; flex: none; width: 22px; color: rgba(255,255,255,.45); font: 500 12px/1 var(--mono); letter-spacing: .02em; }
+    body .mobile-nav nav > a::after { content: "→"; margin-left: auto; color: var(--orange); font-size: .6em; font-weight: 400; transition: transform .25s var(--motion-ease); }
+    body .mobile-nav nav > a[target]::after { content: "↗"; }
+    body .mobile-nav nav > a:is(:hover, :focus-visible)::after { transform: translateX(4px); }
+    body .mobile-nav__foot { display: flex; flex-direction: column; gap: 22px; }
+    body .mobile-nav__actions { display: flex; align-items: center; gap: 10px; padding: 0; }
+    body .mobile-nav .mobile-nav__cta { display: inline-flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font: 700 15px var(--sans); }
+    body .mobile-nav .mobile-nav__icon-link { display: grid; flex: none; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid rgba(255,255,255,.28); border-radius: 50%; background: transparent; font: 800 14px var(--sans); letter-spacing: -.03em; color: #fff; }
     body .mobile-nav__icon-link svg { width: 20px; height: 20px; fill: currentColor; }
-    body .mobile-nav nav .mobile-nav__cta { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; border: 0; border-radius: 7px; background: var(--ink); color: #fff; font: 700 15px var(--sans); }
+    /* Rows rise in one after another, and drop away together on close. */
+    body .mobile-nav[open] :is(nav > a, .mobile-nav__foot) { animation: mobile-nav-item .55s var(--motion-ease) both; animation-delay: calc(.22s + var(--i, 0) * 60ms); }
+    /* On close the rows lift away in reverse order, quickly, just ahead of the sheet. */
+    body .mobile-nav[data-closing] :is(nav > a, .mobile-nav__foot) { animation: mobile-nav-item-out .2s cubic-bezier(.4, 0, 1, 1) both; animation-delay: calc((3 - var(--i, 0)) * 25ms); }
+    body .mobile-nav nav > a:nth-child(2) { --i: 1; }
+    body .mobile-nav nav > a:nth-child(3) { --i: 2; }
+    body .mobile-nav__foot { --i: 3; }
+    html.mobile-nav-open { overflow: hidden; }
     body .hero-eyebrow { font-size: 13px; font-weight: 700; }
     body .hero h1 { font-size: clamp(46px, 14vw, 56px); }
     body .hero-copy { gap: 20px; }
@@ -326,4 +365,13 @@
   body .not-found { padding: 120px 0 140px; max-width: 680px; }
   body .not-found p:not(.eyebrow) { margin: 0 0 18px; font-size: 20px; color: var(--text-soft); }
   body .not-found__cta { display: inline-flex; align-self: flex-start; align-items: center; gap: 12px; height: 52px; padding: 0 24px; border-radius: 7px; background: var(--ink); color: #fff; font: 700 16px var(--sans); }
+}
+
+/* --reach is the distance from the toggle to the far corner, so the edge is moving for the whole animation. */
+@keyframes mobile-nav-in { from { clip-path: circle(22px at var(--origin)); } to { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } }
+@keyframes mobile-nav-out { from { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } 75% { opacity: 1; } to { clip-path: circle(22px at var(--origin)); opacity: 0; visibility: hidden; } }
+@keyframes mobile-nav-item { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes mobile-nav-item-out { to { opacity: 0; transform: translateY(-14px); filter: blur(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  body .mobile-nav .mobile-nav__sheet, body .mobile-nav :is(nav > a, .mobile-nav__foot) { animation: none !important; }
 }

@@ -23,10 +23,10 @@ function stop() {
 
 reduced.addEventListener("change", () => (reduced.matches ? stop() : void start()));
 
-// Modal dialogs own the wheel while open.
+// Modal dialogs and the full-screen phone menu own the wheel while open.
 new MutationObserver(() => {
   if (!lenis) return;
-  if (document.querySelector("dialog[open]:modal")) lenis.stop();
+  if (document.querySelector("dialog[open]:modal, details.mobile-nav[open]")) lenis.stop();
   else lenis.start();
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
 
