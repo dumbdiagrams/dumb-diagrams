@@ -22,11 +22,11 @@ const examples = loadLandingExamples().map(example => {
 <section class="examples section" aria-labelledby="examples-title">
   <div class="section-heading examples-heading" id="how-it-works"><div><p class="eyebrow" data-reveal><i></i>From request to diagram</p><h2 id="examples-title" data-reveal="split">Describe the system.<br /><span class="muted">See how it becomes a diagram.</span></h2></div><p>Write a normal technical request. The agent interprets the architecture, produces reviewable&nbsp;<code>.dgm</code> code, and Dumb Diagrams renders the result.</p></div>
   <div class="example-tabs" role="tablist" aria-label="Example diagram" data-tabs data-reveal="stagger">
-    {examples.map((example, index) => <button id={`tab-${example.id}`} type="button" role="tab" aria-selected={index === 0 ? 'true' : 'false'} aria-controls={`example-${example.id}`} tabindex={index === 0 ? 0 : -1}><span class="tab-num">{index + 1}</span><span class="tab-title">{example.title}</span></button>)}
+    {examples.map((example, index) => <button id={`tab-${example.id}`} type="button" role="tab" aria-selected={index === 0 ? 'true' : 'false'} aria-controls={`example-${example.id}`} tabindex={index === 0 ? 0 : -1}><span class="tab-num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><span class="tab-title">{example.title}</span></button>)}
   </div>
   <div class="example-panels" data-reveal style="--reveal-delay: 120ms">
   {examples.map((example, index) => <div id={`example-${example.id}`} role="tabpanel" aria-labelledby={`tab-${example.id}`} hidden={index !== 0} inert={index !== 0} class="example-panel">
-    <div class="example-description"><p>{example.description}</p><span class="pipeline">Human prompt <span aria-hidden="true">→</span> Engine interpretation <span aria-hidden="true">→</span> .dgm code <span aria-hidden="true">→</span> Result</span></div>
+    <div class="example-description"><p>{example.description}</p></div>
     <div class="example-workspace">
       <div class="example-input">
         <div class="input-tabs" role="tablist" aria-label={`${example.title} input`} data-tabs>

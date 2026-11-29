@@ -523,7 +523,6 @@ test('homepage explains the engine and attributes examples without altering thei
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   for (const name of ['plain-English request', 'architecture brief', 'A* search', 'manual route']) assert.ok(html.includes(name), name);
   assert.match(html, /Try this with your agent/);
-  assert.match(html, /Human prompt/);
   assert.match(html, /Engine interpretation/);
   assert.match(html, /\.dgm code/);
   assert.match(html, />Result</);
