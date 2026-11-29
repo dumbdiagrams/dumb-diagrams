@@ -1,5 +1,5 @@
 import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
-import { canGroupSelection, groupingBlocker } from "../model/grouping";
+import { canGroupSelection, groupingBlocker, ungroupTargets } from "../model/grouping";
 import type { Selection } from "../model/types";
 import {
   IconBringToFront,
@@ -74,7 +74,16 @@ export function buildContextMenuItems(
 
   if (!hasSelection) return items;
 
-  const blocker = groupingBlocker(doc, selection);
+  const ungroupItem: ContextMenuItem = {
+    id: "ungroup",
+    icon: IconUngroup,
+    label: "Ungroup",
+    shortcut: "⌘⇧G / Ctrl+Shift+G",
+    onSelect: actions.onUngroup,
+  };
+  const canUngroup = ungroupTargets(doc, selection).length > 0;
+  // When Ungroup applies, it replaces the explanation of why Group does not.
+  const blocker = canUngroup ? null : groupingBlocker(doc, selection);
   if (blocker) {
     items.push({ id: "group-unavailable", icon: IconGroups, label: blocker, disabled: true });
   }
@@ -88,6 +97,9 @@ export function buildContextMenuItems(
       onSelect: actions.onGroup,
     });
   }
+
+  // A single selected boundary lists Ungroup with its other boundary actions below.
+  if (canUngroup && selection.length > 1) items.push(ungroupItem);
 
   if (selection.length === 1) {
     const item = selection[0]!;
@@ -126,13 +138,7 @@ export function buildContextMenuItems(
         label: "Fit to contents",
         onSelect: actions.onFitGroup,
       });
-      items.push({
-        id: "ungroup",
-        icon: IconUngroup,
-        label: "Ungroup",
-        shortcut: "⌘⇧G / Ctrl+Shift+G",
-        onSelect: actions.onUngroup,
-      });
+      if (canUngroup) items.push(ungroupItem);
       items.push({
         id: "delete-group",
         icon: IconTrash,

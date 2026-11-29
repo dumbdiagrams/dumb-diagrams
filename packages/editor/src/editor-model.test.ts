@@ -62,6 +62,8 @@ import { pasteClipboardResult, serializeClipboardResult } from "./model/clipboar
 import {
   canGroupSelection,
   groupingBlocker,
+  ungroupSelection,
+  ungroupTargets,
   groupSelection,
   reparentPreservingAbsolutePosition,
   ungroup,
@@ -1610,6 +1612,42 @@ view default {
     // Both resources are roots, so only root-level boundaries qualify; the nested boundary is not a sibling.
     expect(result).not.toBeNull();
     expect(result!.doc.groups.find((group) => group.id === "inner")?.parent).toBe("outer");
+  });
+
+  it("ungroups a whole selection one level at a time", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud outer "Outer" {
+    aws.region inner "Inner" {
+      aws.aws-lambda a "A"
+    }
+  }
+  aws.cloud other "Other" {
+    aws.aws-lambda b "B"
+  }
+  aws.cloud empty "Empty" {
+  }
+}`);
+    const everything = [
+      ...doc.resources.map(({ id }) => ({ kind: "resource" as const, id })),
+      ...doc.groups.map(({ id }) => ({ kind: "group" as const, id })),
+    ];
+    const ids = (selection: { id: string }[]) => selection.map((item) => item.id).sort();
+
+    expect(ungroupTargets(doc, everything).sort()).toEqual(["other", "outer"]);
+
+    const first = ungroupSelection(doc, everything, layoutDocument(doc))!;
+    expect(first.boundaries).toBe(2);
+    expect(first.doc.groups).toHaveLength(doc.groups.length);
+    expect(first.doc.resources.find((resource) => resource.id === "a")?.parent).toBe("inner");
+    expect(first.doc.resources.find((resource) => resource.id === "b")?.parent).toBeUndefined();
+    expect(ids(first.selection)).toEqual(["a", "b", "empty", "inner"]);
+
+    const second = ungroupSelection(first.doc, first.selection, layoutDocument(first.doc))!;
+    expect(second.doc.resources.find((resource) => resource.id === "a")?.parent).toBeUndefined();
+    expect(ids(second.selection)).toEqual(["a", "b", "empty"]);
+    expect(ungroupSelection(second.doc, second.selection)).toBeNull();
   });
 
   it("explains why a selection cannot be grouped, and still groups members on their own", () => {

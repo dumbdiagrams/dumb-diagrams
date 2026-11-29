@@ -300,6 +300,50 @@ export function groupingBlocker(doc: DiagramDocument, selection: Selection): str
   return "Can't group across different groups";
 }
 
+/**
+ * The boundaries one Ungroup acts on: every selected boundary with contents, outermost first level
+ * only, so nested ones stay intact until the command runs again.
+ */
+export function ungroupTargets(doc: DiagramDocument, selection: Selection): string[] {
+  const candidates = new Set(
+    selection
+      .filter((item) => item.kind === "group")
+      .map((item) => item.id)
+      .filter(
+        (id) =>
+          doc.groups.some((group) => group.parent === id) ||
+          doc.resources.some((resource) => resource.parent === id) ||
+          doc.groups.some(
+            (group) => group.id === id && (group.children.length > 0 || Boolean(group.borderChildren?.length)),
+          ),
+      ),
+  );
+  return [...candidates].filter((id) => !hasSelectedGroupAncestor(doc, id, candidates));
+}
+
+/**
+ * Release one level of every targeted boundary. Released members become selected and the rest of the
+ * selection is kept, so repeating the command peels the next level.
+ */
+export function ungroupSelection(
+  doc: DiagramDocument,
+  selection: Selection,
+  layout?: LayoutResult,
+): { doc: DiagramDocument; selection: Selection; boundaries: number; released: number } | null {
+  const targets = ungroupTargets(doc, selection);
+  if (targets.length === 0) return null;
+  let next = doc;
+  const released: Selection = [];
+  for (const id of targets) {
+    const result = ungroup(next, id, layout);
+    next = result.doc;
+    released.push(...result.selection);
+  }
+  const kept = selection.filter((item) => item.kind !== "group" || !targets.includes(item.id));
+  const merged = new Map([...kept, ...released].map((item) => [`${item.kind}:${item.id}`, item]));
+  return { doc: next, selection: [...merged.values()], boundaries: targets.length, released: released.length };
+}
+
 /** Remove a group's boundary while promoting its direct members. */
 export function ungroup(
   doc: DiagramDocument,

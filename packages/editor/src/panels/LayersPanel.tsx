@@ -173,7 +173,7 @@ export function LayersPanel({
           type="button"
           onClick={onUngroup}
           disabled={!canUngroup}
-          title={canUngroup ? "Remove the selected group boundary" : "Select one group to ungroup"}
+          title={canUngroup ? "Release items from the selected boundaries" : "Select a boundary that contains items"}
         >
           <IconUngroup aria-hidden="true" />
           Ungroup

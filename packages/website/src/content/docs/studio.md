@@ -32,6 +32,8 @@ In the hosted Studio, the quick tour is the best place to start. Open it from th
 
 For the hosted editor, open [studio.dumbdiagrams.com](https://studio.dumbdiagrams.com) and choose **Open** to select any `.dgm` file. For the local editor, run `dumbdiagrams studio` and choose **Open**. Keep the terminal running while you work. Local Studio listens on `127.0.0.1`, port 4788, or a free port if that one is taken.
 
+**Ungroup** (Command+Shift+G, or Ctrl+Shift+G) releases one level from every selected boundary that contains items. The boundaries stay on the canvas, and the released items remain selected, so you can run it again to release the next level.
+
 Moving an item never rearranges the rest of the diagram. Other items and connector paths stay where they are, and the moved item's connections redraw along the [straightest clear path](../routing/#default-connector-shape). **Auto-fix** repairs overlaps and crossings in one step. The button shows a spinner while it works, and Undo restores the previous layout.
 
 A partially typed source edit may be temporarily invalid. Studio keeps the last valid compilation visible while you fix it. If the picture seems unchanged, check the validation feedback before assuming the edit was saved.

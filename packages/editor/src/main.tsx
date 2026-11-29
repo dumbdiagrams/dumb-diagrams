@@ -41,7 +41,7 @@ import { importDocumentFiles, importSvgFile, validateImportedSource } from "./st
 import { useDocumentCommands } from "./state/use-document-commands";
 import { createCatalogActions, insertionPoint } from "./state/catalog-actions";
 import { useEditorSelection } from "./state/use-editor-selection";
-import { groupSelection, canGroupSelection, groupingBlocker, ungroup } from "./model/grouping";
+import { groupSelection, canGroupSelection, groupingBlocker, ungroupSelection, ungroupTargets } from "./model/grouping";
 import { useFileActions, type FilePickerWindow } from "./state/use-file-actions";
 import { FileSyncIndicator } from "./ui/FileSyncIndicator";
 import { useStudioShortcuts } from "./interactions/use-studio-shortcuts";
@@ -1501,14 +1501,14 @@ function App() {
   };
 
   const ungroupCurrentSelection = (items: Selection = selection) => {
-    if (!compiled.ok || items.length !== 1 || items[0]?.kind !== "group") return;
-    const groupId = items[0].id;
-    const result = ungroup(compiled.doc, groupId, compiled.layout);
-    if (!updateDocument(result.doc)) return;
+    if (!compiled.ok) return;
+    const result = ungroupSelection(compiled.doc, items, compiled.layout);
+    if (!result || !updateDocument(result.doc)) return;
     setSelection(result.selection);
     setContextMenu(null);
-    const count = result.selection.length;
-    setToast(count === 1 ? "Ungrouped selection" : `Ungrouped selection (${count} layers promoted)`);
+    const { boundaries, released } = result;
+    if (boundaries > 1) setToast(`Ungrouped ${boundaries} boundaries (${released} layers promoted)`);
+    else setToast(released === 1 ? "Ungrouped selection" : `Ungrouped selection (${released} layers promoted)`);
   };
 
   const groupCurrentSelection = (items: Selection = selection) => {
@@ -1640,7 +1640,7 @@ function App() {
       label: "Ungroup selection",
       section: "Arrange",
       shortcut: "Cmd/Ctrl+Shift+G",
-      disabled: !selection.some((item) => item.kind === "group"),
+      disabled: !compiled.ok || ungroupTargets(compiled.doc, selection).length === 0,
       onSelect: ungroupCurrentSelection,
     },
     {
@@ -2547,7 +2547,7 @@ function App() {
               onQuery={setLayersQuery}
               onSelect={selectItem}
               canGroup={canGroupSelection(compiled.doc, selection)}
-              canUngroup={selection.length === 1 && selection[0]?.kind === "group"}
+              canUngroup={ungroupTargets(compiled.doc, selection).length > 0}
               onGroup={() => groupCurrentSelection()}
               onUngroup={() => ungroupCurrentSelection()}
               onToggleVisible={(item) => {
