@@ -424,7 +424,7 @@ test('architecture-as-code metadata, structured data, and production rendering s
   assert.match(html, /LLM-first architecture diagrams/);
   assert.match(html, /dumb<span class="dd-wordmark__light">diagrams<\/span>/);
   assert.match(html, /Let an LLM write reviewable source/);
-  assert.match(html, /Yes, in practice\. We recommend using a coding agent/);
+  assert.match(html, /Yes, you’ll want an AI coding agent/);
   assert.match(html, /Use any capable model, including open-source models/);
   assert.match(html, /lower-cost frontier models from the GPT and Claude families/);
   assert.match(html, /Why use an AI agent to create architecture diagrams\?/);
