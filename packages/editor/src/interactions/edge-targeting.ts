@@ -60,11 +60,12 @@ export function endpointForSelectedEdgePort(
     onSource && edge.sourcePort === side && normalizePortOffset(edge.sourcePortOffset) === normalized;
   const matchesTarget =
     onTarget && edge.targetPort === side && normalizePortOffset(edge.targetPortOffset) === normalized;
-  if (matchesSource && !matchesTarget) return "source";
-  if (matchesTarget && !matchesSource) return "target";
-  if (onSource && !onTarget) return "source";
-  if (onTarget && !onSource) return "target";
-  return "source";
+  // Only the exact port an endpoint is mounted on grabs that endpoint. Any other
+  // port on the same node starts a new connector, so a freshly drawn (still
+  // selected) connector no longer hijacks the next drag from its node.
+  if (matchesSource) return "source";
+  if (matchesTarget) return "target";
+  return null;
 }
 
 export type PortPointerAction =

@@ -97,6 +97,12 @@ describe("endpointForSelectedEdgePort", () => {
   it("ignores ports on unrelated nodes", () => {
     expect(endpointForSelectedEdgePort(edge, "handler", "e", 0.5)).toBeNull();
   });
+
+  it("ignores other ports on an endpoint node so a new connector can start there", () => {
+    expect(endpointForSelectedEdgePort(edge, "cdn", "w", 0.5)).toBeNull();
+    expect(endpointForSelectedEdgePort(edge, "cdn", "e", 0.25)).toBeNull();
+    expect(endpointForSelectedEdgePort(edge, "gateway", "s", 0.5)).toBeNull();
+  });
 });
 
 describe("resolvePortPointerAction", () => {
@@ -118,6 +124,19 @@ describe("resolvePortPointerAction", () => {
         offset: 0.5,
       }),
     ).toEqual({ type: "rewire", endpoint: "source" });
+  });
+
+  it("starts a new connector from another port on the selected connector's node", () => {
+    expect(
+      resolvePortPointerAction({
+        tool: "select",
+        selectedEdge: edge,
+        pendingPort: null,
+        nodeId: "cdn",
+        side: "n",
+        offset: 0.5,
+      }),
+    ).toEqual({ type: "start-connector" });
   });
 
   it("drags from a pending source port instead of forcing click-to-connect only", () => {
