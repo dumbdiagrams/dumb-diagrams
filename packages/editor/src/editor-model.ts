@@ -5,9 +5,9 @@ import type {
   EdgeBadgeSide,
   EdgeColor,
   EdgeLabelSide,
-  EdgeStyle,
   AnnotationStyle,
   BoundaryFill,
+  BoundaryStyle,
   GroupLabelPosition,
   LayoutResult,
   Point,
@@ -237,7 +237,7 @@ export function setGroupIconHidden(doc: DiagramDocument, id: string, hidden: boo
 export function setBoundaryAppearance(
   doc: DiagramDocument,
   id: string,
-  patch: { style?: EdgeStyle; color?: EdgeColor; fill?: BoundaryFill },
+  patch: { style?: BoundaryStyle; color?: EdgeColor; fill?: BoundaryFill },
 ): DiagramDocument {
   const next = cloneDocument(doc);
   const group = next.groups.find((candidate) => candidate.id === id);

@@ -361,7 +361,7 @@ function validGroup(value: unknown): boolean {
     (value.parent === undefined || typeof value.parent === "string") &&
     (value.labelPosition === undefined || value.labelPosition === "top-left" || value.labelPosition === "top-right") &&
     (value.hideIcon === undefined || typeof value.hideIcon === "boolean") &&
-    (value.style === undefined || value.style === "solid" || value.style === "dashed") &&
+    (value.style === undefined || value.style === "solid" || value.style === "dashed" || value.style === "none") &&
     (value.color === undefined || (typeof value.color === "string" && Object.hasOwn(EDGE_COLOR_VALUES, value.color))) &&
     (value.fill === undefined || value.fill === "subtle" || value.fill === "none") &&
     (value.step === undefined ||

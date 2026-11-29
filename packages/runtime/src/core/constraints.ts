@@ -78,7 +78,7 @@ export function validateDocumentConstraints(doc: DiagramDocument): ValidationIss
         id: group.id,
       });
     }
-    if (group.style !== undefined && group.style !== "solid" && group.style !== "dashed") {
+    if (group.style !== undefined && !["solid", "dashed", "none"].includes(group.style)) {
       issues.push({
         level: "error",
         code: "invalid-boundary-style",

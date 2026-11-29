@@ -4,6 +4,7 @@ import type {
   LayoutResult,
   AnnotationStyle,
   BoundaryFill,
+  BoundaryStyle,
   EdgeStyle,
   EdgeKind,
   EdgeColor,
@@ -92,7 +93,7 @@ export function Inspector({
   onSetGroupIconHidden: (hidden: boolean) => void;
   onSetResourceMainLabel: (label: string) => void;
   onSetResourceMainLabelHidden: (hidden: boolean) => void;
-  onSetBoundaryAppearance: (patch: { style?: EdgeStyle; color?: EdgeColor; fill?: BoundaryFill }) => void;
+  onSetBoundaryAppearance: (patch: { style?: BoundaryStyle; color?: EdgeColor; fill?: BoundaryFill }) => void;
   onSetAnnotationStyle: (style: AnnotationStyle) => void;
   onSetTextFormat: (format: { font?: TextFontFamily; fontSize?: number; align?: TextAlign; theme?: string }) => void;
   onUpdateGroupStep: (step?: number) => void;
@@ -448,8 +449,8 @@ export function Inspector({
       {group && (
         <div className="property-section boundary-appearance-section">
           <label>Boundary line</label>
-          <div className="button-pair" role="radiogroup" aria-label="Boundary line style">
-            {(["solid", "dashed"] as EdgeStyle[]).map((style) => {
+          <div className="button-pair button-triplet" role="radiogroup" aria-label="Boundary line style">
+            {(["solid", "dashed", "none"] as BoundaryStyle[]).map((style) => {
               const inheritedStyle = ["region", "az", "logical", "overlay"].includes(group.kind) ? "dashed" : "solid";
               const selected = (group.style ?? inheritedStyle) === style;
               return (
@@ -461,61 +462,67 @@ export function Inspector({
                   className={selected ? "is-active" : ""}
                   onClick={() => onSetBoundaryAppearance({ style })}
                 >
-                  {style === "solid" ? "Solid" : "Dashed"}
+                  {style === "solid" ? "Solid" : style === "dashed" ? "Dashed" : "None"}
                 </button>
               );
             })}
           </div>
-          <label>Boundary color</label>
-          <div className="edge-color-options boundary-color-options" role="radiogroup" aria-label="Boundary color">
-            <button
-              className={`edge-color-option edge-color-auto${group.color === undefined ? " is-active" : ""}`}
-              type="button"
-              role="radio"
-              aria-checked={group.color === undefined}
-              onClick={() => onSetBoundaryAppearance({ color: undefined })}
-              title="Use the boundary type's default color"
-            >
-              <span className="edge-color-swatch is-auto" aria-hidden="true" />
-              <span>Default</span>
-            </button>
-            {BOUNDARY_COLOR_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                className={`edge-color-option${group.color === option.id ? " is-active" : ""}`}
-                type="button"
-                role="radio"
-                aria-checked={group.color === option.id}
-                onClick={() => onSetBoundaryAppearance({ color: option.id })}
-                title={option.label}
-              >
-                <span
-                  className="edge-color-swatch"
-                  style={{ backgroundColor: EDGE_COLOR_VALUES[option.id] }}
-                  aria-hidden="true"
-                />
-                <span>{option.label}</span>
-              </button>
-            ))}
-          </div>
-          <label>Interior fill</label>
-          <div className="button-pair" role="radiogroup" aria-label="Boundary fill">
-            {(["subtle", "none"] as BoundaryFill[]).map((fill) => {
-              const selected = (group.fill ?? "subtle") === fill;
-              return (
+          {group.style === "none" ? (
+            <p className="property-hint">No line or fill is drawn. The items stay grouped.</p>
+          ) : (
+            <>
+              <label>Boundary color</label>
+              <div className="edge-color-options boundary-color-options" role="radiogroup" aria-label="Boundary color">
                 <button
-                  key={fill}
+                  className={`edge-color-option edge-color-auto${group.color === undefined ? " is-active" : ""}`}
                   type="button"
                   role="radio"
-                  aria-checked={selected}
-                  className={selected ? "is-active" : ""}
-                  onClick={() => onSetBoundaryAppearance({ fill })}
+                  aria-checked={group.color === undefined}
+                  onClick={() => onSetBoundaryAppearance({ color: undefined })}
+                  title="Use the boundary type's default color"
                 >
-                  {fill === "subtle" ? "Subtle" : "None"}
+                  <span className="edge-color-swatch is-auto" aria-hidden="true" />
+                  <span>Default</span>
                 </button>
-              );
-            })}
-          </div>
+                {BOUNDARY_COLOR_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    className={`edge-color-option${group.color === option.id ? " is-active" : ""}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={group.color === option.id}
+                    onClick={() => onSetBoundaryAppearance({ color: option.id })}
+                    title={option.label}
+                  >
+                    <span
+                      className="edge-color-swatch"
+                      style={{ backgroundColor: EDGE_COLOR_VALUES[option.id] }}
+                      aria-hidden="true"
+                    />
+                    <span>{option.label}</span>
+                  </button>
+                ))}
+              </div>
+              <label>Interior fill</label>
+              <div className="button-pair" role="radiogroup" aria-label="Boundary fill">
+                {(["subtle", "none"] as BoundaryFill[]).map((fill) => {
+                  const selected = (group.fill ?? "subtle") === fill;
+                  return (
+                    <button
+                      key={fill}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={selected ? "is-active" : ""}
+                      onClick={() => onSetBoundaryAppearance({ fill })}
+                    >
+                      {fill === "subtle" ? "Subtle" : "None"}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
       {group && canHideGroupIcon && (

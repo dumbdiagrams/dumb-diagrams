@@ -109,8 +109,10 @@ function renderGroup(
   const baseStyle = GROUP_STYLES[group.kind];
   const providerColors = resolveProviderGroupColors(doc.grammar, model?.type);
   const style = providerColors ? { ...baseStyle, stroke: providerColors.stroke, fill: providerColors.fill } : baseStyle;
+  const hidden = model?.style === "none";
   const stroke = model?.color ? EDGE_COLOR_VALUES[model.color] : style.stroke;
-  const fill = model?.fill === "none" ? "transparent" : model?.color ? colorWithAlpha(stroke, 0.045) : style.fill;
+  const fill =
+    hidden || model?.fill === "none" ? "transparent" : model?.color ? colorWithAlpha(stroke, 0.045) : style.fill;
   const dashed = model?.style ? model.style === "dashed" : Boolean(style.dash);
   const dash = dashed ? `stroke-dasharray="${style.dash ?? GRAMMAR.edgeDash}"` : "";
   const iconPath = groupIconPath(doc, group);
@@ -143,22 +145,23 @@ function renderGroup(
       : `
   <circle class="group-badge-circle" cx="${badgeX}" cy="${group.bounds.y + 12}" r="10" fill="${GRAMMAR.badgeFill}"/>
   <text class="group-badge-text" x="${badgeX}" y="${group.bounds.y + 16}" text-anchor="middle" font-size="12" fill="${GRAMMAR.badgeText}" font-weight="700">${model.step}</text>`;
-  const contrastStroke = needsDarkContrastAid(stroke)
-    ? darkContrastStrokeMarkup(
-        group.bounds.x,
-        group.bounds.y,
-        group.bounds.w,
-        group.bounds.h,
-        style.strokeWidth,
-        dash,
-        style.cornerRadius,
-      )
-    : "";
+  const contrastStroke =
+    !hidden && needsDarkContrastAid(stroke)
+      ? darkContrastStrokeMarkup(
+          group.bounds.x,
+          group.bounds.y,
+          group.bounds.w,
+          group.bounds.h,
+          style.strokeWidth,
+          dash,
+          style.cornerRadius,
+        )
+      : "";
 
   return `
 <g id="group-${group.id}">${contrastStroke}
   <rect class="group-border" x="${group.bounds.x}" y="${group.bounds.y}" width="${group.bounds.w}" height="${group.bounds.h}"
-    fill="${fill}" stroke="${stroke}" stroke-width="${style.strokeWidth}" ${dash} rx="${style.cornerRadius}"/>
+    fill="${fill}" stroke="${hidden ? "none" : stroke}" stroke-width="${style.strokeWidth}" ${dash} rx="${style.cornerRadius}"/>
   ${iconTag}
   <text x="${textX}" y="${textY}"
     font-size="${style.fontSize}" font-weight="${style.fontWeight}" dominant-baseline="alphabetic"${textOnRight ? ' text-anchor="end"' : ""}>${escapeXml(group.label)}</text>

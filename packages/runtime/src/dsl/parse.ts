@@ -43,7 +43,7 @@ export const DGM_VALUES = {
   grammar: ["aws", "azure", "gcp", "cloud-agnostic"],
   flow: ["lr", "tb"],
   groupLabelPosition: ["top-left", "top-right"],
-  groupStyle: ["solid", "dashed"],
+  groupStyle: ["solid", "dashed", "none"],
   groupFill: ["subtle", "none"],
   color: Object.keys(EDGE_COLOR_VALUES) as EdgeColor[],
   resourceLabelPosition: ["top", "bottom"],

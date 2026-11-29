@@ -9,6 +9,8 @@ export type EdgeStyle = "solid" | "dashed";
 export type EdgeKind = "flow" | "bidirectional" | "peer" | "fail";
 export type EdgeColor = "graphite" | "blue" | "teal" | "purple" | "amber" | "coral" | "red" | "green";
 export type BoundaryFill = "subtle" | "none";
+/** "none" groups its children without drawing a boundary line or fill. */
+export type BoundaryStyle = EdgeStyle | "none";
 
 /** Curated connector colors keep authored diagrams portable and predictable. */
 export const EDGE_COLOR_VALUES: Record<EdgeColor, string> = {
@@ -107,7 +109,7 @@ export interface Group {
   /** Hide a catalog icon while retaining the group's semantic type. */
   hideIcon?: boolean;
   /** Optional authored boundary line style; group-kind styling is the default. */
-  style?: EdgeStyle;
+  style?: BoundaryStyle;
   /** Optional authored boundary color from the portable diagram palette. */
   color?: EdgeColor;
   /** Optional authored boundary fill treatment. */

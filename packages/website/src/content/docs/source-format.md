@@ -83,7 +83,7 @@ Boundaries take these options before their children:
 | `step` | A number shown on the boundary |
 | `label-position` | `top-left`, `top-right` |
 | `hide-icon` | No value; hides the boundary icon |
-| `style` | `solid`, `dashed` |
+| `style` | `solid`, `dashed`, `none` (draws no line or fill) |
 | `color` | `graphite`, `blue`, `teal`, `purple`, `amber`, `coral`, `red`, `green` |
 | `fill` | `subtle`, `none` |
 
