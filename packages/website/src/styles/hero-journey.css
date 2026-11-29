@@ -101,7 +101,7 @@
   .studio-export { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 9px; background: #163964; color: #fff; font: 650 12.5px var(--sans); }
   .studio-body { display: flex; flex: 1; min-height: 0; }
   .studio-tools { display: flex; flex-direction: column; align-items: center; flex: none; gap: 4px; width: 60px; padding: 14px 0; }
-  .studio-tools span { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 11px; color: #51657b; }
+  .studio-tools button { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 11px; color: #51657b; }
   .studio-tools .is-active { background: #163964; color: #fff; box-shadow: 0 6px 14px -6px #163964aa; }
   .studio-tools .studio-source-tool { border: 1px solid #d8cfc1; background: #fffdf9; color: #163964; }
   .studio-tools i { flex: 1; }
@@ -111,7 +111,7 @@
   .studio-artboard svg > rect:first-child { display: none; }
   .studio-diagram { display: block; width: 100%; height: auto; }
   .studio-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; height: 36px; padding: 0 4px; border: 1px solid #e0d8cb; border-radius: 11px; background: #fffdf9; color: #385776; box-shadow: 0 6px 16px -10px #112d5199; }
-  .studio-zoom span { display: grid; min-width: 28px; height: 28px; place-items: center; }
+  .studio-zoom :is(button, span) { display: grid; min-width: 28px; height: 28px; place-items: center; }
   .studio-zoom-readout { padding: 0 6px; font: 650 12px var(--sans); }
   .studio-zoom-fit { border-left: 1px solid #e3dccf; margin-left: 4px; padding-left: 4px; }
   @keyframes studio-live { 50% { opacity: .35; } }
@@ -124,9 +124,9 @@
   @keyframes studio-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   @keyframes studio-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .studio-diagram *, .studio-artboard, .studio-live i { animation: none !important; } }
-  @container (max-width: 550px) { .journey-stage-nav { gap: 10px; } .journey-stage-nav button { gap: 6px; font-size: 12.5px; } .journey-status { font-size: 13px; } .ide-explorer { display: none; } .ide-agent { width: 230px; } .ide-statusbar span:nth-child(n+3) { display: none; } .studio-tools { width: 28px; gap: 10px; } .studio-tools span { width: 21px; height: 21px; } .studio-source { width: 40%; min-width: 128px; } .studio-file-name, .studio-title-actions, .studio-edit-tools { display: none; } .studio-canvas img { width: 100%; } }
+  @container (max-width: 550px) { .journey-stage-nav { gap: 10px; } .journey-stage-nav button { gap: 6px; font-size: 12.5px; } .journey-status { font-size: 13px; } .ide-explorer { display: none; } .ide-agent { width: 230px; } .ide-statusbar span:nth-child(n+3) { display: none; } .studio-tools { width: 34px; gap: 5px; padding-block: 8px; } .studio-tools button { width: 26px; height: 26px; border-radius: 8px; } .studio-file-name, .studio-title-actions, .studio-edit-tools { display: none; } }
   @container (max-width: 520px) { .journey-action-row { align-items: flex-start; flex-direction: column; gap: 10px; } .journey-status { min-height: 3em; } }
-  @container (max-width: 390px) { .journey-stage-nav { gap: 8px; } .journey-stage-nav button { flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 0; } .ide-editor { display: none; } .ide-agent { width: 100%; border-left: 0; } .studio-tools { display: none; } .studio-source { width: 46%; min-width: 120px; } .studio-source-actions span:nth-child(3) { display: none; } .studio-code { font-size: 6px; } .studio-canvas-label { padding-inline: 8px; font-size: 7px; } }
+  @container (max-width: 390px) { .journey-stage-nav { gap: 8px; } .journey-stage-nav button { flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 0; } .ide-editor { display: none; } .ide-agent { width: 100%; border-left: 0; } .studio-source-actions span:nth-child(3) { display: none; } .studio-code { font-size: 6px; } .studio-canvas-label { padding-inline: 8px; font-size: 7px; } }
   @media (prefers-reduced-motion: reduce) { .hero-journey.is-enhanced .journey-stage-panel:is([data-entering], [data-leaving]), .hero-journey.is-enhanced [data-stage-panel][data-active] :is(.ide-code .line, .ide-agent-steps li) { animation: none; opacity: 1; } .journey-next, .journey-stage-progress { transition: none; animation: none !important; } }
 }
 @layer components {

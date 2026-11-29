@@ -136,6 +136,19 @@ journeys.forEach((journey) => {
     typingFrame = requestAnimationFrame(frame);
   }
 
+  // The clickable Studio preview is only downloaded once someone reaches that stage.
+  let studioMock: Promise<{ reset(): void } | undefined> | undefined;
+  function mountStudio() {
+    const studio = journey.querySelector<HTMLElement>(".studio-window");
+    if (!studio) return;
+    studioMock ??= import("./studioMock")
+      .then(({ mountStudioMock }) => mountStudioMock(studio))
+      .catch(() => {
+        studioMock = undefined;
+        return undefined;
+      });
+  }
+
   function stopAutoplay() {
     autoplay = false;
     window.clearTimeout(autoTimer);
@@ -185,6 +198,7 @@ journeys.forEach((journey) => {
     current = target;
     if (current !== previous) showPanel(previous);
     if (current === 1) typePrompt();
+    if (current === 2) mountStudio();
     updateControls();
     if (auto || current !== previous) startStageProgress();
     scheduleAdvance();
@@ -253,6 +267,7 @@ journeys.forEach((journey) => {
       promptDone = reduced.matches;
       promptElement.textContent = fullPrompt;
       autoplay = !reduced.matches;
+      studioMock?.then((mock) => mock?.reset());
       setStage(0, true);
     }
   });

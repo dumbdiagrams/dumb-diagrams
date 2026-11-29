@@ -11,6 +11,7 @@ import logo from '../assets/logo_dumbdiagrams_highres.png';
 import { url } from '../lib/site';
 import { approvedRun } from '../lib/examples.mjs';
 import '../styles/hero-journey.css';
+import '../styles/studio-mock.css';
 
 const heroBundle = resolve(approvedRun(), 'aws-medium-image-thumbnail-pipeline');
 const prompt = readFileSync(resolve(heroBundle, 'user-prompt.md'), 'utf8').trimEnd();
@@ -87,36 +88,35 @@ const previewHeight = Number(dimensions[2]);
     </section>
 
     <section id="journey-stage-studio" class="journey-stage-panel" role="tabpanel" aria-labelledby="journey-stage-tab-2" data-stage-panel="2" aria-hidden="true">
-      <div class="studio-window" aria-label="Dumb Diagrams Studio preview">
+      <div class="studio-window" role="group" aria-label="Interactive Dumb Diagrams Studio preview" data-svg={url('diagrams/aws-medium-image-thumbnail-pipeline.svg')} data-dgm={url('diagrams/aws-medium-image-thumbnail-pipeline.dgm')}>
         <div class="studio-tabstrip">
           <span class="studio-brand"><Image src={logo} width={28} alt="" loading="lazy" decoding="async" /> <span class="dd-wordmark">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span></span>
-          <span class="studio-tabs"><span class="studio-tab">Async docs</span><span class="studio-tab studio-tab-active">Image thumbnail pipeline</span><span class="studio-tab-new" aria-hidden="true"><JourneyIcon name="plus" size={14} /></span></span>
-          <span class="studio-title-actions" aria-hidden="true"><JourneyIcon name="sun" size={16} /><span>Help</span></span>
+          <span class="studio-tabs"><button type="button" class="studio-tab" data-act="tab">Async docs</button><span class="studio-tab studio-tab-active">Image thumbnail pipeline</span><button type="button" class="studio-tab-new" data-act="new-tab" aria-label="New diagram"><JourneyIcon name="plus" size={14} /></button></span>
+          <span class="studio-title-actions"><button type="button" data-act="theme" aria-label="Dark theme" aria-pressed="false"><JourneyIcon name="sun" size={16} /></button></span>
         </div>
         <div class="studio-toolbar">
           <span class="studio-doc"><strong>Image thumbnail pipeline</strong><span class="studio-file-name">diagram.dgm</span></span>
           <span class="studio-toolbar-spacer"></span>
           <span class="studio-pill studio-live"><i></i>Live</span>
           <span class="studio-pill studio-valid"><JourneyIcon name="check" size={13} stroke={2.4} />Valid</span>
-          <span class="studio-ghost"><JourneyIcon name="wand" size={15} />Auto-fix</span>
-          <span class="studio-ghost"><JourneyIcon name="magnet" size={15} />Snap</span>
-          <span class="studio-export"><JourneyIcon name="download" size={15} />Export<JourneyIcon name="chev" size={13} /></span>
+          <button type="button" class="studio-ghost" data-act="autofix"><JourneyIcon name="wand" size={15} />Auto-fix</button>
+          <button type="button" class="studio-ghost" data-act="snap" aria-pressed="true"><JourneyIcon name="magnet" size={15} />Snap</button>
+          <button type="button" class="studio-export" data-act="export" aria-expanded="false"><JourneyIcon name="download" size={15} />Export<JourneyIcon name="chev" size={13} /></button>
         </div>
         <div class="studio-body">
-          <div class="studio-tools" aria-label="Studio editing tools">
-            <span class="is-active" title="Select"><JourneyIcon name="pointer" size={18} /></span>
-            <span title="Boundaries"><JourneyIcon name="frame" size={18} /></span>
-            <span title="Resources"><JourneyIcon name="grid4" size={18} /></span>
-            <span title="Text"><JourneyIcon name="type" size={18} /></span>
-            <span title="Notes"><JourneyIcon name="note" size={18} /></span>
-            <span title="Styles"><JourneyIcon name="wand" size={18} /></span>
-            <span title="Layers"><JourneyIcon name="layers" size={18} /></span>
+          <div class="studio-tools" role="group" aria-label="Studio editing tools">
+            <button type="button" class="is-active" data-tool="select" aria-label="Select" aria-pressed="true" title="Select"><JourneyIcon name="pointer" size={18} /></button>
+            <button type="button" data-tool="groups" aria-label="Boundaries" aria-pressed="false" title="Boundaries"><JourneyIcon name="frame" size={18} /></button>
+            <button type="button" data-tool="resources" aria-label="Resources" aria-pressed="false" title="Resources"><JourneyIcon name="grid4" size={18} /></button>
+            <button type="button" data-tool="text" aria-label="Text" aria-pressed="false" title="Text"><JourneyIcon name="type" size={18} /></button>
+            <button type="button" data-tool="note" aria-label="Add note" aria-pressed="false" title="Add note"><JourneyIcon name="note" size={18} /></button>
+            <button type="button" data-tool="layers" aria-label="Layers" aria-pressed="false" title="Layers"><JourneyIcon name="layers" size={18} /></button>
             <i></i>
-            <span class="studio-source-tool" title="Source"><JourneyIcon name="code" size={18} /></span>
+            <button type="button" class="studio-source-tool" data-tool="code" aria-label="Source" aria-pressed="false" title="Source"><JourneyIcon name="code" size={18} /></button>
           </div>
           <div class="studio-canvas">
             <div class="studio-artboard"><img class="studio-diagram" data-studio-diagram src={url('diagrams/aws-medium-image-thumbnail-pipeline-preview.svg')} width={previewWidth} height={previewHeight} loading="lazy" alt="Rendered AWS image thumbnail pipeline diagram" /></div>
-            <div class="studio-zoom" aria-hidden="true"><span><JourneyIcon name="minus" size={14} /></span><span class="studio-zoom-readout">100%</span><span><JourneyIcon name="plus" size={14} /></span><span class="studio-zoom-fit"><JourneyIcon name="fit" size={14} /></span></div>
+            <div class="studio-zoom"><button type="button" data-act="zoom-out" aria-label="Zoom out"><JourneyIcon name="minus" size={14} /></button><span class="studio-zoom-readout">100%</span><button type="button" data-act="zoom-in" aria-label="Zoom in"><JourneyIcon name="plus" size={14} /></button><button type="button" class="studio-zoom-fit" data-act="zoom-fit" aria-label="Fit to screen"><JourneyIcon name="fit" size={14} /></button></div>
           </div>
         </div>
       </div>
