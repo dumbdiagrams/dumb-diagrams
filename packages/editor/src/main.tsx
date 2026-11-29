@@ -367,7 +367,8 @@ function App() {
   }, []);
   const inlineAnnotationRef = useRef<HTMLTextAreaElement>(null);
   const [pendingPort, setPendingPort] = useState<PendingPort>(null);
-  const [defaultFrameKey, setDefaultFrameKey] = useState(0);
+  // A framing request belongs to one tab and waits until that tab has a diagram to measure.
+  const [defaultFrame, setDefaultFrame] = useState<{ key: number; tabId: string | null }>({ key: 0, tabId: null });
   const [snapToGrid, setSnapToGrid] = useState(true);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLElement>(null);
@@ -404,9 +405,8 @@ function App() {
   const [toast, setToastMessage] = useState<string | null>(null);
   const [toastNonce, setToastNonce] = useState(0);
   const lastGoodRef = useRef<{
-    doc: DiagramDocument;
-    layout: LayoutResult;
-    svg: string;
+    tabId: string;
+    compilation: { doc: DiagramDocument; layout: LayoutResult; svg: string };
   } | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
   const [tabContextMenu, setTabContextMenu] = useState<TabContextMenuState>(null);
@@ -540,7 +540,8 @@ function App() {
   );
 
   const saveActive = () => {
-    if (!currentSourceValid) return;
+    // Saving validates the source itself, so it need not wait for the first render.
+    if (!currentSourceValid && !compilationLoading) return;
     void saveTabSource(activeTab.id);
   };
 
@@ -569,6 +570,8 @@ function App() {
     setTool("select");
   };
 
+  const requestDefaultFrame = () => setDefaultFrame((current) => ({ key: current.key + 1, tabId: activeTabId }));
+
   const resetExample = () => {
     if (activeTab.origin !== "example") {
       setResetExampleOpen(false);
@@ -581,7 +584,7 @@ function App() {
       filename: activeTab.filename,
     });
     resetTransientState();
-    setDefaultFrameKey((current) => current + 1);
+    requestDefaultFrame();
     setResetExampleOpen(false);
     setToast("Example reset");
   };
@@ -960,7 +963,11 @@ function App() {
     }
   };
 
-  const { compilation: rawCompiled, pending: compilationPending } = useDiagramCompilation(source, snapToGrid);
+  const {
+    compilation: rawCompiled,
+    pending: compilationPending,
+    loading: compilationLoading,
+  } = useDiagramCompilation(activeTabId, source, snapToGrid);
   const compiledFromCache = useMemo(() => {
     void committedCompilationKey;
     const committed = getCachedDiagramCompilation(sourceRef.current, snapToGrid);
@@ -969,7 +976,8 @@ function App() {
     return cached ?? rawCompiled;
   }, [committedCompilationKey, rawCompiled, snapToGrid, source]);
 
-  const displayCompiled = compiledFromCache.ok ? compiledFromCache : lastGoodRef.current;
+  const lastGood = lastGoodRef.current?.tabId === activeTabId ? lastGoodRef.current.compilation : null;
+  const displayCompiled = compiledFromCache.ok ? compiledFromCache : lastGood;
 
   const parsedDoc = useMemo(() => parseDgmResult(source).unwrapOr(null), [source]);
 
@@ -1014,17 +1022,16 @@ function App() {
   }, [compilationPending, operation, source]);
 
   useEffect(() => {
-    if (compiledFromCache.ok) lastGoodRef.current = compiledFromCache;
-  }, [compiledFromCache]);
+    if (compiledFromCache.ok) lastGoodRef.current = { tabId: activeTabId, compilation: compiledFromCache };
+  }, [activeTabId, compiledFromCache]);
 
   useEffect(() => {
-    lastGoodRef.current = null;
     resetTransientState();
   }, [activeTabId]);
 
   useEffect(() => {
     if (!workspaceReady || activeTab.viewportCustomized) return;
-    setDefaultFrameKey((current) => current + 1);
+    requestDefaultFrame();
   }, [activeTab.viewportCustomized, activeTabId, workspaceReady]);
 
   useEffect(() => {
@@ -1046,9 +1053,10 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [toast, toastNonce]);
 
+  // Read the parsed source so the name follows a tab switch before its diagram is rendered.
   useEffect(() => {
-    if (compiled.ok) setTitleDraft(documentNameForDisplay(compiled.doc));
-  }, [compiled.ok, compiled.ok ? compiled.doc.title : "", compiled.ok ? compiled.doc.id : ""]);
+    if (parsedDoc) setTitleDraft(documentNameForDisplay(parsedDoc));
+  }, [parsedDoc?.title, parsedDoc?.id, activeTabId]);
 
   const selectItem = (item: SelectionItem, mode: SelectionMode) => {
     if (item.kind === "edge") setPendingPort(null);
@@ -1925,7 +1933,7 @@ function App() {
           viewport={viewport}
           onViewportChange={updateViewport}
           contentSize={
-            displayCanvas
+            displayCanvas && defaultFrame.tabId === activeTabId
               ? {
                   x: displayCanvas.x,
                   y: displayCanvas.y,
@@ -1934,7 +1942,7 @@ function App() {
                 }
               : undefined
           }
-          defaultFrameKey={defaultFrameKey}
+          defaultFrameKey={defaultFrame.key}
           onFitRequest={(fit) => {
             fitRef.current = fit;
           }}
@@ -1944,10 +1952,12 @@ function App() {
             void handleOpenFiles(files);
           }}
           onContextMenu={(clientX, clientY, point) => {
+            const layout = compiled.ok ? compiled.layout : displayCompiled?.layout;
+            if (!layout) return;
             const canvasPoint =
               Number.isFinite(point.x) && Number.isFinite(point.y)
                 ? snapPoint(point, snapToGrid)
-                : snapPoint(insertionPoint(compiled.ok ? compiled.layout : displayCompiled!.layout), snapToGrid);
+                : snapPoint(insertionPoint(layout), snapToGrid);
             setContextMenu({
               x: clientX,
               y: clientY,
@@ -2069,10 +2079,15 @@ function App() {
                   );
                 })()}
             </div>
-          ) : (
+          ) : compilationLoading ? null : (
             <div className="empty-canvas">No valid diagram to preview yet.</div>
           )}
         </CanvasStage>
+        {compilationLoading && !displayCompiled && (
+          <div className="canvas-loading" role="status">
+            Rendering diagram…
+          </div>
+        )}
         {!compiledFromCache.ok && displayCompiled && (
           <div className="source-error-banner" role="alert">
             <strong>
@@ -2090,6 +2105,8 @@ function App() {
                 ref={titleInputRef}
                 className="title-input"
                 value={titleDraft}
+                // An edit during the first render would strand the "Opening" overlay.
+                readOnly={compilationLoading}
                 maxLength={DIAGRAM_LIMITS.titleCharacters}
                 placeholder="Untitled diagram"
                 title="Rename diagram"
