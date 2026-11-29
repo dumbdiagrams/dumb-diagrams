@@ -20,7 +20,7 @@
 
 /* ---------- Buttons and controls: resting state ---------- */
 html:not(#_) :is(
-  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .nav-studio, .github-link, .npm-link,
+  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .github-link, .npm-link,
   .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
   .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
   a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
@@ -41,7 +41,7 @@ html:not(#_) :is(
 
 /* ---------- Buttons and controls: hover and keyboard focus ---------- */
 html:not(#_) :is(
-  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .nav-studio, .github-link, .npm-link,
+  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .github-link, .npm-link,
   .copy-button, .clipboard-copy, .footer-cookie-settings, .footer-cookie-revoke, .analytics-actions button,
   .privacy-controls a, .privacy-controls button, .search-trigger, .pipeline-nav button, .doc-pagination > a,
   a.figure-chip, .engine-exhibit__replay, .mobile-nav > summary, .mobile-nav__icon-link, .mobile-nav__cta,
@@ -63,7 +63,7 @@ html:not(#_) :is(
 
 /* Labels, arrows and icons follow the ink; number badges turn white. */
 html:not(#_) :is(
-  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .nav-studio, .footer-cookie-settings,
+  .button, .header-cta, .closing-cta, .journey-next, .not-found__cta, .footer-cookie-settings,
   .search-trigger, .pipeline-nav button, .doc-pagination > a, .mobile-nav__cta, .example-tabs button,
   .journey-stage-nav button, .pipeline-controls button, .route-controls button, .quality-controls button,
   .search-results a, .copy-button, .clipboard-copy
@@ -97,8 +97,8 @@ html:not(#_) :is(.input-tabs button, .install-tabs button, .worked-tabs button, 
 }
 /* The prompt and source tabs sit on a dark panel. */
 html:not(#_):not(#__) .input-tabs button:is(:hover, :focus-visible):not([aria-selected='true']) { color: #fff; }
-html:not(#_) .desktop-nav a:not(.nav-studio)::after { opacity: 1; transform: scaleX(0); transform-origin: left; transition: transform .35s var(--hover-ease); }
-html:not(#_) .desktop-nav a:not(.nav-studio):is(:hover, :focus-visible, [aria-current])::after { transform: scaleX(1); }
+html:not(#_) .desktop-nav a::after { opacity: 1; transform: scaleX(0); transform-origin: left; transition: transform .35s var(--hover-ease); }
+html:not(#_) .desktop-nav a:is(:hover, :focus-visible, [aria-current])::after { transform: scaleX(1); }
 
 /* ---------- Traced buttons: the gradient moves to a halo ring on hover ----------
    On the button's own edge the orange stretch of the trace disappears into the
@@ -106,13 +106,13 @@ html:not(#_) .desktop-nav a:not(.nav-studio):is(:hover, :focus-visible, [aria-cu
    separated from the fill, with a comet running round a faint orange track.
    It fades in where it sits. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border {
+  html:not(#_) :is(.header-cta, .closing-cta).trace-border {
     --ring-tail: var(--brand-navy);
     --ring-track: color-mix(in srgb, var(--brand-orange) 32%, transparent);
   }
   /* The closing band is navy, so the comet's tail turns white there. */
   html:not(#_) .closing-cta.trace-border { --ring-tail: #fff; }
-  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border::after {
+  html:not(#_) :is(.header-cta, .closing-cta).trace-border::after {
     inset: -6px;
     padding: 2px;
     border: 0;
@@ -122,16 +122,12 @@ html:not(#_) .desktop-nav a:not(.nav-studio):is(:hover, :focus-visible, [aria-cu
     mask-composite: exclude;
     transition: opacity .25s ease;
   }
-  /* The header nav hides this pseudo-element for its underline, so restore it for the pill. */
-  html:not(#_) .nav-studio.trace-border::after { display: block; width: auto; height: auto; border-radius: 999px; }
-  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border:is(:hover, :focus-visible)::after {
+  html:not(#_) :is(.header-cta, .closing-cta).trace-border:is(:hover, :focus-visible)::after {
     opacity: 1;
     animation: border-orbit 2.4s linear infinite;
   }
-  html:not(#_) :is(.nav-studio, .closing-cta) .trace-orbit { transition: opacity .2s ease; }
-  html:not(#_) :is(.nav-studio, .closing-cta):is(:hover, :focus-visible) .trace-orbit { opacity: 0; }
   /* Keep the keyboard focus outline clear of the ring. */
-  html:not(#_) :is(.header-cta, .nav-studio, .closing-cta).trace-border:focus-visible { outline-offset: 8px; }
+  html:not(#_) :is(.header-cta, .closing-cta).trace-border:focus-visible { outline-offset: 8px; }
 }
 
 /* ---------- Text links ---------- */

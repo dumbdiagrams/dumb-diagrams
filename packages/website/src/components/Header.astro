@@ -12,7 +12,7 @@ const { docs = false } = Astro.props;
   <nav class="desktop-nav" aria-label="Main navigation">
     <a href={url('#how-it-works')}>How it works</a>
     <a href={url('docs/')} aria-current={docs ? 'page' : undefined}>Documentation</a>
-    <a class="nav-studio trace-border" href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer"><span class="trace-orbit" aria-hidden="true"><span class="trace-orbit__light"></span></span><span class="nav-studio__dot" aria-hidden="true"></span>Studio <span aria-hidden="true">↗</span></a>
+    <a class="nav-external" href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Studio <span aria-hidden="true">↗</span></a>
   </nav>
   <a
     class="github-link"
@@ -39,7 +39,7 @@ const { docs = false } = Astro.props;
       <path fill-rule="evenodd" d="M1 5h9v10H7V8H4v7H1V5zm11 0h9v10h-6v4h-3V5zm3 3v4h3V8h-3zm8-3h14v10h-3V8h-2v7h-3V8h-3v7h-3V5z" />
     </svg>
   </a>
-  <a class="header-cta trace-border" href={url('docs/quick-start/')}>Get started <span aria-hidden="true">↗</span></a>
+  <a class="header-cta" href={url('docs/quick-start/')}>Get started <span aria-hidden="true">↗</span></a>
   <details class="mobile-nav">
     <summary aria-label="Navigation menu"><span class="mobile-nav__icon" aria-hidden="true"></span></summary>
     <nav aria-label="Mobile navigation">
