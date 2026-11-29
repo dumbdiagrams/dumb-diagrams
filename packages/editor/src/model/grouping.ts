@@ -417,6 +417,43 @@ export function groupingBlocker(doc: DiagramDocument, selection: Selection, layo
 }
 
 /**
+ * Resolve what a canvas drag moves. Dragging a boundary that sits inside others moves the outermost
+ * one, so grouped boundaries stay together. Option/Alt moves only the grabbed boundary. A locked
+ * boundary stays put, so its contents can still be rearranged inside it.
+ */
+export function dragSelection(
+  doc: DiagramDocument,
+  selection: Selection,
+  target: SelectionItem,
+  independently = false,
+): Selection {
+  const grabbed = selection.some((item) => item.kind === target.kind && item.id === target.id) ? selection : [target];
+  if (independently) return target.kind === "group" ? [target] : grabbed;
+  const moving = new Map<string, SelectionItem>();
+  for (const item of grabbed) {
+    const moved: SelectionItem =
+      item.kind === "group" ? { kind: "group", id: outermostMovableBoundary(doc, item.id) } : item;
+    moving.set(`${moved.kind}:${moved.id}`, moved);
+  }
+  return [...moving.values()];
+}
+
+/** Climb from a boundary to its highest ancestor, stopping below anything locked. */
+export function outermostMovableBoundary(doc: DiagramDocument, groupId: string): string {
+  const { places } = getDefaultView(doc);
+  const visited = new Set<string>();
+  let current = doc.groups.find((group) => group.id === groupId);
+  while (current && !places[current.id]?.locked && !visited.has(current.id)) {
+    visited.add(current.id);
+    const parentId: string | undefined = current.parent;
+    const parent = doc.groups.find((group) => group.id === parentId);
+    if (!parent || places[parent.id]?.locked) break;
+    current = parent;
+  }
+  return current?.id ?? groupId;
+}
+
+/**
  * The boundaries one Ungroup acts on: every selected boundary with contents, outermost first level
  * only, so nested ones stay intact until the command runs again.
  */

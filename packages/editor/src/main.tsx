@@ -2017,15 +2017,9 @@ function App() {
                   onGestureBegin={() => beginTransaction(activeTabId)}
                   onGestureEnd={() => endTransaction(activeTabId)}
                   onGestureCancel={() => cancelTransaction(activeTabId)}
-                  onMove={(kind, id, _x, _y, dx, dy) => {
-                    return previewMutate((doc) => {
-                      const item = { kind, id } as SelectionItem;
-                      const active = selection.some((candidate) => candidate.kind === kind && candidate.id === id)
-                        ? selection
-                        : [item];
-                      return moveSelection(doc, active, dx, dy, compiled.layout);
-                    });
-                  }}
+                  onMove={(moving, dx, dy) =>
+                    previewMutate((doc) => moveSelection(doc, moving, dx, dy, compiled.layout))
+                  }
                   onResize={(kind, id, bounds, unlockAspect) => {
                     return previewMutate((doc) =>
                       kind === "group"

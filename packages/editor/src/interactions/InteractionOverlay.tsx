@@ -20,6 +20,7 @@ import { fitAnnotationRect, resolveAnnotationBounds } from "@dumb-diagrams/runti
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { isSelected } from "../editor-model";
+import { dragSelection, outermostMovableBoundary } from "../model/grouping";
 import type { Selection, SelectionItem } from "../model/types";
 import { snapCoordinate } from "../grid.js";
 import { nearestEdgeIdAt, nearestNodePortAt, resolvePortPointerAction } from "./edge-targeting.js";
@@ -112,14 +113,7 @@ function InteractionOverlayComponent({
   onGestureBegin: () => void;
   onGestureEnd: () => void;
   onGestureCancel?: () => void;
-  onMove: (
-    kind: "resource" | "group" | "annotation",
-    id: string,
-    x: number,
-    y: number,
-    dx: number,
-    dy: number,
-  ) => boolean | undefined;
+  onMove: (moving: Selection, dx: number, dy: number) => boolean | undefined;
   onResize: (
     kind: "resource" | "group" | "annotation",
     id: string,
@@ -664,17 +658,18 @@ function InteractionOverlayComponent({
     const targetGroup = layout.groups.find((candidate) => candidate.id === target.id);
     const targetPlace = targetGroup ? view.places[targetGroup.id] : undefined;
     if (!targetGroup || targetPlace?.locked) return;
-    const active = selection.some((candidate) => candidate.kind === target.kind && candidate.id === target.id)
-      ? selection
-      : [target];
+    const moving = dragSelection(doc, selection, target, event.altKey);
+    // Snap and align by the boundary that leads the drag, which may be an ancestor of the grabbed one.
+    const leadId = event.altKey ? target.id : outermostMovableBoundary(doc, target.id);
+    const lead = layout.groups.find((candidate) => candidate.id === leadId) ?? targetGroup;
     beginMove(
       event,
       zoom,
       snapToGrid,
-      targetGroup.bounds,
-      (x, y, dx, dy) => onMove("group", target.id, x, y, dx, dy),
-      createMovePreview(event.currentTarget.ownerSVGElement, doc, active),
-      alignmentTargets(layout, doc, active),
+      lead.bounds,
+      (_x, _y, dx, dy) => onMove(moving, dx, dy),
+      createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+      alignmentTargets(layout, doc, moving),
       createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
       startGesture,
       onGestureBegin,
@@ -890,17 +885,15 @@ function InteractionOverlayComponent({
             const targetNode = layout.nodes.find((candidate) => candidate.id === target.id);
             const targetPlace = targetNode ? view.places[targetNode.id] : undefined;
             if (!targetNode || targetPlace?.locked) return;
-            const active = selection.some((candidate) => candidate.kind === target.kind && candidate.id === target.id)
-              ? selection
-              : [target];
+            const moving = dragSelection(doc, selection, target, event.altKey);
             beginMove(
               event,
               zoom,
               snapToGrid,
               { ...targetNode.icon },
-              (x, y, dx, dy) => onMove("resource", target.id, x, y, dx, dy),
-              createMovePreview(event.currentTarget.ownerSVGElement, doc, active),
-              alignmentTargets(layout, doc, active),
+              (_x, _y, dx, dy) => onMove(moving, dx, dy),
+              createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+              alignmentTargets(layout, doc, moving),
               createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
               startGesture,
               onGestureBegin,
@@ -974,19 +967,15 @@ function InteractionOverlayComponent({
               };
               onSelect(target, selectionModeForModifiers(event));
               if (tool === "select" && target.kind === "annotation" && !place?.locked) {
-                const active = selection.some(
-                  (candidate) => candidate.kind === target.kind && candidate.id === target.id,
-                )
-                  ? selection
-                  : [target];
+                const moving = dragSelection(doc, selection, target, event.altKey);
                 beginMove(
                   event,
                   zoom,
                   snapToGrid,
                   rect,
-                  (x, y, dx, dy) => onMove("annotation", target.id, x, y, dx, dy),
-                  createMovePreview(event.currentTarget.ownerSVGElement, doc, active),
-                  alignmentTargets(layout, doc, active),
+                  (_x, _y, dx, dy) => onMove(moving, dx, dy),
+                  createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+                  alignmentTargets(layout, doc, moving),
                   createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
                   startGesture,
                   onGestureBegin,

@@ -61,6 +61,7 @@ import { importSvgAssetResult } from "./model/asset-import.js";
 import { pasteClipboardResult, serializeClipboardResult } from "./model/clipboard.js";
 import {
   canGroupSelection,
+  dragSelection,
   groupingBlocker,
   ungroupSelection,
   ungroupTargets,
@@ -1737,6 +1738,40 @@ view default {
     expect(canGroupSelection(doc, selection, layout)).toBe(false);
     expect(groupSelection(doc, selection, layout)).toBeNull();
     expect(groupingBlocker(doc, selection, layout)).toBe("Select only one boundary to group into");
+  });
+
+  it("drags nested boundaries as one unless Option/Alt or a lock separates them", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud outer "Outer" {
+    aws.region inner "Inner" {
+      aws.aws-lambda a "A"
+    }
+  }
+}
+view default {
+  place outer { x 0 y 0 w 700 h 400 pin manual }
+  place inner { x 40 y 60 w 560 h 300 pin manual }
+  place a { x 100 y 160 pin manual }
+}`);
+    const inner = { kind: "group" as const, id: "inner" };
+    const outer = { kind: "group" as const, id: "outer" };
+    const a = { kind: "resource" as const, id: "a" };
+
+    expect(dragSelection(doc, [], inner)).toEqual([outer]);
+    expect(dragSelection(doc, [outer, inner], inner)).toEqual([outer]);
+    expect(dragSelection(doc, [outer, inner], inner, true)).toEqual([inner]);
+    expect(dragSelection(doc, [], a)).toEqual([a]);
+
+    const moved = moveSelection(doc, dragSelection(doc, [], inner), 100, 40, layoutDocument(doc));
+    const places = getDefaultView(moved).places;
+    expect(places.outer).toMatchObject({ x: 100, y: 40 });
+    expect(places.inner).toMatchObject({ x: 140, y: 100 });
+    expect(places.a).toMatchObject({ x: 200, y: 200 });
+
+    getDefaultView(doc).places.outer!.locked = true;
+    expect(dragSelection(doc, [], inner)).toEqual([inner]);
   });
 
   it("ungroups a whole selection one level at a time", () => {
