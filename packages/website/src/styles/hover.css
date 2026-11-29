@@ -169,7 +169,7 @@ html:not(#_) :is(
 }
 /* Keep the fill to the words, and keep the links that push themselves right. */
 html:not(#_) .doc-source a { width: fit-content; }
-html:not(#_) :is(.reviewed-download-svg, .diagram-panel-heading > a) { margin-left: auto; }
+html:not(#_):not(#__) :is(.reviewed-download-svg, .diagram-panel-heading > a) { margin-left: auto; }
 html:not(#_) :is(.u-link, .text-link, .footer-links a, .prose a:not(.figure-chip)):is(:hover, :focus-visible) :is(span, code) {
   color: var(--hover-ink);
 }
