@@ -1,6 +1,22 @@
 ---
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/site';
+import animatedLogo from '../../../brand/assets/logo-dumb-diagrams-animated.svg?url';
 import '../styles/docs.css';
 ---
-<Base title="Page not found" noindex><main id="main" class="not-found"><p class="eyebrow"><i></i>404 · Page not found</p><h1>We could not find that page<span class="hero-period">.</span></h1><p>Check the documentation or return to the home page.</p><a class="not-found__cta" href={url('docs/')}>Open the documentation <span aria-hidden="true">↗</span></a></main></Base>
+<Base title="Page not found" noindex><main id="main" class="not-found"><div class="not-found__copy"><p class="eyebrow"><i></i>404 · Page not found</p><h1>Oops, someone ate that page<span class="hero-period">.</span></h1><p>We couldn’t find what you’re looking for, but the crumbs lead to the documentation. Or head <a class="not-found__home" href={url('')}>back home</a>.</p><a class="not-found__cta" href={url('docs/')}>Open the documentation <span aria-hidden="true">↗</span></a></div><img class="not-found__logo" src={animatedLogo} width="1336" height="800" alt="" /></main></Base>
+
+<style>
+  /* Unlayered, so these win over the shared single-column .not-found rules. */
+  .not-found { display: grid; grid-template-columns: minmax(0, 680px) minmax(0, 1fr); align-items: center; gap: 48px; max-width: none; padding-block: 96px 112px; }
+  .not-found__copy { display: flex; flex-direction: column; gap: 14px; }
+  .not-found h1 { text-wrap: balance; }
+  .not-found p:not(.eyebrow) { text-wrap: pretty; }
+  .not-found__home { color: var(--ink); text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 4px; }
+  .not-found__logo { justify-self: center; width: 100%; max-width: 520px; height: auto; }
+  @media (max-width: 1080px) {
+    .not-found { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 40px 72px; }
+    /* The negative margin offsets the artwork's own padding, so the cloud lines up with the text. */
+    .not-found__logo { order: -1; justify-self: start; max-width: 320px; margin-left: -22px; }
+  }
+</style>
