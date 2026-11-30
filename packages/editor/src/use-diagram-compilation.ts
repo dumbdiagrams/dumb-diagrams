@@ -18,16 +18,49 @@ import {
   type CompilationResponse,
 } from "./diagram-compiler-worker-client";
 
-const COMPILATION_DEBOUNCE_MS = 75;
+export const COMPILATION_DEBOUNCE_MS = 75;
 
 /** Stands in until a tab has a result of its own; it carries nothing to draw. */
-const AWAITING_COMPILATION: DiagramCompilation = {
+export const AWAITING_COMPILATION: DiagramCompilation = {
   ok: false,
   issues: [],
   svg: null,
   layout: null,
   invariantFailures: [],
 };
+
+export type CompletedCompilation = {
+  tabId: string;
+  source: string;
+  snapToGrid: boolean;
+  compilation: DiagramCompilation;
+};
+
+export function shouldAcceptCompilationResponse(responseId: number, currentRequestId: number): boolean {
+  return responseId === currentRequestId;
+}
+
+export function compilationDebounceMs(completedTabId: string, tabId: string, deferred: boolean): number {
+  return completedTabId !== tabId || deferred ? 0 : COMPILATION_DEBOUNCE_MS;
+}
+
+export function resolveDiagramCompilationState(input: {
+  tabId: string;
+  source: string;
+  snapToGrid: boolean;
+  cached: DiagramCompilation | undefined;
+  completed: CompletedCompilation;
+}): { compilation: DiagramCompilation; pending: boolean; loading: boolean } {
+  const current = input.completed.source === input.source && input.completed.snapToGrid === input.snapToGrid;
+  // An older result may stay on screen while its own tab recompiles, but must
+  // never be drawn under a different tab.
+  const reusable = current || input.completed.tabId === input.tabId;
+  return {
+    compilation: input.cached ?? (reusable ? input.completed.compilation : AWAITING_COMPILATION),
+    pending: !input.cached && !current,
+    loading: !input.cached && !reusable,
+  };
+}
 
 function compileForDisplay(source: string, snapToGrid: boolean): DiagramCompilation {
   try {
@@ -119,7 +152,7 @@ export function useDiagramCompilation(
           type: "module",
         }),
       onResponse: (response: CompilationResponse) => {
-        if (response.id !== requestIdRef.current) return;
+        if (!shouldAcceptCompilationResponse(response.id, requestIdRef.current)) return;
         const prepared = prepareForDisplay(response.compilation);
         cacheDiagramCompilation(response.source, response.snapToGrid, prepared);
         setCompleted({
@@ -131,7 +164,7 @@ export function useDiagramCompilation(
       },
       onFailure: (request, failure) => {
         console.error("Diagram compiler worker failed", failure.kind, failure.error);
-        if (request && request.id === requestIdRef.current) compileSynchronously(request);
+        if (request && shouldAcceptCompilationResponse(request.id, requestIdRef.current)) compileSynchronously(request);
       },
     });
     workerClientRef.current = workerClient;
@@ -176,19 +209,11 @@ export function useDiagramCompilation(
         compileSynchronously(request);
       },
       // The debounce is for edits. A tab with nothing to show yet should not wait.
-      completed.tabId !== tabId || isDeferredCompilation(source, snapToGrid) ? 0 : COMPILATION_DEBOUNCE_MS,
+      compilationDebounceMs(completed.tabId, tabId, isDeferredCompilation(source, snapToGrid)),
     );
     return () => window.clearTimeout(timer);
   }, [snapToGrid, source, tabId]);
 
   const cached = getCachedDiagramCompilation(source, snapToGrid);
-  const current = completed.source === source && completed.snapToGrid === snapToGrid;
-  // An older result may stay on screen while its own tab recompiles, but must
-  // never be drawn under a different tab.
-  const reusable = current || completed.tabId === tabId;
-  return {
-    compilation: cached ?? (reusable ? completed.compilation : AWAITING_COMPILATION),
-    pending: !cached && !current,
-    loading: !cached && !reusable,
-  };
+  return resolveDiagramCompilationState({ tabId, source, snapToGrid, cached, completed });
 }

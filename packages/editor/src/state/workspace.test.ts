@@ -24,6 +24,7 @@ import {
 } from "./workspace";
 import { createEmptyDocument, DIAGRAM_LIMITS } from "@dumb-diagrams/runtime/core";
 import { printDgm } from "@dumb-diagrams/runtime/dsl";
+import { closedAgo } from "../panels/RecycleBinModal";
 
 const viewport = { panX: 12, panY: 24, zoom: 0.9 };
 
@@ -616,5 +617,52 @@ describe("workspace state", () => {
       ),
     };
     expect(restoreWorkspaceTab(full, closed.id)).toBeNull();
+  });
+
+  it("stamps closedAt on close, strips it on restore, and drops non-finite values during normalization", () => {
+    const a = createWorkspaceTab("a", { id: "tab-a", viewport });
+    const b = createWorkspaceTab("b", { id: "tab-b", viewport });
+    const workspace: WorkspaceState = {
+      version: 1,
+      tabs: [a, b],
+      activeTabId: a.id,
+      recentlyClosed: [],
+    };
+
+    const before = Date.now();
+    const closed = closeWorkspaceTabs(workspace, [b.id]);
+    const after = Date.now();
+    const archived = closed.state.recentlyClosed[0]!;
+    expect(archived.closedAt).toBeGreaterThanOrEqual(before);
+    expect(archived.closedAt).toBeLessThanOrEqual(after);
+
+    const restored = restoreWorkspaceTab(closed.state, b.id);
+    expect(restored?.tabs.find((tab) => tab.id === b.id)?.closedAt).toBeUndefined();
+
+    const normalized = normalizeWorkspaceState({
+      version: 1,
+      tabs: [a],
+      activeTabId: a.id,
+      recentlyClosed: [
+        { ...b, closedAt: 1_700_000_000_000 },
+        { ...b, id: "tab-nan", closedAt: Number.NaN },
+        { ...b, id: "tab-inf", closedAt: Number.POSITIVE_INFINITY },
+      ],
+    });
+    expect(normalized?.recentlyClosed[0]?.closedAt).toBe(1_700_000_000_000);
+    expect(normalized?.recentlyClosed[1]?.closedAt).toBeUndefined();
+    expect(normalized?.recentlyClosed[2]?.closedAt).toBeUndefined();
+  });
+
+  it("formats relative recycle-bin closure times", () => {
+    const now = 1_700_000_000_000;
+    expect(closedAgo(undefined, now)).toBeNull();
+    expect(closedAgo(now - 10_000, now)).toBe("Closed just now");
+    expect(closedAgo(now - 60_000, now)).toBe("Closed 1 minute ago");
+    expect(closedAgo(now - 12 * 60_000, now)).toBe("Closed 12 minutes ago");
+    expect(closedAgo(now - 60 * 60_000, now)).toBe("Closed 1 hour ago");
+    expect(closedAgo(now - 5 * 60 * 60_000, now)).toBe("Closed 5 hours ago");
+    expect(closedAgo(now - 24 * 60 * 60_000, now)).toBe("Closed yesterday");
+    expect(closedAgo(now - 4 * 24 * 60 * 60_000, now)).toBe("Closed 4 days ago");
   });
 });

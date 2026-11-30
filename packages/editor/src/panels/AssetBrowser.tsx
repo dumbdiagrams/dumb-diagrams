@@ -24,11 +24,11 @@ const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
   "cloud-agnostic": "Cloud-agnostic",
 };
 
-const RECENT_KEY = "dumb-diagrams.recent-assets";
-const FAVORITE_KEY = "dumb-diagrams.favorite-assets";
+export const RECENT_KEY = "dumb-diagrams.recent-assets";
+export const FAVORITE_KEY = "dumb-diagrams.favorite-assets";
 const ASSET_PAGE_SIZE = 80;
 
-function readIds(key: string): string[] {
+export function readIds(key: string): string[] {
   try {
     const raw = localStorage.getItem(key);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
@@ -42,7 +42,7 @@ function readIds(key: string): string[] {
   }
 }
 
-function writeIds(key: string, ids: string[]) {
+export function writeIds(key: string, ids: string[]) {
   try {
     localStorage.setItem(key, JSON.stringify(ids.slice(0, 24)));
   } catch {
@@ -50,12 +50,12 @@ function writeIds(key: string, ids: string[]) {
   }
 }
 
-function rememberRecent(type: string) {
+export function rememberRecent(type: string) {
   const next = [type, ...readIds(RECENT_KEY).filter((id) => id !== type)];
   writeIds(RECENT_KEY, next);
 }
 
-function toggleFavorite(type: string) {
+export function toggleFavorite(type: string) {
   const current = readIds(FAVORITE_KEY);
   const next = current.includes(type) ? current.filter((id) => id !== type) : [type, ...current];
   writeIds(FAVORITE_KEY, next);

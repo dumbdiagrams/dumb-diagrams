@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { ASYNC_DOCS, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { diskSource, linkMockFile, setDiskSource } from "./support/mock-file";
 
 async function disableAutoSave(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "File", exact: true }).click();
@@ -18,25 +19,7 @@ test("prompts before overwriting a file changed on disk", async ({ page }) => {
   const original = readFileSync(ASYNC_DOCS, "utf8");
   const edited = original.replace("diagram async-docs", "diagram edited");
   const external = original.replace("diagram async-docs", "diagram external");
-  await page.addInitScript((source) => {
-    const state = { source };
-    Object.assign(window, {
-      __mockDisk: state,
-      showOpenFilePicker: async () => [{
-        kind: "file",
-        name: "async-docs.dgm",
-        getFile: async () => new File([state.source], "async-docs.dgm", { type: "text/plain" }),
-        createWritable: async () => ({
-          write: async (next: string) => { state.source = next; },
-          close: async () => undefined,
-        }),
-      }],
-    });
-  }, original);
-  await page.goto("/");
-  await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Open .dgm", exact: true }).click();
-  await waitForStudioReady(page);
+  await linkMockFile(page, { source: original, filename: "async-docs.dgm" });
   await expect(page.locator(".workspace-tab.is-active")).toContainText("Async Docs");
   await disableAutoSave(page);
 
@@ -46,9 +29,7 @@ test("prompts before overwriting a file changed on disk", async ({ page }) => {
   await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
   await page.keyboard.insertText(edited);
   await editor.blur();
-  await page.evaluate((next) => {
-    (window as Window & { __mockDisk?: { source: string } }).__mockDisk!.source = next;
-  }, external);
+  await setDiskSource(page, external);
 
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Save", exact: true }).click();
@@ -66,25 +47,7 @@ test("overwrites a file changed on disk when explicitly confirmed", async ({ pag
   const original = readFileSync(ASYNC_DOCS, "utf8");
   const edited = original.replace("diagram async-docs", "diagram edited");
   const external = original.replace("diagram async-docs", "diagram external");
-  await page.addInitScript((source) => {
-    const state = { source };
-    Object.assign(window, {
-      __mockDisk: state,
-      showOpenFilePicker: async () => [{
-        kind: "file",
-        name: "async-docs.dgm",
-        getFile: async () => new File([state.source], "async-docs.dgm", { type: "text/plain" }),
-        createWritable: async () => ({
-          write: async (next: string) => { state.source = next; },
-          close: async () => undefined,
-        }),
-      }],
-    });
-  }, original);
-  await page.goto("/");
-  await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Open .dgm", exact: true }).click();
-  await waitForStudioReady(page);
+  await linkMockFile(page, { source: original, filename: "async-docs.dgm" });
   await disableAutoSave(page);
 
   const drawer = await openSourceDrawer(page);
@@ -93,9 +56,7 @@ test("overwrites a file changed on disk when explicitly confirmed", async ({ pag
   await page.keyboard.press(process.platform === "darwin" ? "Meta+A" : "Control+A");
   await page.keyboard.insertText(edited);
   await editor.blur();
-  await page.evaluate((next) => {
-    (window as Window & { __mockDisk?: { source: string } }).__mockDisk!.source = next;
-  }, external);
+  await setDiskSource(page, external);
 
   await page.getByRole("button", { name: "File", exact: true }).click();
   await page.getByRole("menuitem", { name: "Save", exact: true }).click();
@@ -103,9 +64,7 @@ test("overwrites a file changed on disk when explicitly confirmed", async ({ pag
   await conflict.getByRole("button", { name: "Overwrite anyway", exact: true }).click();
 
   await expect(conflict).toBeHidden();
-  expect(await page.evaluate(() => (
-    window as Window & { __mockDisk: { source: string } }
-  ).__mockDisk.source)).toBe(edited);
+  expect(await diskSource(page)).toBe(edited);
 });
 
 test("surfaces local persistence degradation without blocking editing", async ({ page }) => {

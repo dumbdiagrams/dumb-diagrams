@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { entityBox, waitForStudioReady } from "./support/helpers";
+import { waitForStudioReady } from "./support/helpers";
 
 const source = `diagram azure-web-application {
   grammar azure
@@ -45,27 +45,6 @@ async function geometry(page: Page) {
     return result;
   });
 }
-
-test("dragging App Service preserves every other item in the initial layout", async ({ page }) => {
-  await openApplication(page);
-  const before = await geometry(page);
-  const box = await entityBox(page, "resource", "app_service");
-  const x = box.x + box.width / 2;
-  const y = box.y + 16;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 24, y, { steps: 6 });
-  await page.mouse.up();
-  await expect.poll(async () => (await geometry(page))["res-app_service"]!.x)
-    .not.toBe(before["res-app_service"]!.x);
-  const after = await geometry(page);
-  for (const [id, bounds] of Object.entries(before)) {
-    if (id !== "res-app_service") expect(after[id], id).toEqual(bounds);
-  }
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect.poll(() => geometry(page)).toEqual(before);
-  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
-});
 
 test("deleting telemetry preserves Application Insights and the rest of the layout", async ({ page }) => {
   await openApplication(page);

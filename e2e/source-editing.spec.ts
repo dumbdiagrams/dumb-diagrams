@@ -15,7 +15,7 @@ async function replaceSource(page: Page, source: string) {
   return drawer;
 }
 
-test("keeps the last valid canvas and blocks save until source is repaired", async ({ page }) => {
+test("keeps the last valid canvas and blocks save until source is repaired @hosted-smoke", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
   await waitForStudioReady(page);

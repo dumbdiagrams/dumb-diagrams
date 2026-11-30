@@ -75,6 +75,30 @@ contract and that removing any required component or relationship is reported.
 Hard prompts must pass completeness even while their routing findings remain
 baselined.
 
+## Playwright E2E suites
+
+Install Playwright Chromium once before running browser tests locally:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+| Command | Config & Scope | What it verifies |
+| --- | --- | --- |
+| `pnpm test:e2e` | `playwright.config.ts` (`e2e/`, `chromium` project) | Full local Studio E2E suite (canvas interactions, catalog, source sync, live file sync, exports, workspace recovery). |
+| `pnpm test:e2e:hosted` | `playwright.hosted.config.ts` (`e2e-hosted/` + `@hosted-smoke` in `e2e/`) | Hosted Studio production build with CSP/security headers: full `hosted-shell` onboarding/Quick Tour/privacy suite plus `@hosted-smoke` editor smoke checks. |
+| `pnpm test:e2e:packed` | `playwright.packed.config.ts` (`e2e-packed/`) | End-to-end journey against a packed `create-dumb-diagrams` CLI tarball (`init` → `studio` → edit/save). |
+| `pnpm test:e2e:compat` | `playwright.config.ts` (`webkit` project) | WebKit browser compatibility checks for local Studio. |
+| `pnpm --filter @dumb-diagrams/website test:e2e` | `packages/website/playwright.config.ts` (`packages/website/e2e/`) | Static website & docs interactions (hero journey, Studio mockup, routing exhibit, examples, mobile nav, analytics consent, `/404.html`, loopback Studio link). Pass `--project=chromium` to match CI. |
+
+In GitHub Actions (`.github/workflows/ci.yml`), the `e2e` job builds the packages
+and runs `pnpm test:e2e` across 3 parallel shards with
+`PLAYWRIGHT_USE_PREVIEW=true` (`pnpm test:e2e --shard=<1|2|3>/3`). The
+`e2e-packed`, `hosted-studio` (`pnpm test:e2e:hosted`), and `website`
+(`pnpm --filter @dumb-diagrams/website test:e2e --project=chromium`) suites run
+as separate required CI jobs. Locally, `pnpm ci:e2e` runs `pnpm build`,
+`pnpm test:e2e`, `pnpm test:e2e:packed`, and `pnpm test:e2e:hosted`.
+
 ## Test the packed CLI manually
 
 ```bash

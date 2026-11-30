@@ -2,7 +2,14 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { ASYNC_DOCS, openSourceDrawer, settledWorldTransform, waitForStudioReady } from "./support/helpers";
+import {
+  diskSource,
+  installMockDisk,
+  linkMockFile as linkSharedMockFile,
+  setDiskSource,
+  setDiskUnreadable,
+} from "./support/mock-file";
 
 const initialSource = readFileSync(ASYNC_DOCS, "utf8");
 
@@ -19,66 +26,11 @@ view default {
 }
 
 async function linkMockFile(page: Page) {
-  await page.addInitScript((source) => {
-    const state = { source, reads: 0, unreadable: false };
-    Object.assign(window, {
-      __mockDisk: state,
-      showOpenFilePicker: async () => [{
-        kind: "file",
-        name: "live-sync.dgm",
-        getFile: async () => {
-          state.reads += 1;
-          if (state.unreadable) throw new Error("mock disk read failed");
-          return new File([state.source], "live-sync.dgm", {
-            type: "text/plain",
-            lastModified: 1,
-          });
-        },
-        createWritable: async () => ({
-          write: async (next: string) => { state.source = next; },
-          close: async () => undefined,
-        }),
-      }],
-    });
-  }, initialSource);
-  await page.goto("/");
-  await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Open .dgm", exact: true }).click();
-  await waitForStudioReady(page);
-  await expect(page.getByRole("button", { name: "Reload from disk", exact: true })).toBeVisible();
-}
-
-async function setDiskSource(page: Page, source: string) {
-  await page.evaluate((next) => {
-    (window as Window & { __mockDisk: { source: string } }).__mockDisk.source = next;
-  }, source);
-}
-
-async function setDiskUnreadable(page: Page, unreadable: boolean) {
-  await page.evaluate((value) => {
-    (window as Window & { __mockDisk: { unreadable: boolean } }).__mockDisk.unreadable = value;
-  }, unreadable);
+  await linkSharedMockFile(page, { source: initialSource, filename: "live-sync.dgm" });
 }
 
 async function worldTransform(page: Page) {
   return page.locator(".canvas-world").getAttribute("style");
-}
-
-/** Wheel motion glides over a few frames; wait for it to come to rest. */
-async function settledWorldTransform(page: Page) {
-  let previous = await worldTransform(page);
-  await expect
-    .poll(
-      async () => {
-        const current = await worldTransform(page);
-        const settled = current === previous;
-        previous = current;
-        return settled;
-      },
-      { intervals: [250] },
-    )
-    .toBe(true);
-  return previous;
 }
 
 test("refreshes a clean linked file after a quiet burst of disk writes", async ({ page }) => {
@@ -262,4 +214,35 @@ test("the status stays Live across tab switches and a second linked file", async
   await expect(page.getByText("Live", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /live-sync\.dgm/ }).last().click();
   await expect(page.getByText("Live", { exact: true })).toBeVisible();
+});
+
+test("shows hover/focus cards for Browser only and Live pills and transitions via Save As", async ({ page }) => {
+  await installMockDisk(page, {
+    source: initialSource,
+    filename: "saved-live.dgm",
+    installSavePicker: true,
+  });
+  await page.goto("/");
+  await waitForStudioReady(page);
+  const title = page.getByRole("textbox", { name: "Diagram name", exact: true });
+  await title.fill("Unsaved Draft");
+  await title.press("Enter");
+
+  const saveAsPill = page.getByRole("button", { name: "Save As", exact: true });
+  await expect(saveAsPill).toContainText("Browser only");
+  await saveAsPill.focus();
+  const browserCard = page.locator(".file-sync-card[role='tooltip']");
+  await expect(browserCard).toContainText("Not saved to a file yet");
+  await expect(browserCard).toContainText("Click to Save As.");
+
+  await saveAsPill.click();
+  const livePill = page.getByRole("button", { name: "Reload from disk", exact: true });
+  await expect(livePill).toContainText("Live");
+  await expect.poll(() => diskSource(page)).toContain("diagram");
+
+  await livePill.hover();
+  const liveCard = page.locator(".file-sync-card[role='tooltip']");
+  await expect(liveCard).toContainText("Live sync is on");
+  await expect(liveCard).toContainText("saved-live.dgm");
+  await expect(liveCard).toContainText("Click to check for changes now.");
 });

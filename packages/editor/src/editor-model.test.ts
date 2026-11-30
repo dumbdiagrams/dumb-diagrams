@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DIAGRAM_LIMITS, getDefaultView } from "@dumb-diagrams/runtime/core";
+import { getDefaultView } from "@dumb-diagrams/runtime/core";
 import { createAsyncDocsFixture } from "@dumb-diagrams/runtime/test-fixtures";
 import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
@@ -57,7 +57,6 @@ import {
   updateEdgePreservingLayout,
 } from "./editor-model.js";
 import { addGroupResult, addResourceResult, canPlaceCatalogEntry } from "./model/catalog-placement.js";
-import { importSvgAssetResult } from "./model/asset-import.js";
 import { pasteClipboardResult, serializeClipboardResult } from "./model/clipboard.js";
 import {
   canGroupSelection,
@@ -320,6 +319,8 @@ describe("editor commands", () => {
       color: "purple",
       fill: "none",
     });
+    const borderless = setBoundaryAppearance(next, "use1", { style: "none" });
+    expect(borderless.groups.find((group) => group.id === "use1")?.style).toBe("none");
     expect(setBoundaryAppearance(doc, "missing", { color: "red" })).toBe(doc);
   });
 
@@ -528,19 +529,6 @@ describe("editor commands", () => {
     ]);
     expect(next.edges.some((edge) => edge.id === "e1")).toBe(false);
     expect(next.edges.some((edge) => edge.id === "e2")).toBe(false);
-  });
-
-  it("imports sanitized svg assets with deduplication", () => {
-    const doc = createAsyncDocsFixture();
-    const svg = '<svg viewBox="0 0 32 32"><rect width="32" height="32"/></svg>';
-    const first = importSvgAssetResult(doc, svg);
-    expect(first.isOk()).toBe(true);
-    if (first.isErr()) return;
-    const second = importSvgAssetResult(first.value.doc, svg);
-    expect(second.isOk()).toBe(true);
-    if (second.isErr()) return;
-    expect(first.value.assetId).toBe(second.value.assetId);
-    expect(first.value.doc.assets).toHaveLength(1);
   });
 
   it("aligns selection to a shared edge", () => {
@@ -1470,36 +1458,6 @@ describe("editor commands", () => {
     const normal = setResourceIconSize(small, "client", "normal");
     expect(normal.resources.find((candidate) => candidate.id === "client")?.role).toBe("primary");
     expect(resourceIconSize(normal.resources.find((c) => c.id === "client")!)).toBe("normal");
-  });
-
-  it("rejects oversized and structurally invalid clipboard payloads", () => {
-    const doc = createAsyncDocsFixture();
-    const oversized = pasteClipboardResult(doc, "x".repeat(DIAGRAM_LIMITS.clipboardBytes + 1), { x: 0, y: 0 });
-    expect(oversized.isErr() && oversized.error.code).toBe("clipboard-too-large");
-    const malformed = pasteClipboardResult(
-      doc,
-      JSON.stringify({
-        type: "dumb-diagrams/clipboard",
-        resources: [{ resource: { id: 42 } }],
-      }),
-      { x: 0, y: 0 },
-    );
-    expect(malformed.isErr() && malformed.error.code).toBe("clipboard-invalid-resource");
-  });
-
-  it("rejects a paste when the merged document would exceed an object limit", () => {
-    const doc = createAsyncDocsFixture();
-    while (doc.resources.length < DIAGRAM_LIMITS.resources) {
-      const id = `extra-${doc.resources.length}`;
-      doc.resources.push({ id, type: "cloud-agnostic.actor", label: { role: id }, role: "primary", props: {} });
-    }
-    const source = createAsyncDocsFixture();
-    const serialized = serializeClipboardResult(source, [{ kind: "resource", id: source.resources[0]!.id }]);
-    expect(serialized.isOk()).toBe(true);
-    if (serialized.isErr()) return;
-    const pasted = pasteClipboardResult(doc, serialized.value, { x: 0, y: 0 });
-    expect(pasted.isErr() && pasted.error.code).toBe("clipboard-document-invalid");
-    expect(doc.resources).toHaveLength(DIAGRAM_LIMITS.resources);
   });
 });
 

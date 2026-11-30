@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, SIMPLE_SERVERLESS, waitForStudioReady } from "./support/helpers";
+import {
+  ASYNC_DOCS,
+  SIMPLE_SERVERLESS,
+  readPersistedWorkspace,
+  settledWorldTransform,
+  waitForStudioReady,
+} from "./support/helpers";
 
 async function openDiagram(page: Page, path: string, tabCount: number) {
   await page.locator('input[type="file"][accept=".dgm,text/plain"]').setInputFiles(path);
@@ -14,7 +20,7 @@ function renderedIds(page: Page) {
     .evaluateAll((elements) => elements.map((element) => element.id).sort());
 }
 
-test("a first visit to a tab never shows the previous tab's diagram", async ({ page }) => {
+test("a first visit to a tab never shows the previous tab's diagram @hosted-smoke", async ({ page }) => {
   await page.goto("/");
   await waitForStudioReady(page);
   await openDiagram(page, ASYNC_DOCS, 2);
@@ -25,7 +31,7 @@ test("a first visit to a tab never shows the previous tab's diagram", async ({ p
 
   // A reload empties the compilation cache. Only the active tab is compiled again.
   await expect(page.locator(".workspace-tab.is-active")).toBeVisible();
-  await page.waitForTimeout(1_000);
+  await expect.poll(async () => (await readPersistedWorkspace(page))?.tabs?.length ?? 0).toBe(3);
   await page.reload();
   await waitForStudioReady(page);
   await expect.poll(() => renderedIds(page)).toEqual(secondIds);
@@ -55,12 +61,11 @@ test("a first visit to a tab never shows the previous tab's diagram", async ({ p
 
   // The first visit frames the right diagram, so a revisit has nothing to correct.
   const world = page.locator(".canvas-world");
-  await page.waitForTimeout(500);
-  const framed = await world.getAttribute("style");
+  const framed = await settledWorldTransform(page);
   await page.getByRole("tab").nth(2).click();
   await expect.poll(() => renderedIds(page)).toEqual(secondIds);
   await page.getByRole("tab").nth(1).click();
   await expect.poll(() => renderedIds(page)).toEqual(firstIds);
-  await page.waitForTimeout(500);
-  await expect(world).toHaveAttribute("style", framed!);
+  expect(await settledWorldTransform(page)).toBe(framed);
+  await expect(world).toHaveAttribute("style", framed);
 });

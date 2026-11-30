@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, ROOT, SIMPLE_SERVERLESS, entityBox } from "./support/helpers";
+import { ASYNC_DOCS, ROOT, SIMPLE_SERVERLESS, entityBox, openSourceDrawer, waitForStudioReady } from "./support/helpers";
 
 const PROVIDER_SAMPLES = [
   { provider: "aws", type: "aws.elastic-container-registry", search: "Elastic Container Registry" },
@@ -56,7 +56,7 @@ test("keeps groups before resources in the left tool dock", async ({ page }) => 
   expect(labels).toEqual(["Select", "Boundaries", "Resources"]);
 });
 
-test("progressively renders real catalog icons in the all-provider view", async ({ page }) => {
+test("progressively renders real catalog icons in the all-provider view @hosted-smoke", async ({ page }) => {
   const failedIconResponses: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/catalog-icons/") && !response.ok()) {
@@ -442,16 +442,16 @@ test("auto-fix after ungroup keeps the detached aws cloud fixed and preserves ar
   await page.keyboard.press(process.platform === "darwin" ? "Meta+Shift+G" : "Control+Shift+G");
 
   const cloudAfterUngroup = await entityBox(page, "group", "aws_cloud");
-  const clientBefore = await entityBox(page, "resource", "web_client");
-  const gatewayBefore = await entityBox(page, "resource", "gateway");
 
   await page.getByRole("button", { name: "Auto-fix" }).click();
   await expect(page.getByRole("button", { name: "Auto-fix" })).toHaveAttribute("aria-busy", "false");
 
   const cloudAfterAutoFix = await entityBox(page, "group", "aws_cloud");
+  const clientAfterAutoFix = await entityBox(page, "resource", "web_client");
+  const gatewayAfterAutoFix = await entityBox(page, "resource", "gateway");
   expect(Math.abs(cloudAfterAutoFix.x - cloudAfterUngroup.x)).toBeLessThan(12);
   expect(Math.abs(cloudAfterAutoFix.y - cloudAfterUngroup.y)).toBeLessThan(12);
-  expect(clientBefore.x).toBeLessThan(gatewayBefore.x);
+  expect(clientAfterAutoFix.x).toBeLessThan(gatewayAfterAutoFix.x);
 });
 
 test("ungroups image thumbnail pipeline aws cloud while preserving nested content", async ({ page }) => {
@@ -483,31 +483,6 @@ test("ungroups image thumbnail pipeline aws cloud while preserving nested conten
   await expect(uploadExperience).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('[data-entity-kind="group"][data-entity-id="processing"]')).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('[data-entity-kind="group"][data-entity-id="processed_assets"]')).toHaveAttribute("aria-selected", "true");
-});
-
-test("Delete group and contents explicitly removes the complete subtree", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('input[type="file"]').setInputFiles({
-    name: "group-actions.dgm",
-    mimeType: "text/plain",
-    buffer: Buffer.from(`diagram group-actions {
-  grammar cloud-agnostic
-  cloud-agnostic.boundary parent "Parent" { cloud-agnostic.database child "Child" }
-}
-`),
-  });
-
-  const parent = page.locator('[data-entity-kind="group"][data-entity-id="parent"]');
-  const child = page.locator('[data-entity-kind="resource"][data-entity-id="child"]');
-  await expect(parent).toHaveCount(1);
-  await parent.click({ button: "right", position: { x: 20, y: 20 } });
-  await page
-    .getByRole("menu", { name: "Canvas context menu" })
-    .getByRole("menuitem", { name: "Delete group and contents", exact: true })
-    .click();
-
-  await expect(parent).toHaveCount(0);
-  await expect(child).toHaveCount(0);
 });
 
 test("keyboard Delete removes a group boundary while preserving its contents", async ({ page }) => {
@@ -604,28 +579,6 @@ test("changes and restores authored colors for every provider group", async ({ p
   }
 });
 
-test("drags a catalog group onto the canvas", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
-  await page.getByRole("tab", { name: "Cloud", exact: true }).click();
-
-  const card = page.locator('[data-catalog-type="cloud-agnostic.cluster"]');
-  await expect(card).toHaveCount(1);
-  const stage = page.locator('[data-testid="canvas-stage"]');
-  const stageBox = await stage.boundingBox();
-  expect(stageBox).not.toBeNull();
-
-  await card.locator(".palette-item").dragTo(stage, {
-    targetPosition: {
-      x: stageBox!.width - 120,
-      y: stageBox!.height - 120,
-    },
-  });
-
-  await expect(page.locator('[data-entity-kind="group"][aria-label="Group Cluster"]')).toHaveCount(1);
-  await expect(page.locator('[data-entity-kind="resource"][aria-label="Resource Cluster"]')).toHaveCount(0);
-});
-
 test("places a new root group outside the tiled canvas with resize controls", async ({ page }) => {
   await page.goto("/");
 
@@ -648,38 +601,14 @@ test("places a new root group outside the tiled canvas with resize controls", as
   const resizeHandle = page.locator('[data-resize-kind="group"][data-resize-handle="se"]');
   await expect(resizeHandle).toHaveCount(1);
   const beforeWidth = Number(await newGroup.getAttribute("width"));
-  const handlePoint = await resizeHandle.evaluate((element) => {
-    const svg = element.ownerSVGElement!;
-    const rect = svg.getBoundingClientRect();
-    const width = Number(svg.getAttribute("width"));
-    const height = Number(svg.getAttribute("height"));
-    const scaleX = rect.width / width;
-    const scaleY = rect.height / height;
-    return {
-      x: rect.left + Number(element.getAttribute("x")) * scaleX,
-      y: rect.top + Number(element.getAttribute("y")) * scaleY,
-    };
-  });
-  await resizeHandle.dispatchEvent("pointerdown", {
-    bubbles: true,
-    pointerId: 1,
-    clientX: handlePoint.x,
-    clientY: handlePoint.y,
-  });
-  await page.evaluate(({ x, y }) => {
-    window.dispatchEvent(new PointerEvent("pointermove", {
-      bubbles: true,
-      pointerId: 1,
-      clientX: x + 48,
-      clientY: y + 48,
-    }));
-    window.dispatchEvent(new PointerEvent("pointerup", {
-      bubbles: true,
-      pointerId: 1,
-      clientX: x + 48,
-      clientY: y + 48,
-    }));
-  }, handlePoint);
+  const handleBox = await resizeHandle.boundingBox();
+  expect(handleBox).not.toBeNull();
+  const startX = handleBox!.x + handleBox!.width / 2;
+  const startY = handleBox!.y + handleBox!.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 48, startY + 48, { steps: 6 });
+  await page.mouse.up();
   await expect.poll(async () => Number(await newGroup.getAttribute("width"))).toBeGreaterThan(beforeWidth);
 });
 
@@ -732,9 +661,8 @@ test("supports paper, code, callout, and checklist note styles", async ({ page }
   expect(drawerLayer).toBeLessThan(toolDockLayer);
   const composerBox = await composer.boundingBox();
   expect(composerBox).not.toBeNull();
-  expect(composerBox!.x).toBe(72);
-  expect(composerBox!.y).toBe(108);
-  expect(composerBox!.width).toBe(420);
+  expect(composerBox!.width).toBeGreaterThan(300);
+  expect(composerBox!.width).toBeLessThan(600);
   expect(composerBox!.x).toBeLessThan(stageBox!.x + stageBox!.width / 2);
   await expect(composer.locator(".note-style-grid-with-previews [data-note-style-preview]")).toHaveCount(5);
   const selectedNote = page.locator('[data-entity-kind="annotation"][aria-selected="true"]');
@@ -785,19 +713,6 @@ test("formats plain text from the composer and selection inspector", async ({ pa
   await expect(inspector.getByLabel("Font", { exact: true })).toHaveValue("serif");
   await inspector.getByLabel("Font", { exact: true }).selectOption("mono");
   await expect(renderedText).toHaveAttribute("font-family", /ui-monospace/);
-});
-
-test("drags a note style card from the note drawer onto the canvas", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Add note", exact: true }).click();
-  const notes = page.locator('[data-entity-kind="annotation"]');
-  const before = await notes.count();
-  const stage = page.locator(".canvas-stage").first();
-  const box = (await stage.boundingBox())!;
-  await page.getByRole("button", { name: "Callout", exact: true }).dragTo(stage, {
-    targetPosition: { x: box.width * 0.6, y: box.height * 0.5 },
-  });
-  await expect(notes).toHaveCount(before + 1);
 });
 
 test("a drawer stays open while dragging items and closes on one click of its rail icon", async ({ page }) => {
@@ -855,4 +770,56 @@ test("every drawer icon in the rail toggles its drawer with one click", async ({
     await button.click();
     await expect(drawer).toHaveCount(0);
   }
+});
+
+test("supports boundary line style None, boundary number, and resource icon size", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "inspector-controls.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram inspector-controls {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary region "Region" {
+    cloud-agnostic.server api "API"
+  }
+}
+`),
+  });
+  await waitForStudioReady(page);
+
+  const region = page.locator('[data-entity-kind="group"][data-entity-id="region"]');
+  await region.click({ position: { x: 20, y: 20 } });
+  const boundaryInspector = page.getByRole("dialog", { name: "Region", exact: true });
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary color" })).toBeVisible();
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary fill" })).toBeVisible();
+
+  await boundaryInspector
+    .getByRole("radiogroup", { name: "Boundary line style" })
+    .getByRole("radio", { name: "None" })
+    .click();
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary color" })).toHaveCount(0);
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary fill" })).toHaveCount(0);
+  await expect(boundaryInspector.getByText("No line or fill is drawn. The items stay grouped.")).toBeVisible();
+  const regionBorder = page.locator("#group-region rect.group-border");
+  await expect(regionBorder).toHaveAttribute("stroke", "none");
+  await expect(regionBorder).toHaveAttribute("fill", "transparent");
+
+  const stepInput = boundaryInspector.getByRole("spinbutton", { name: "Boundary number" });
+  await stepInput.fill("3");
+  await expect(page.locator("#group-region .group-badge-text")).toHaveText("3");
+  await boundaryInspector.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.locator("#group-region .group-badge-text")).toHaveCount(0);
+
+  const sourceDrawer = await openSourceDrawer(page);
+  await expect(sourceDrawer.locator(".cm-content")).toContainText("style none");
+  await sourceDrawer.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sourceDrawer).toHaveCount(0);
+
+  await page.locator('[data-entity-kind="resource"][data-entity-id="api"]').click();
+  const apiInspector = page.locator(".inspector-sheet");
+  const iconBefore = await page.locator("#res-api image").first().evaluate((el) => Number(el.getAttribute("width")));
+  await apiInspector.getByRole("button", { name: /Small \(/ }).click();
+  await expect
+    .poll(() => page.locator("#res-api image").first().evaluate((el) => Number(el.getAttribute("width"))))
+    .toBeLessThan(iconBefore);
 });

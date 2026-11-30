@@ -23,8 +23,13 @@ import { isSelected } from "../editor-model";
 import { dragSelection, outermostMovableBoundary } from "../model/grouping";
 import type { Selection, SelectionItem } from "../model/types";
 import { snapCoordinate } from "../grid.js";
-import { nearestEdgeIdAt, nearestNodePortAt, resolvePortPointerAction } from "./edge-targeting.js";
-import { anchorOrthogonalRouteEndpoints, collapseOrthogonalRoute, moveOrthogonalBend } from "./route-editing.js";
+import { attachmentPoints, nearestEdgeIdAt, nearestNodePortAt, resolvePortPointerAction } from "./edge-targeting.js";
+import {
+  anchorOrthogonalRouteEndpoints,
+  collapseOrthogonalRoute,
+  moveOrthogonalBend,
+  segmentStep,
+} from "./route-editing.js";
 import {
   distanceToResource,
   marqueeSelectionCandidates,
@@ -1849,14 +1854,6 @@ export function resizeHandles(
   ];
 }
 
-/** Connector segments move relative to where they started, in fine steps, so a drag never jumps to a far grid line. */
-const SEGMENT_SNAP_STEP = 4;
-
-function segmentStep(delta: number, snapToGrid: boolean, free: boolean): number {
-  const step = snapToGrid && !free ? SEGMENT_SNAP_STEP : 1;
-  return Math.round(delta / step) * step;
-}
-
 function beginSegmentMove(
   event: React.PointerEvent<SVGElement>,
   zoom: number,
@@ -1958,31 +1955,6 @@ function beginPointMove(
 
 /** Hit circles stay inside half the 12-unit spacing between neighbouring dots so they never overlap. */
 const PORT_HIT_RADIUS = 5.5;
-
-/**
- * Connector ends the router placed between the three standard dots, for example to keep a connector straight
- * or to separate two connectors on one face. Showing a dot there keeps every arrow visibly attached to one.
- */
-function attachmentPoints(
-  nodeId: string,
-  icon: { x: number; y: number; w: number; h: number },
-  edges: ReadonlyArray<{ source: string; target: string; points: Point[] }>,
-): Point[] {
-  const anchors = portAnchors(icon);
-  const found = new Map<string, Point>();
-  for (const edge of edges) {
-    const ends = [
-      ...(edge.source === nodeId && edge.points[0] ? [edge.points[0]] : []),
-      ...(edge.target === nodeId && edge.points.length > 1 ? [edge.points[edge.points.length - 1]!] : []),
-    ];
-    for (const end of ends) {
-      if (anchors.some((anchor) => Math.abs(anchor.point.x - end.x) < 0.75 && Math.abs(anchor.point.y - end.y) < 0.75))
-        continue;
-      found.set(`${Math.round(end.x * 2)}:${Math.round(end.y * 2)}`, end);
-    }
-  }
-  return [...found.values()];
-}
 
 function portPoints(rect: { x: number; y: number; w: number; h: number }) {
   return portAnchors(rect);

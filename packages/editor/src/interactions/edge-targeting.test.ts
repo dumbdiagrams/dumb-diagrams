@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  attachmentPoints,
   nearestEdgeIdAt,
   nearestNodePortAt,
   endpointForSelectedEdgePort,
@@ -163,5 +164,51 @@ describe("resolvePortPointerAction", () => {
         offset: 0.5,
       }),
     ).toEqual({ type: "complete-pending" });
+  });
+});
+
+describe("attachmentPoints", () => {
+  const icon = { x: 100, y: 100, w: 48, h: 48 };
+
+  it("returns off-anchor edge endpoints and omits standard port anchors and duplicates", () => {
+    const points = attachmentPoints("api", icon, [
+      // Standard east midpoint anchor (148, 124) should be omitted.
+      {
+        source: "api",
+        target: "db",
+        points: [
+          { x: 148, y: 124 },
+          { x: 240, y: 124 },
+        ],
+      },
+      // Custom offset along east face (148, 118) should be returned once despite two edges.
+      {
+        source: "api",
+        target: "cache",
+        points: [
+          { x: 148, y: 118 },
+          { x: 240, y: 118 },
+        ],
+      },
+      {
+        source: "queue",
+        target: "api",
+        points: [
+          { x: 240, y: 118 },
+          { x: 148, y: 118 },
+        ],
+      },
+      // Unrelated edge is ignored.
+      {
+        source: "db",
+        target: "cache",
+        points: [
+          { x: 240, y: 124 },
+          { x: 300, y: 124 },
+        ],
+      },
+    ]);
+
+    expect(points).toEqual([{ x: 148, y: 118 }]);
   });
 });

@@ -54,3 +54,23 @@ test("oversized DPI-scaled raster exports fail visibly without closing the dialo
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Export PNG", exact: true })).toBeEnabled();
 });
+
+test("loads the live preview image and updates preview state for appearance and transparency", async ({ page }) => {
+  const dialog = await openExport(page);
+  const previewImg = dialog.getByRole("img", { name: "Preview of the exported diagram" });
+  await expect(previewImg).toBeVisible();
+  await expect
+    .poll(() => previewImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+
+  const previewSheet = dialog.locator(".export-preview-sheet");
+  await expect(dialog.locator(".export-preview-caption")).toContainText("Preview · Light");
+  await expect(previewSheet).not.toHaveClass(/is-dark/);
+
+  await dialog.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(dialog.locator(".export-preview-caption")).toContainText("Preview · Dark");
+  await expect(previewSheet).toHaveClass(/is-dark/);
+
+  await dialog.getByRole("checkbox", { name: "Transparent background" }).check();
+  await expect(previewSheet).toHaveClass(/is-transparent/);
+});

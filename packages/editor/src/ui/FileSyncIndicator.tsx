@@ -12,7 +12,11 @@ function supportsLiveSync() {
 }
 
 /** Hover card copy for the two states people ask about most. */
-function hoverCard(status: IndicatorStatus, filename: string | undefined) {
+export function hoverCard(
+  status: IndicatorStatus,
+  filename: string | undefined,
+  liveSyncSupported: boolean = supportsLiveSync(),
+) {
   const file = filename ?? "the linked .dgm file";
   if (status === "watching") {
     return {
@@ -22,7 +26,7 @@ function hoverCard(status: IndicatorStatus, filename: string | undefined) {
     };
   }
   if (status === "browser-only") {
-    return supportsLiveSync()
+    return liveSyncSupported
       ? {
           title: "Not saved to a file yet",
           body: "This diagram only lives in this browser tab. Save it as a .dgm file to turn on live sync with your editor and coding agent.",

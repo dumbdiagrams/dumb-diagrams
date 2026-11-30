@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { ASYNC_DOCS, openSourceDrawer, readPersistedWorkspace, waitForStudioReady } from "./support/helpers";
+import { diskSource, linkMockFile as linkSharedMockFile, setDiskSource } from "./support/mock-file";
 
 const initialSource = readFileSync(ASYNC_DOCS, "utf8");
 
@@ -15,76 +16,7 @@ function diagram(name: string, resource: string) {
 }
 
 async function linkMockFile(page: Page) {
-  await page.addInitScript((source) => {
-    const state = {
-      source,
-      writes: [] as string[],
-      reads: 0,
-      staged: null as string | null,
-      failNextClose: false,
-      permission: "granted" as PermissionState,
-      permissionRequests: 0,
-      permissionModes: [] as string[],
-      denyPermission: false,
-      createWritableCalls: 0,
-    };
-    Object.assign(window, {
-      __mockDisk: state,
-      showOpenFilePicker: async () => [{
-        kind: "file",
-        name: "autosave.dgm",
-        queryPermission: async () => state.permission,
-        requestPermission: async (options: { mode?: string }) => {
-          state.permissionRequests += 1;
-          state.permissionModes.push(options.mode ?? "");
-          if (state.denyPermission) return "denied";
-          state.permission = "granted";
-          return state.permission;
-        },
-        getFile: async () => {
-          state.reads += 1;
-          return new File([state.source], "autosave.dgm", {
-            type: "text/plain",
-            lastModified: 1,
-          });
-        },
-        createWritable: async () => {
-          state.createWritableCalls += 1;
-          return {
-            write: async (next: string) => { state.staged = next; },
-            close: async () => {
-              if (state.failNextClose) {
-                state.failNextClose = false;
-                state.staged = null;
-                throw new Error("mock disk write failed");
-              }
-              if (state.staged !== null) {
-                state.source = state.staged;
-                state.writes.push(state.staged);
-                state.staged = null;
-              }
-            },
-            abort: async () => { state.staged = null; },
-          };
-        },
-      }],
-    });
-  }, initialSource);
-  await page.goto("/");
-  await page.getByRole("button", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Open .dgm", exact: true }).click();
-  await waitForStudioReady(page);
-  await expect(page.getByRole("button", { name: "Reload from disk", exact: true })).toBeVisible();
-}
-
-async function setDiskSource(page: Page, source: string) {
-  await page.evaluate((next) => {
-    (window as Window & { __mockDisk: { source: string } }).__mockDisk.source = next;
-  }, source);
-}
-
-async function diskSource(page: Page) {
-  return page.evaluate(() => (window as Window & { __mockDisk: { source: string } }).__mockDisk.source);
+  await linkSharedMockFile(page, { source: initialSource, filename: "autosave.dgm" });
 }
 
 async function writes(page: Page) {
@@ -294,8 +226,14 @@ test("shows Browser only for an unlinked tab without automatic downloads or save
   const local = diagram("browser_only", "browser_worker");
   const editor = await editSource(page, local);
   await expect(editor).toContainText("diagram browser_only");
+  await expect(page.locator('[data-entity-kind="resource"][data-entity-id="browser_worker"]')).toHaveCount(1);
   await expect(page.getByRole("status")).toContainText("Browser only");
-  await page.waitForTimeout(800);
+  await expect
+    .poll(async () => {
+      const state = await readPersistedWorkspace(page);
+      return state?.tabs?.some((tab) => tab.source?.includes("diagram browser_only")) ?? false;
+    })
+    .toBe(true);
   expect(downloadCount).toBe(0);
   expect(await page.evaluate(() => (
     window as Window & { __mockFallback: { savePickerCalls: number } }

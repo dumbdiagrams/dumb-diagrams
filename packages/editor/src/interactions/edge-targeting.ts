@@ -1,6 +1,6 @@
 import type { NodeGeom, Point, RoutedEdge, Side } from "@dumb-diagrams/runtime/core";
 
-import { nearestPortAnchor, normalizePortOffset, portPoint } from "@dumb-diagrams/runtime/core";
+import { nearestPortAnchor, normalizePortOffset, portAnchors, portPoint } from "@dumb-diagrams/runtime/core";
 import { projectPointToPolyline } from "@dumb-diagrams/runtime/route";
 
 const EDGE_HIT_RADIUS = 16;
@@ -152,4 +152,29 @@ function distanceToRect(point: Point, rect: { x: number; y: number; w: number; h
   const dx = Math.max(rect.x - point.x, 0, point.x - (rect.x + rect.w));
   const dy = Math.max(rect.y - point.y, 0, point.y - (rect.y + rect.h));
   return Math.hypot(dx, dy);
+}
+
+/**
+ * Connector ends the router placed between the three standard dots, for example to keep a connector straight
+ * or to separate two connectors on one face. Showing a dot there keeps every arrow visibly attached to one.
+ */
+export function attachmentPoints(
+  nodeId: string,
+  icon: { x: number; y: number; w: number; h: number },
+  edges: ReadonlyArray<{ source: string; target: string; points: Point[] }>,
+): Point[] {
+  const anchors = portAnchors(icon);
+  const found = new Map<string, Point>();
+  for (const edge of edges) {
+    const ends = [
+      ...(edge.source === nodeId && edge.points[0] ? [edge.points[0]] : []),
+      ...(edge.target === nodeId && edge.points.length > 1 ? [edge.points[edge.points.length - 1]!] : []),
+    ];
+    for (const end of ends) {
+      if (anchors.some((anchor) => Math.abs(anchor.point.x - end.x) < 0.75 && Math.abs(anchor.point.y - end.y) < 0.75))
+        continue;
+      found.set(`${Math.round(end.x * 2)}:${Math.round(end.y * 2)}`, end);
+    }
+  }
+  return [...found.values()];
 }

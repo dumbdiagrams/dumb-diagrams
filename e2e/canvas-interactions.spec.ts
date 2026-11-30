@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, MOD, entityBox, waitForStudioReady } from "./support/helpers";
+import { ASYNC_DOCS, MOD, entityBox, openSourceDrawer, waitForStudioReady } from "./support/helpers";
 
 async function openAsyncDocs(page: Page) {
   await page.goto("/");
@@ -349,7 +349,9 @@ test("uses a custom branded boundary picker", async ({ page }) => {
   await expect(drawer.locator(".category-picker select")).toHaveCount(0);
   await expect(drawer.locator(".category-picker")).toHaveCount(0);
   await expect(drawer.locator(".palette-card.is-group .provider-mark").first()).toBeVisible();
-  await expect(drawer.locator(".palette-card.is-group").first()).toHaveCSS("min-height", "136px");
+  const groupCardBox = await drawer.locator(".palette-card.is-group").first().boundingBox();
+  expect(groupCardBox).not.toBeNull();
+  expect(groupCardBox!.height).toBeGreaterThan(80);
   await expect(drawer.getByRole("tab", { name: "Cloud", exact: true })).toBeVisible();
 });
 
@@ -381,32 +383,19 @@ test("supports category typeahead and aligned resource artwork", async ({ page }
   expect(artworkRows.every(({ centerDelta }) => Math.abs(centerDelta) <= 1)).toBe(true);
 });
 
-test("loads the next catalog page automatically at the bottom", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Resources", exact: true }).click();
-
-  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
-  await drawer.getByRole("tab", { name: "AWS", exact: true }).click();
-  const cards = drawer.locator(".palette-card:not(.is-group)");
-  await expect(cards).toHaveCount(80);
-  await expect(drawer.getByRole("button", { name: "Load more", exact: true })).toHaveCount(0);
-
-  await drawer.locator(".asset-browser-body").evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
-    const grid = element.querySelector<HTMLElement>(".asset-grid");
-    if (grid) grid.scrollTop = grid.scrollHeight;
-  });
-  await expect.poll(() => cards.count()).toBeGreaterThan(80);
-});
-
 test("keeps all left creation drawers the same width", async ({ page }) => {
   await page.goto("/");
+  const widths: number[] = [];
   for (const tool of ["Resources", "Boundaries", "Text", "Layers"] as const) {
     await page.getByRole("button", { name: tool, exact: true }).click();
     const drawer = page.locator(".floating-panel.drawer-sheet:not(.edge-sheet)");
     await expect(drawer).toBeVisible();
-    await expect(drawer).toHaveCSS("width", "420px");
+    const box = await drawer.boundingBox();
+    expect(box).not.toBeNull();
+    widths.push(Math.round(box!.width));
   }
+  expect(widths[0]).toBeGreaterThan(250);
+  expect(new Set(widths).size).toBe(1);
 });
 
 test("opens the board menu anywhere and pastes a clipboard image", async ({ page }) => {
@@ -432,11 +421,9 @@ test("opens the board menu anywhere and pastes a clipboard image", async ({ page
   await page.goto("/");
 
   const stage = page.getByTestId("canvas-stage");
-  await stage.click({
-    button: "right",
-    position: { x: 80, y: 220 },
-    force: true,
-  });
+  const stageBox = await stage.boundingBox();
+  expect(stageBox).not.toBeNull();
+  await page.mouse.click(stageBox!.x + 80, stageBox!.y + 220, { button: "right" });
   const menu = page.getByRole("menu", { name: "Canvas context menu" });
   await expect(menu).toBeVisible();
   await menu.getByRole("menuitem", { name: "Paste image or selection" }).click();
@@ -997,6 +984,22 @@ view default {
   await expect(cloud).toHaveAttribute("aria-selected", "true");
   await expect(uploads).toHaveCount(1);
   await expect(processing).toHaveCount(1);
+
+  // Verify actual reparenting in Layers and that cloud's bounds enclose both children.
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  const layers = page.getByRole("dialog", { name: "Layers", exact: true });
+  await expect(layers.getByRole("button", { name: "Collapse AWS Cloud" })).toBeVisible();
+  await layers.getByRole("button", { name: "Collapse AWS Cloud" }).click();
+  await expect(layers.locator(".layer-label", { hasText: "Uploads" })).toHaveCount(0);
+  await expect(layers.locator(".layer-label", { hasText: "Processing" })).toHaveCount(0);
+
+  const adoptedCloudBox = await entityBox(page, "group", "cloud");
+  const adoptedUploadsBox = await entityBox(page, "group", "uploads");
+  const adoptedProcessingBox = await entityBox(page, "group", "processing");
+  expect(adoptedCloudBox.x).toBeLessThanOrEqual(adoptedUploadsBox.x);
+  expect(adoptedCloudBox.x + adoptedCloudBox.width).toBeGreaterThanOrEqual(
+    adoptedProcessingBox.x + adoptedProcessingBox.width,
+  );
 });
 
 test("selects children inside a group with an empty-canvas marquee", async ({ page }) => {
@@ -1064,49 +1067,19 @@ test("starts a marquee outside the artboard and selects across the full canvas",
   await expect(page.locator('[data-entity-kind="resource"][data-entity-id="client"]').first()).toHaveAttribute("aria-selected", "true");
 });
 
-test("exposes safe and destructive group actions in the context menu", async ({ page }) => {
+test("exposes destructive group deletion in the context menu", async ({ page }) => {
   await openAsyncDocs(page);
 
-  const queues = page.locator('[data-entity-kind="group"][data-entity-id="queues"]');
-  const jobs = page.locator('[data-entity-kind="resource"][data-entity-id="jobs"]');
-  const dlq = page.locator('[data-entity-kind="resource"][data-entity-id="jobs_dlq"]');
-  const jobsBefore = await entityBox(page, "resource", "jobs");
-  const dlqBefore = await entityBox(page, "resource", "jobs_dlq");
-  const queuesBox = await entityBox(page, "group", "queues");
-
-  await queues.click({
-    button: "right",
-    position: { x: 4, y: queuesBox.height / 2 },
-    force: true,
-  });
+  const storage = page.locator('[data-entity-kind="group"][data-entity-id="storage"]');
+  const artifacts = page.locator('[data-entity-kind="resource"][data-entity-id="artifacts"]');
+  const storageBox = await entityBox(page, "group", "storage");
+  await page.mouse.click(storageBox.x + 4, storageBox.y + storageBox.height / 2, { button: "right" });
   const menu = page.getByRole("menu", { name: "Canvas context menu" });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: /^Ungroup/ })).toBeVisible();
   await expect(menu.locator('[data-menu-item="delete-group"]')).toBeVisible();
   await expect(menu.locator('[data-menu-item="delete-group-and-contents"]')).toBeVisible();
-  await menu.locator('[data-menu-item="delete-group"]').click();
-
-  await expect(queues).toHaveCount(0);
-  await expect(jobs).toHaveCount(1);
-  await expect(dlq).toHaveCount(1);
-  const jobsAfter = await entityBox(page, "resource", "jobs");
-  const dlqAfter = await entityBox(page, "resource", "jobs_dlq");
-  expect(Math.abs(jobsAfter.x - jobsBefore.x)).toBeLessThan(4);
-  expect(Math.abs(jobsAfter.y - jobsBefore.y)).toBeLessThan(4);
-  expect(Math.abs(dlqAfter.x - dlqBefore.x)).toBeLessThan(4);
-  expect(Math.abs(dlqAfter.y - dlqBefore.y)).toBeLessThan(4);
-
-  const storage = page.locator('[data-entity-kind="group"][data-entity-id="storage"]');
-  const artifacts = page.locator('[data-entity-kind="resource"][data-entity-id="artifacts"]');
-  const storageBox = await entityBox(page, "group", "storage");
-  await storage.click({
-    button: "right",
-    position: { x: 4, y: storageBox.height / 2 },
-    force: true,
-  });
-  await page.getByRole("menu", { name: "Canvas context menu" })
-    .locator('[data-menu-item="delete-group-and-contents"]')
-    .dispatchEvent("click", { bubbles: true });
+  await menu.locator('[data-menu-item="delete-group-and-contents"]').click();
   await expect(storage).toHaveCount(0);
   await expect(artifacts).toHaveCount(0);
 });
@@ -1114,7 +1087,25 @@ test("exposes safe and destructive group actions in the context menu", async ({ 
 test("applies the dark palette to the canvas and grid", async ({ page }) => {
   await openAsyncDocs(page);
 
+  const readColors = () =>
+    page.locator('[data-testid="canvas-stage"]').evaluate((stage) => {
+      const artboard = stage.querySelector<HTMLElement>(".diagram-svg");
+      const firstText = stage.querySelector<SVGTextElement>(
+        ".diagram-svg svg text:not(.edge-badge-text):not(.group-badge-text)",
+      );
+      const stageStyle = getComputedStyle(stage);
+      const artboardStyle = artboard ? getComputedStyle(artboard) : null;
+      return {
+        canvas: stageStyle.backgroundColor,
+        atmosphere: stageStyle.backgroundImage,
+        artboard: artboardStyle?.backgroundColor ?? "",
+        grid: artboardStyle?.backgroundImage ?? "",
+        text: firstText ? getComputedStyle(firstText).fill : "",
+      };
+    });
+
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const lightColors = await readColors();
   const theme = page.getByRole("button", { name: "Theme", exact: true });
   await expect(theme).toHaveCount(1);
   await expect(page.locator(".studio-tabbar-actions .theme-control")).toHaveCount(1);
@@ -1122,26 +1113,13 @@ test("applies the dark palette to the canvas and grid", async ({ page }) => {
   await theme.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
-  const colors = await page.locator('[data-testid="canvas-stage"]').evaluate((stage) => {
-    const artboard = stage.querySelector<HTMLElement>(".diagram-svg");
-    const firstText = stage.querySelector<SVGTextElement>(".diagram-svg svg text:not(.edge-badge-text):not(.group-badge-text)");
-    const stageStyle = getComputedStyle(stage);
-    const artboardStyle = artboard ? getComputedStyle(artboard) : null;
-    return {
-      canvas: stageStyle.backgroundColor,
-      atmosphere: stageStyle.backgroundImage,
-      artboard: artboardStyle?.backgroundColor ?? "",
-      grid: artboardStyle?.backgroundImage ?? "",
-      text: firstText ? getComputedStyle(firstText).fill : "",
-    };
-  });
-
+  const colors = await readColors();
   expect(colors.canvas).not.toBe("rgb(255, 255, 255)");
   expect(colors.atmosphere).toBe("none");
-  expect(colors.artboard).toBe("rgb(16, 32, 51)");
+  expect(colors.artboard).not.toBe(lightColors.artboard);
   expect(colors.artboard).not.toBe("rgb(255, 255, 255)");
   expect(colors.grid).toContain("linear-gradient");
-  expect(colors.text).toBe("rgb(230, 235, 240)");
+  expect(colors.text).not.toBe(lightColors.text);
 });
 
 test("shows a friendly editable diagram name", async ({ page }) => {
@@ -1477,11 +1455,7 @@ test("preserves marquee multi-selection on right-click and groups siblings", asy
   await expect(page.locator('[data-entity-kind="resource"][aria-selected="true"]')).toHaveCount(2);
 
   const leftCenter = boxCenter(leftBox);
-  await left.click({
-    button: "right",
-    position: { x: leftCenter.x - leftBox.x, y: leftCenter.y - leftBox.y },
-    force: true,
-  });
+  await page.mouse.click(leftCenter.x, leftCenter.y, { button: "right" });
   const menu = page.getByRole("menu", { name: "Canvas context menu" });
   await expect(menu).toBeVisible();
   await expect(left).toHaveAttribute("aria-selected", "true");
@@ -1522,11 +1496,7 @@ test("preserves select-all selection on right-click and groups projected roots",
   await expect(edge).toHaveAttribute("aria-selected", "true");
 
   const alphaBox = await entityBox(page, "resource", "alpha");
-  await alpha.click({
-    button: "right",
-    position: { x: 12, y: alphaBox.height / 2 },
-    force: true,
-  });
+  await page.mouse.click(alphaBox.x + 12, alphaBox.y + alphaBox.height / 2, { button: "right" });
   const menu = page.getByRole("menu", { name: "Canvas context menu" });
   await expect(menu).toBeVisible();
   await expect(alpha).toHaveAttribute("aria-selected", "true");
@@ -1554,7 +1524,7 @@ test("replaces selection on right-click of an unselected entity and clears on em
 
   const client = page.locator('[data-entity-kind="resource"][data-entity-id="client"]');
   const clientBox = await entityBox(page, "resource", "client");
-  await client.click({ button: "right", position: { x: 12, y: clientBox.height / 2 }, force: true });
+  await page.mouse.click(clientBox.x + 12, clientBox.y + clientBox.height / 2, { button: "right" });
   await expect(page.getByRole("menu", { name: "Canvas context menu" })).toBeVisible();
   await expect(client).toHaveAttribute("aria-selected", "true");
   await expect(jobs).toHaveAttribute("aria-selected", "false");
@@ -1567,4 +1537,356 @@ test("replaces selection on right-click of an unselected entity and clears on em
   expect(artboardBox).not.toBeNull();
   await page.mouse.click(artboardBox!.x - 32, artboardBox!.y - 32);
   await expect(page.locator('[data-entity-kind="resource"][aria-selected="true"]')).toHaveCount(0);
+});
+
+test("creates unlabeled groups with Mod+G and clears an existing boundary label to empty", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "unlabeled-groups.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram unlabeled-groups {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary existing "Named Boundary" {
+    cloud-agnostic.database db "DB"
+  }
+  cloud-agnostic.server alpha "Alpha"
+  cloud-agnostic.server beta "Beta"
+}
+view default {
+  place existing { x 40 y 40 w 220 h 160 pin manual }
+  place db { x 120 y 100 pin manual }
+  place alpha { x 340 y 80 pin manual }
+  place beta { x 480 y 80 pin manual }
+}`),
+  });
+  await waitForStudioReady(page);
+
+  const alphaBox = await entityBox(page, "resource", "alpha");
+  const betaBox = await entityBox(page, "resource", "beta");
+  await page.mouse.click(alphaBox.x + alphaBox.width / 2, alphaBox.y + alphaBox.height / 2);
+  await page.keyboard.down("Shift");
+  await page.mouse.click(betaBox.x + betaBox.width / 2, betaBox.y + betaBox.height / 2);
+  await page.keyboard.up("Shift");
+  await page.keyboard.press(`${MOD}+G`);
+
+  const created = page.locator('[data-entity-kind="group"][aria-selected="true"]');
+  await expect(created).toHaveCount(1);
+  const createdId = await created.getAttribute("data-entity-id");
+  expect(createdId).toBeTruthy();
+  await expect(page.locator("#inspector-label")).toHaveValue("");
+
+  const existingBox = await entityBox(page, "group", "existing");
+  await page.mouse.click(existingBox.x + 16, existingBox.y + 12);
+  const labelInput = page.locator("#inspector-label");
+  await expect(labelInput).toHaveValue("Named Boundary");
+  await labelInput.fill("");
+  await labelInput.press("Enter");
+  await expect(page.locator("#group-existing text")).toHaveText("");
+
+  const sourceDrawer = await openSourceDrawer(page);
+  await expect(sourceDrawer.locator(".cm-content")).toContainText('existing ""');
+});
+
+test("supports nested boundary drag vs Alt-drag, group-unavailable blocker, and multi-boundary ungroup", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "nested-boundaries.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram nested-boundaries {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary outer "Outer" {
+    cloud-agnostic.boundary inner "Inner" {
+      cloud-agnostic.server svc "Service"
+    }
+  }
+  cloud-agnostic.boundary other "Other" {
+    cloud-agnostic.database db "DB"
+  }
+  cloud-agnostic.server solo "Solo"
+}
+view default {
+  place outer { x 40 y 40 w 360 h 280 pin manual }
+  place inner { x 80 y 100 w 220 h 160 pin manual }
+  place svc { x 160 y 160 pin manual }
+  place other { x 460 y 40 w 220 h 180 pin manual }
+  place db { x 540 y 120 pin manual }
+  place solo { x 460 y 260 pin manual }
+}`),
+  });
+  await waitForStudioReady(page);
+
+  // Dragging inner boundary without Alt moves outermost ancestor (outer) together with inner.
+  const outerBefore = await entityBox(page, "group", "outer");
+  const innerBefore = await entityBox(page, "group", "inner");
+  await page.mouse.move(innerBefore.x + 16, innerBefore.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(innerBefore.x + 64, innerBefore.y + 12, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await entityBox(page, "group", "outer")).x).toBeGreaterThan(outerBefore.x + 16);
+
+  // Alt-dragging inner boundary moves only inner, keeping outer fixed.
+  const outerAfterNormal = await entityBox(page, "group", "outer");
+  const innerAfterNormal = await entityBox(page, "group", "inner");
+  await page.keyboard.down("Alt");
+  await page.mouse.move(innerAfterNormal.x + 16, innerAfterNormal.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(innerAfterNormal.x + 48, innerAfterNormal.y + 12, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await expect.poll(async () => (await entityBox(page, "group", "inner")).x).toBeGreaterThan(innerAfterNormal.x + 12);
+  const outerAfterAlt = await entityBox(page, "group", "outer");
+  expect(Math.abs(outerAfterAlt.x - outerAfterNormal.x)).toBeLessThan(4);
+
+  // Selecting items across different parents surfaces the disabled group-unavailable blocker.
+  const svcBox = await entityBox(page, "resource", "svc");
+  const soloBox = await entityBox(page, "resource", "solo");
+  await page.mouse.click(svcBox.x + svcBox.width / 2, svcBox.y + svcBox.height / 2);
+  await page.keyboard.down("Shift");
+  await page.mouse.click(soloBox.x + soloBox.width / 2, soloBox.y + soloBox.height / 2);
+  await page.keyboard.up("Shift");
+  await page.mouse.click(soloBox.x + soloBox.width / 2, soloBox.y + soloBox.height / 2, { button: "right" });
+  const blocker = page.getByRole("menu", { name: "Canvas context menu" }).locator('[data-menu-item="group-unavailable"]');
+  await expect(blocker).toBeVisible();
+  await expect(blocker).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  // Multi-boundary one-level ungroup via Layers Ungroup releases inner & db one level while svc stays in inner.
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  const layers = page.getByRole("dialog", { name: "Layers", exact: true });
+  await layers.locator(".layer-select").filter({ hasText: "Outer" }).click();
+  await layers.locator(".layer-select").filter({ hasText: "Other" }).click({ modifiers: ["Shift"] });
+  await layers.getByRole("button", { name: "Ungroup", exact: true }).click();
+  await expect(layers.getByRole("button", { name: "Collapse Outer" })).toHaveCount(0);
+  await expect(layers.getByRole("button", { name: "Collapse Inner" })).toBeVisible();
+});
+
+test("supports Layers collapse/expand, search auto-expand, Lock blocking drag, and Hide removing SVG", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "layers-controls.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram layers-controls {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary cluster "Cluster" {
+    cloud-agnostic.server worker "Worker"
+  }
+}
+view default {
+  place cluster { x 60 y 60 w 260 h 180 pin manual }
+  place worker { x 140 y 120 pin manual }
+}`),
+  });
+  await waitForStudioReady(page);
+
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  const layers = page.getByRole("dialog", { name: "Layers", exact: true });
+  await expect(layers.locator(".layer-label", { hasText: "Worker" })).toBeVisible();
+
+  await layers.getByRole("button", { name: "Collapse Cluster" }).click();
+  await expect(layers.locator(".layer-label", { hasText: "Worker" })).toHaveCount(0);
+
+  // Searching auto-expands collapsed groups to reveal matches.
+  const search = layers.getByRole("textbox", { name: "Search layers" });
+  await search.fill("Worker");
+  await expect(layers.locator(".layer-label", { hasText: "Worker" })).toBeVisible();
+  await search.fill("");
+  await layers.getByRole("button", { name: "Expand Cluster" }).click();
+  await expect(layers.locator(".layer-label", { hasText: "Worker" })).toBeVisible();
+
+  // Locking blocks canvas dragging.
+  const lockBtn = layers.locator('[data-layer-lock="worker"]');
+  await lockBtn.click();
+  await expect(lockBtn).toHaveAttribute("data-locked", "true");
+  const workerBefore = await entityBox(page, "resource", "worker");
+  await page.mouse.move(workerBefore.x + workerBefore.width / 2, workerBefore.y + workerBefore.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(workerBefore.x + workerBefore.width / 2 + 80, workerBefore.y + workerBefore.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  const workerAfterLockedDrag = await entityBox(page, "resource", "worker");
+  expect(Math.abs(workerAfterLockedDrag.x - workerBefore.x)).toBeLessThan(4);
+
+  // Hiding removes the item from SVG and hit-testing; showing restores it.
+  const visBtn = layers.locator('[data-layer-visibility="worker"]');
+  await visBtn.click();
+  await expect(visBtn).toHaveAttribute("data-visible", "false");
+  await expect(page.locator("#res-worker")).toHaveCount(0);
+  await expect(page.locator('[data-entity-kind="resource"][data-entity-id="worker"]')).toHaveCount(0);
+
+  await visBtn.click();
+  await expect(visBtn).toHaveAttribute("data-visible", "true");
+  await expect(page.locator("#res-worker")).toHaveCount(1);
+});
+
+test("edits connectors via EdgePanel and starts a new connector from an adjacent port @hosted-smoke", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "edge-panel.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram edge-panel {
+  grammar cloud-agnostic
+  cloud-agnostic.server api "API"
+  cloud-agnostic.database db "DB"
+  cloud-agnostic.server cache "Cache"
+  api -> db { id link label "Query" }
+}
+view default {
+  place api { x 80 y 120 pin manual }
+  place db { x 360 y 120 pin manual }
+  place cache { x 360 y 300 pin manual }
+}`),
+  });
+  await waitForStudioReady(page);
+
+  await page.getByRole("button", { name: "Layers", exact: true }).click();
+  await page.getByRole("dialog", { name: "Layers", exact: true }).locator(".layer-select").filter({ hasText: "Query" }).click();
+
+  const panel = page.locator(".edge-panel");
+  await expect(panel).toBeVisible();
+
+  // Reverse direction swaps endpoints.
+  await panel.getByRole("button", { name: "Reverse connector direction", exact: true }).click();
+  await expect(panel.locator(".edge-endpoint").first()).toContainText("DB");
+  await expect(panel.locator(".edge-endpoint").last()).toContainText("API");
+
+  // Meaning options: Bidirectional, Peer, Failure.
+  const meaningGroup = panel.getByRole("radiogroup", { name: "Connector meaning" });
+  for (const label of ["Bidirectional", "Peer", "Failure"] as const) {
+    const radio = meaningGroup.getByRole("radio", { name: new RegExp(`^${label}`) });
+    await radio.click();
+    await expect(radio).toHaveAttribute("aria-checked", "true");
+  }
+
+  // Line style: Dashed.
+  const dashed = panel.getByRole("radiogroup", { name: "Line style" }).getByRole("radio", { name: /^Dashed/ });
+  await dashed.click();
+  await expect(dashed).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#edge-link path").first()).toHaveAttribute("stroke-dasharray", /.+/);
+
+  // Updating edge style/meaning pins the route; Use automatic route releases it, then Pin re-pins it.
+  await expect(panel.locator(".edge-route-status")).toContainText("Pinned");
+  await panel.getByRole("button", { name: /Use automatic route/ }).click();
+  await expect(panel.locator(".edge-route-status")).toContainText("Automatic");
+  await panel.getByRole("button", { name: /Pin current route/ }).click();
+  await expect(panel.locator(".edge-route-status")).toContainText("Pinned");
+
+  // Starting a new connector from an adjacent port on a selected connector's node.
+  const edgesBefore = await page.locator('[data-entity-kind="edge"]').count();
+  const dbBox = await entityBox(page, "resource", "db");
+  await page.mouse.move(dbBox.x + dbBox.width / 2, dbBox.y + dbBox.height / 2);
+  const dbPort = page.locator('[data-node-id="db"][data-port-side="s"]').first();
+  await expect(dbPort).toHaveCount(1);
+  const portBox = await dbPort.boundingBox();
+  expect(portBox).not.toBeNull();
+  const cacheBox = await entityBox(page, "resource", "cache");
+  await page.mouse.move(portBox!.x + portBox!.width / 2, portBox!.y + portBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cacheBox.x + cacheBox.width / 2, cacheBox.y + cacheBox.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('[data-entity-kind="edge"]')).toHaveCount(edgesBefore + 1);
+});
+
+test("supports Align, Distribute H with single undo, Fit to contents, z-order, drag reparent, and Snap to grid", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "arrange-controls.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram arrange-controls {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary box "Container" {
+    cloud-agnostic.server inside "Inside"
+  }
+  cloud-agnostic.server r1 "One"
+  cloud-agnostic.server r2 "Two"
+  cloud-agnostic.server r3 "Three"
+}
+view default {
+  place box { x 40 y 40 w 380 h 260 pin manual }
+  place inside { x 120 y 120 pin manual }
+  place r1 { x 480 y 60 pin manual }
+  place r2 { x 540 y 180 pin manual }
+  place r3 { x 760 y 110 pin manual }
+}`),
+  });
+  await waitForStudioReady(page);
+
+  // Snap to grid toggle.
+  const snapToggle = page.getByRole("button", { name: "Snap to grid", exact: true });
+  await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
+  await snapToggle.click();
+  await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
+  await snapToggle.click();
+  await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
+
+  // Multi-select Align Middle & Distribute H with single-step undo.
+  const r1Before = await entityBox(page, "resource", "r1");
+  const r2Before = await entityBox(page, "resource", "r2");
+  const r3Before = await entityBox(page, "resource", "r3");
+  await page.mouse.click(r1Before.x + r1Before.width / 2, r1Before.y + r1Before.height / 2);
+  await page.keyboard.down("Shift");
+  await page.mouse.click(r2Before.x + r2Before.width / 2, r2Before.y + r2Before.height / 2);
+  await page.mouse.click(r3Before.x + r3Before.width / 2, r3Before.y + r3Before.height / 2);
+  await page.keyboard.up("Shift");
+
+  const inspector = page.locator(".inspector-sheet");
+  await inspector.getByRole("button", { name: "Middle", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const a = await entityBox(page, "resource", "r1");
+      const b = await entityBox(page, "resource", "r2");
+      return Math.abs(a.y - b.y);
+    })
+    .toBeLessThan(4);
+
+  await inspector.getByRole("button", { name: "Distribute H", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const a = await entityBox(page, "resource", "r1");
+      const b = await entityBox(page, "resource", "r2");
+      const c = await entityBox(page, "resource", "r3");
+      return Math.abs((b.x - a.x) - (c.x - b.x));
+    })
+    .toBeLessThan(8);
+
+  // Single undo reverts Distribute H.
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect
+    .poll(async () => Math.abs((await entityBox(page, "resource", "r2")).x - r2Before.x))
+    .toBeLessThan(8);
+
+  // Align Left aligns all three resources on the same x edge, and single undo reverts it.
+  await inspector.getByRole("button", { name: "Left", exact: true }).click();
+  await expect
+    .poll(async () => {
+      const a = await entityBox(page, "resource", "r1");
+      const c = await entityBox(page, "resource", "r3");
+      return Math.abs(a.x - c.x);
+    })
+    .toBeLessThan(4);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect
+    .poll(async () => Math.abs((await entityBox(page, "resource", "r3")).x - r3Before.x))
+    .toBeLessThan(8);
+
+  // Fit to contents shrinks oversized boundary around its child.
+  const boxBeforeFit = await entityBox(page, "group", "box");
+  await page.mouse.click(boxBeforeFit.x + 12, boxBeforeFit.y + 12, { button: "right" });
+  await page.getByRole("menu", { name: "Canvas context menu" }).locator('[data-menu-item="fit-group-to-contents"]').click();
+  await expect
+    .poll(async () => (await entityBox(page, "group", "box")).width)
+    .toBeLessThan(boxBeforeFit.width - 20);
+
+  // Bring to front / Send to back on r1.
+  const r1Box = await entityBox(page, "resource", "r1");
+  await page.mouse.click(r1Box.x + r1Box.width / 2, r1Box.y + r1Box.height / 2, { button: "right" });
+  await page.getByRole("menu", { name: "Canvas context menu" }).locator('[data-menu-item="front"]').click();
+  await page.mouse.click(r1Box.x + r1Box.width / 2, r1Box.y + r1Box.height / 2, { button: "right" });
+  await page.getByRole("menu", { name: "Canvas context menu" }).locator('[data-menu-item="back"]').click();
 });

@@ -42,9 +42,14 @@ for (const [name, src] of Object.entries(variants)) {
     const pts = async () =>
       page.locator('[data-entity-kind="edge"]').evaluateAll((els) => els.map((e) => `${e.getAttribute("data-entity-id")}:${e.getAttribute("points")}`));
     const before = await pts();
+    const iconY = async () =>
+      Number(await page.locator("svg g#res-adh image").first().getAttribute("y"));
+    const labelY = async () =>
+      Number(await page.locator("svg g#res-adh text").first().getAttribute("y"));
+    expect(await labelY()).toBeGreaterThan(await iconY());
     await page.locator('[data-entity-kind="resource"][data-entity-id="adh"]').click();
     await page.getByRole("group", { name: "Display label position" }).getByRole("button", { name: "Above icon" }).click();
-    await page.waitForTimeout(800);
+    await expect.poll(async () => (await labelY()) < (await iconY())).toBe(true);
     const after = await pts();
     expect(after).toEqual(before);
   });
@@ -64,12 +69,17 @@ for (const [name, src] of Object.entries(variants)) {
       icon: await page.locator("svg g#res-adh image").first().evaluate((e) => `${e.getAttribute("x")},${e.getAttribute("y")}`),
     });
     const before = await snapshot();
+    const serviceLabels = page.locator('svg g#res-adh text[font-weight="500"]');
+    const countBefore = await serviceLabels.count();
+    expect(countBefore).toBeGreaterThan(0);
     await page.locator('[data-entity-kind="resource"][data-entity-id="adh"]').click();
     await page.getByRole("button", { name: "Hide main label" }).click();
     await expect(page.getByRole("button", { name: "Hide main label" })).toHaveAttribute("aria-pressed", "true");
+    await expect(serviceLabels).toHaveCount(0);
     expect(await snapshot()).toEqual(before);
     await page.getByRole("button", { name: "Show main label" }).click();
     await expect(page.getByRole("button", { name: "Show main label" })).toHaveAttribute("aria-pressed", "true");
+    await expect(serviceLabels).toHaveCount(countBefore);
     expect(await snapshot()).toEqual(before);
   });
 }

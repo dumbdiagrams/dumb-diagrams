@@ -48,11 +48,13 @@ describe("export capability controls", () => {
     expect(html).not.toContain('max="15728"');
   });
 
-  it("exposes the DPI-adjusted raster axis limit", () => {
+  it("exposes the DPI-adjusted raster axis limit and disables selection scope when nothing is selected", () => {
     const html = renderExport("png");
 
     expect(html).toContain('noValidate=""');
     expect(html).toContain('max="15728"');
     expect(html).toContain("raster limit 15728px/axis at 100 dpi");
+    expect(html).toContain('<option value="selection" disabled="">Selection</option>');
+    expect(html).toContain("Select items on the canvas first");
   });
 });

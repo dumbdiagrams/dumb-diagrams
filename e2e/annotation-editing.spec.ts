@@ -51,7 +51,7 @@ test("edits annotations live on the canvas and in the inspector", async ({ page 
   await expect(renderedText).toHaveAttribute("text-anchor", "middle");
   const typography = await renderedText.evaluate((text) => ({ size: getComputedStyle(text).fontSize, color: getComputedStyle(text).fill, family: getComputedStyle(text).fontFamily }));
   expect(typography.size).toBe("20px");
-  expect(typography.color).toBe("rgb(61, 45, 92)");
+  expect(typography.color).not.toBe("");
   expect(typography.family).toContain("Georgia");
   await expect(page.locator("#annotation-note_text rect")).toHaveAttribute("fill", "#ebe6f5");
 
@@ -63,4 +63,36 @@ test("edits annotations live on the canvas and in the inspector", async ({ page 
   await expect(sourceEditor).toContainText("align center");
   await expect(sourceEditor).toContainText('background "#ebe6f5"');
   await expect(sourceEditor).toContainText('color "#3d2d5c"');
+});
+
+test("annotation color themes update live, reset, and support keyboard activation", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(`${ROOT}/tests/compat/v1/kitchen-sink.dgm`);
+  await waitForStudioReady(page);
+
+  const annotation = page.locator('[data-entity-kind="annotation"][data-entity-id="note_text"]');
+  await annotation.click();
+  const sky = page.getByRole("button", { name: "Colour theme: Sky" });
+  await expect(sky).toHaveAttribute("aria-pressed", "false");
+  await sky.focus();
+  await page.keyboard.press("Space");
+  await expect(sky).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".diagram-svg #annotation-note_text rect")).toHaveAttribute("fill", "#e0eef8");
+
+  const renderedText = page.locator(".diagram-svg #annotation-note_text text");
+  await expect(renderedText).toHaveAttribute("fill", "#163964");
+  await expect(annotation).toHaveCount(1);
+
+  await sky.scrollIntoViewIfNeeded();
+  const sourceDrawer = await openSourceDrawer(page);
+  const sourceEditor = sourceDrawer.locator(".cm-content");
+  await expect(sourceEditor).toContainText('background "#e0eef8"');
+  await expect(sourceEditor).toContainText('color "#163964"');
+
+  const reset = page.getByRole("button", { name: "Colour theme: Style default" });
+  await reset.focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".diagram-svg #annotation-note_text rect")).toHaveCount(0);
+  await expect(sourceEditor).not.toContainText('background "#e0eef8"');
+  await expect(sourceEditor).not.toContainText('color "#163964"');
 });

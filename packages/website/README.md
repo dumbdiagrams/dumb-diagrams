@@ -79,16 +79,19 @@ required.
 ### Shared Studio regression tests
 
 The local and hosted Studio use the same editor implementation. `pnpm test:e2e`
-runs the editor specs in `e2e/` against the local build; `pnpm test:e2e:hosted`
-runs those exact same specs against the hosted production build with its security
-headers. New editor specs are automatically included in both runs. Shared execution
-settings live in `playwright.shared.ts`.
+runs the full editor suite in `e2e/` against the local build. `pnpm test:e2e:hosted`
+runs two Playwright projects from `playwright.hosted.config.ts` against the hosted
+production build with its CSP and security headers:
 
-The hosted regression project dismisses onboarding through browser preferences.
-A separate `hosted-shell` project runs `e2e-hosted/` with fresh preferences to
-check onboarding, privacy, and hosted settings. Both projects run in the required
-hosted CI job and in `pnpm ci:e2e`. This checks the build intended for deployment;
-it does not inspect the live production hostname.
+- `hosted-shell`: runs `e2e-hosted/` with fresh browser preferences to verify
+  hosted onboarding, Quick Tour, privacy commitments, and hosted settings.
+- `chromium`: runs the `@hosted-smoke`-tagged specs from `e2e/` with onboarding
+  dismissed to verify worker compilation, strict-CSP catalog icon fetching,
+  canvas/source edits, reload recovery, and export parity on the hosted build.
+
+Shared execution settings live in `playwright.shared.ts`. Both projects run in
+the required `hosted-studio` CI job and in `pnpm ci:e2e`. This checks the build
+intended for deployment; it does not inspect the live production hostname.
 
 ## Analytics
 

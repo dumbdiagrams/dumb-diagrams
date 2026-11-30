@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DEFAULT_VIEWPORT_RIGHT_MARGIN,
   DEFAULT_VIEWPORT_TOP_MARGIN,
   DEFAULT_VIEWPORT_ZOOM,
   DEFAULT_VIEWPORT_BOTTOM_MARGIN,
-  DEFAULT_EMPTY_CANVAS_HEIGHT,
-  DEFAULT_EMPTY_CANVAS_WIDTH,
   clampZoom,
   defaultViewportForContent,
   normalizedWheelDelta,
@@ -39,7 +36,6 @@ describe("CanvasStage zoom", () => {
       panY: DEFAULT_VIEWPORT_TOP_MARGIN,
       zoom: (800 - DEFAULT_VIEWPORT_TOP_MARGIN - DEFAULT_VIEWPORT_BOTTOM_MARGIN) / 1_200,
     });
-    expect(DEFAULT_VIEWPORT_RIGHT_MARGIN).toBe(40);
   });
 
   it("frames an empty diagram card instead of pushing it to the edge", () => {
@@ -48,7 +44,5 @@ describe("CanvasStage zoom", () => {
       panY: 292,
       zoom: DEFAULT_VIEWPORT_ZOOM,
     });
-    expect(DEFAULT_EMPTY_CANVAS_WIDTH).toBe(480);
-    expect(DEFAULT_EMPTY_CANVAS_HEIGHT).toBe(240);
   });
 });

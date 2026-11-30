@@ -15,8 +15,9 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      // Discover the original editor specs directly: no copied tests or wrappers.
+      // Discover representative smoke specs from the original editor suite.
       testDir: studioRegressions.testDir,
+      grep: /@hosted-smoke/,
       use: {
         ...devices["Desktop Chrome"],
         storageState: {

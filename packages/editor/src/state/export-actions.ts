@@ -469,7 +469,7 @@ interface SelectionEntities {
   annotations: Set<string>;
 }
 
-function collectSelectionEntities(doc: DiagramDocument, selection: ExportSelectionItem[]): SelectionEntities {
+export function collectSelectionEntities(doc: DiagramDocument, selection: ExportSelectionItem[]): SelectionEntities {
   const groups = new Set<string>();
   const resources = new Set<string>();
   const edges = new Set<string>();
@@ -737,13 +737,13 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
   );
 }
 
-function toDiagramXml(doc: DiagramDocument, source: string): string {
+export function toDiagramXml(doc: DiagramDocument, source: string): string {
   const title = escapeXml(doc.title ?? doc.id);
   const payload = source.replaceAll("]]>", "]]]]><![CDATA[>");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<diagram id="${escapeXml(doc.id)}" title="${title}"><source><![CDATA[${payload}]]></source></diagram>\n`;
 }
 
-function toStandaloneHtml(title: string, svg: string, source?: string): string {
+export function toStandaloneHtml(title: string, svg: string, source?: string): string {
   const sourceBlock = source
     ? `<details><summary>Diagram source</summary><pre>${escapeHtml(source)}</pre></details>`
     : "";
@@ -767,7 +767,7 @@ function writeU16(target: number[], value: number): void {
   target.push(value & 0xff, (value >> 8) & 0xff);
 }
 
-function encodeGif(canvas: HTMLCanvasElement): Result<Uint8Array, ExportError> {
+export function encodeGif(canvas: HTMLCanvasElement): Result<Uint8Array, ExportError> {
   const contextResult = captureExport("canvas-context", "Your browser could not create a 2D canvas context.", () =>
     canvas.getContext("2d"),
   );
@@ -811,7 +811,7 @@ function encodeGif(canvas: HTMLCanvasElement): Result<Uint8Array, ExportError> {
   return ok(Uint8Array.from(bytes));
 }
 
-function lzwEncode(values: Uint8Array, minimumCodeSize: number): number[] {
+export function lzwEncode(values: Uint8Array, minimumCodeSize: number): number[] {
   const clear = 1 << minimumCodeSize;
   const end = clear + 1;
   let nextCode = end + 1;
@@ -865,7 +865,7 @@ function lzwEncode(values: Uint8Array, minimumCodeSize: number): number[] {
   return output;
 }
 
-function makeImagePdf(canvas: HTMLCanvasElement, dpi: number): Uint8Array {
+export function makeImagePdf(canvas: HTMLCanvasElement, dpi: number): Uint8Array {
   const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
   const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
   const binary = atob(base64);

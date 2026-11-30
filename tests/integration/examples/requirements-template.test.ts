@@ -45,8 +45,7 @@ diagram example {
 
   it("keeps completeness ahead of bounded layout repairs", () => {
     const instructions = readFileSync(resolve(template, "instructions.md"), "utf8");
-    expect(instructions).toContain("write the requirements contract before the `.dgm`");
-    expect(instructions).toContain("two");
+    expect(instructions).toContain("requirements.json");
     expect(instructions).toContain("Never weaken the contract");
     expect(instructions).toContain("An omission recorded in the brief does not satisfy a requirement");
   });

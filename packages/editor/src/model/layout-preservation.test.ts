@@ -224,6 +224,20 @@ describe("manual layout preservation", () => {
     expect(getDefaultView(next).routes.other_edge).toEqual({ badgeT: 0.75, badgeSide: "top" });
   });
 
+  it("preserves pinned manual routes when a resource label change shifts node origin", () => {
+    const { doc } = fixture();
+    const after = structuredClone(doc);
+    // Label edits can re-anchor a node's obstacle origin without moving its icon or connector endpoints.
+    after.resources.find((resource) => resource.id === "target")!.label = {
+      position: "top",
+      hideService: true,
+    };
+    getDefaultView(after).places.target = { x: 240, y: 12, pin: true };
+
+    const next = reconcileManualRouteMoves(doc, after);
+    expect(getDefaultView(next).routes.other_edge).toEqual(getDefaultView(doc).routes.other_edge);
+  });
+
   it("accepts subpixel differences from independently rounded common endpoint moves", () => {
     const { doc } = fixture();
     const before = structuredClone(doc);

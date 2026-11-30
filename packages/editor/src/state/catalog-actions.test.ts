@@ -11,7 +11,7 @@ function setup() {
   const compiled = compileDiagramSource(printDgm(doc), false);
   if (!compiled.ok) throw new Error("Fixture must compile");
   const commit = vi.fn<(doc: DiagramDocument) => boolean>(() => true);
-  const selectInserted = vi.fn<(item: SelectionItem) => void>();
+  const selectInserted = vi.fn<(item: SelectionItem, options?: { keepTool?: boolean }) => void>();
   const notify = vi.fn();
   return {
     doc,
@@ -66,5 +66,17 @@ describe("catalog insertion workflow", () => {
     });
     expect(commit).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith("That catalog item is no longer available.");
+  });
+
+  it("keeps the drawer tool open on drag-drop but leaves keepTool unset on click insertion", () => {
+    const { options, selectInserted } = setup();
+    const actions = createCatalogActions(options);
+    const entry = getCatalogEntry("aws.aws-lambda")!;
+
+    actions.addCatalogResource(entry);
+    expect(selectInserted.mock.calls[0]?.[1]).toEqual({ keepTool: undefined });
+
+    actions.drop(JSON.stringify({ type: entry.type, assetKind: entry.assetKind }), { x: 80, y: 80 });
+    expect(selectInserted.mock.calls[1]?.[1]).toEqual({ keepTool: true });
   });
 });

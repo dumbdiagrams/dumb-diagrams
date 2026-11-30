@@ -19,9 +19,9 @@ export const PACKAGE_COVERAGE_TARGETS = Object.freeze({
   cli: Object.freeze({ statements: 60, branches: 45, functions: 80, lines: 65 }),
   runtime: Object.freeze({ statements: 80, branches: 70, functions: 85, lines: 82 }),
   // Most editor React components are exercised by Playwright rather than the
-  // Node Vitest runner. Keep a deliberately conservative floor while still
-  // counting panels and deterministic state seams.
-  editor: Object.freeze({ statements: 35, branches: 25, functions: 30, lines: 38 }),
+  // Node Vitest runner. Keep a conservative floor with ~4-5% headroom while
+  // guarding pure state, model, interaction, and panel helpers.
+  editor: Object.freeze({ statements: 50, branches: 42, functions: 45, lines: 50 }),
 });
 
 export function coverageFailures(totals = {}, targets = COVERAGE_TARGETS, scope = "global") {

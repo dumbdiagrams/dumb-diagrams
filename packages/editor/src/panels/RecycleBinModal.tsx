@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { isTabDirty, type WorkspaceTab } from "../state/workspace";
 
-function closedAgo(closedAt: number | undefined, now: number): string | null {
+export function closedAgo(closedAt: number | undefined, now: number): string | null {
   if (closedAt === undefined) return null;
   const minutes = Math.max(0, Math.round((now - closedAt) / 60_000));
   if (minutes < 1) return "Closed just now";

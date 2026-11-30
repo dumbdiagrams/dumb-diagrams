@@ -1,13 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEmptyDocument, getDefaultView } from "@dumb-diagrams/runtime/core";
-import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
+import { printDgm } from "@dumb-diagrams/runtime/dsl";
 import { compileDiagramSource, getCachedDiagramCompilation } from "../diagram-compiler";
 import { deleteSelection, moveSelection, setGroupBounds, setPlace } from "../editor-model";
 import { resizeRect } from "../interactions/move-resize-gestures";
-import { preserveManualLayout, preserveUnplacedManualLayout } from "../model/layout-preservation";
 import { prepareDocument, prepareDocumentMutation } from "./document-actions";
-
-const parseDgm = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 
 const azureAppSource = `diagram azure-private-app-service {
   grammar azure
@@ -138,61 +135,6 @@ describe("document action preparation", () => {
       expect(result.value.doc.title).toBe("Renamed");
       expect(result.value.source).toBe(printDgm(result.value.doc));
     }
-  });
-
-  it("snapshots compiled geometry without mutating the source document or its pinned routes", () => {
-    const source = `${azureAppSource}
-view default {
-  place app_service { visible false z 3 }
-  place architecture { locked z 2 }
-  route https_requests { point 100 100 point 200 100 pin mode manual badge 0.25 top }
-}`;
-    const doc = parseDgm(source);
-    const before = structuredClone(doc);
-    const compiled = compileDiagramSource(source, true);
-    expect(compiled.ok).toBe(true);
-    if (!compiled.ok) return;
-
-    const next = preserveManualLayout(doc, compiled.layout);
-    expect(doc).toEqual(before);
-    expect(getDefaultView(next).routes.https_requests).toEqual(getDefaultView(doc).routes.https_requests);
-    expect(getDefaultView(next).places.app_service).toMatchObject({
-      visible: false,
-      zIndex: 3,
-      pin: true,
-      manual: true,
-    });
-    expect(getDefaultView(next).places.architecture).toMatchObject({
-      locked: true,
-      zIndex: 2,
-      pin: true,
-      manual: true,
-    });
-    expect(getDefaultView(next).places.__unknown).toBeUndefined();
-    expect(next.resources).toEqual(doc.resources);
-    expect(next.groups).toEqual(doc.groups);
-  });
-
-  it("does not replace an authored pin when preserving unplaced geometry", () => {
-    const source = `${azureAppSource}
-view default {
-  place app_service { x 11 y 13 pin manual locked z 3 }
-  place architecture { locked z 2 }
-}`;
-    const doc = parseDgm(source);
-    const compiled = compileDiagramSource(source, true);
-    expect(compiled.ok).toBe(true);
-    if (!compiled.ok) return;
-
-    const next = preserveUnplacedManualLayout(doc, compiled.layout);
-    expect(getDefaultView(next).places.app_service).toEqual(getDefaultView(doc).places.app_service);
-    expect(getDefaultView(next).places.architecture).toMatchObject({
-      x: compiled.layout.groups.find((group) => group.id === "architecture")!.bounds.x,
-      y: compiled.layout.groups.find((group) => group.id === "architecture")!.bounds.y,
-      locked: true,
-      zIndex: 2,
-    });
-    expect(getDefaultView(next).places.architecture).toMatchObject({ pin: true, manual: true });
   });
 
   it("keeps a moved Azure resource and its surviving geometry stable after compilation", () => {

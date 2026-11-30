@@ -61,4 +61,32 @@ describe("pure clipboard model APIs", () => {
     expect(result.isErr() && result.error.code).toBe("clipboard-invalid-resource");
     expect(doc).toEqual(createAsyncDocsFixture());
   });
+
+  it("round-trips boundary style 'none' and resource hideService label settings", () => {
+    const doc = createAsyncDocsFixture();
+    const group = doc.groups.find((candidate) => candidate.id === "use1")!;
+    group.style = "none";
+    const client = doc.resources.find((candidate) => candidate.id === "client")!;
+    client.label = { ...client.label, hideService: true };
+
+    const serialized = serializeClipboardResult(doc, [
+      { kind: "group", id: "use1" },
+      { kind: "resource", id: "client" },
+    ]);
+    expect(serialized.isOk()).toBe(true);
+    if (serialized.isErr()) return;
+
+    const pasted = pasteClipboardResult(doc, serialized.value, { x: 640, y: 640 });
+    expect(pasted.isOk()).toBe(true);
+    if (pasted.isErr()) return;
+
+    const pastedGroupId = pasted.value.selection.find((item) => item.kind === "group")?.id;
+    const pastedClientId = pasted.value.selection.find(
+      (item) => item.kind === "resource" && item.id.startsWith("client"),
+    )?.id;
+    expect(pasted.value.doc.groups.find((candidate) => candidate.id === pastedGroupId)?.style).toBe("none");
+    expect(pasted.value.doc.resources.find((candidate) => candidate.id === pastedClientId)?.label.hideService).toBe(
+      true,
+    );
+  });
 });

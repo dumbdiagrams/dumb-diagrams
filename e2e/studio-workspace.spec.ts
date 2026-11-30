@@ -41,42 +41,6 @@ test("opens File actions and creates a fresh document tab", async ({ page }) => 
   await expect(page.locator(".workspace-tab.is-active")).toContainText(/Untitled diagram/i);
 });
 
-test.describe("browser compatibility notice", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
-
-  test("warns when the browser cannot be identified as Google Chrome", async ({ page }) => {
-    await page.addInitScript(() => {
-      // Hosted Studio gates the compatibility notice behind its privacy welcome.
-      localStorage.setItem(
-        "dumb-diagrams:hosted-preferences:v1",
-        JSON.stringify({ welcomeDismissed: true, tourDismissed: true }),
-      );
-    });
-    await page.goto("/");
-
-    const notice = page.getByRole("dialog", { name: "Google Chrome is recommended" });
-    const strictChrome = await page.evaluate(() => {
-      const browserNavigator = navigator as Navigator & {
-        brave?: unknown;
-        userAgentData?: { brands?: Array<{ brand: string }> };
-      };
-      return (
-        !browserNavigator.brave &&
-        browserNavigator.userAgentData?.brands?.some(({ brand }) => brand.trim().toLowerCase() === "google chrome") === true
-      );
-    });
-
-    if (strictChrome) {
-      await expect(notice).toHaveCount(0);
-    } else {
-      await expect(notice).toBeVisible();
-      await expect(notice).toContainText("Brave disables the File System Access API by default");
-      await notice.getByRole("button", { name: "Continue" }).click();
-      await expect(notice).toHaveCount(0);
-    }
-  });
-});
-
 test("protects the final untouched blank untitled draft", async ({ page }) => {
   await page.goto("/");
 
@@ -573,15 +537,31 @@ test("restores each tab's viewport when switching tabs", async ({ page }) => {
   await expect(page.locator(".status-capsule-readout")).toHaveText(customizedReadout ?? "");
 });
 
-test("reorders tabs with drag and preserves the new order after reload", async ({ page }) => {
+test("reorders tabs with drag and preserves the new order after reload @hosted-smoke", async ({ page }) => {
   await page.goto("/");
+  await waitForStudioReady(page);
+  const title = page.getByRole("textbox", { name: "Diagram name", exact: true });
+  await title.fill("Alpha");
+  await title.press("Enter");
+  await expect(page.locator(".workspace-tab.is-active")).toContainText("Alpha");
+
   await page.getByRole("button", { name: "New diagram", exact: true }).click();
+  await expect(page.locator(".workspace-tab")).toHaveCount(2);
+  await title.fill("Beta");
+  await title.press("Enter");
+  await expect(page.locator(".workspace-tab.is-active")).toContainText("Beta");
+
   const tabs = page.locator(".workspace-tab");
-  await expect(tabs).toHaveCount(2);
+  const tabLabels = () =>
+    tabs.locator(".workspace-tab-label").evaluateAll((els) => els.map((el) => el.textContent?.trim() ?? ""));
+  expect(await tabLabels()).toEqual(["Alpha", "Beta"]);
+
   await tabs.nth(1).dragTo(tabs.nth(0));
-  await expect(page.locator(".workspace-tab.is-active")).toContainText(/Untitled diagram/i);
+  await expect.poll(tabLabels).toEqual(["Beta", "Alpha"]);
+
   await page.reload();
-  await expect(page.locator(".workspace-tab.is-active")).toContainText(/Untitled diagram/i);
+  await waitForStudioReady(page);
+  await expect.poll(tabLabels).toEqual(["Beta", "Alpha"]);
 });
 
 test("downloads the canonical source from Save and clears the dirty marker", async ({ page }) => {

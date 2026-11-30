@@ -113,21 +113,22 @@ function openTourTool(label: string): void {
 }
 
 /** Places the tooltip beside a drawer for "right" and "left", otherwise below or above the target. */
-function placeTooltip(
-  rect: DOMRect | null,
+export function placeTooltip(
+  rect: Pick<DOMRect, "left" | "top" | "right" | "bottom"> | null,
   placement: TourPlacement,
   width: number,
   height: number,
+  viewport: { width: number; height: number } = { width: window.innerWidth, height: window.innerHeight },
 ): { left: number; top: number; width: number } {
-  const maxTop = Math.max(16, window.innerHeight - height - 16);
-  const maxLeft = window.innerWidth - width - 16;
+  const maxTop = Math.max(16, viewport.height - height - 16);
+  const maxLeft = viewport.width - width - 16;
   const clampTop = (top: number) => Math.max(16, Math.min(top, maxTop));
   const clampLeft = (left: number) => Math.max(16, Math.min(left, maxLeft));
   if (!rect)
     return {
       width,
-      left: clampLeft((window.innerWidth - width) / 2),
-      top: clampTop((window.innerHeight - height) / 2),
+      left: clampLeft((viewport.width - width) / 2),
+      top: clampTop((viewport.height - height) / 2),
     };
   if (placement === "right" && rect.right + 16 <= maxLeft) {
     return { width, left: rect.right + 16, top: clampTop(rect.top + 16) };
