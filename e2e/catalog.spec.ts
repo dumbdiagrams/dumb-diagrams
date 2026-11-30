@@ -548,7 +548,10 @@ test("creates and customizes an iconless boundary and hides icons on semantic bo
 
   const boundaryInspector = page.getByRole("dialog", { name: "Boundary", exact: true });
   await boundaryInspector.locator(".boundary-color-options").getByRole("radio", { name: "Purple" }).click();
-  await boundaryInspector.getByRole("radio", { name: "None" }).click();
+  await boundaryInspector
+    .getByRole("radiogroup", { name: "Boundary fill" })
+    .getByRole("radio", { name: "None" })
+    .click();
   const renderedBoundary = page.locator(`#group-${boundaryId} rect.group-border`);
   await expect(renderedBoundary).toHaveAttribute("stroke", "#7C3AED");
   await expect(renderedBoundary).toHaveAttribute("fill", "transparent");

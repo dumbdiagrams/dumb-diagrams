@@ -392,8 +392,11 @@ test('landing page stays small and loads no third-party scripts by default', asy
   if (!analyticsConfig().measurementId && process.env.ENABLE_PARTYTOWN !== 'true') assert.doesNotMatch(html, /partytown/);
   // The optional consent UI and inline Partytown bootstrap add a bounded 3 KB.
   // The homepage includes three curated prompt/source pairs plus the canonical
-  // hero journey's compact agent and Studio views.
-  const htmlBudget = analyticsConfig().measurementId ? 22_500 : 19_500;
+  // hero journey's compact agent and Studio views, with inline provider and
+  // journey icons.
+  const { measurementId, cloudflareToken } = analyticsConfig();
+  const analytics = Boolean(measurementId || cloudflareToken);
+  const htmlBudget = analytics ? 22_500 : 20_000;
   assert.ok(gzipSync(html).byteLength < htmlBudget, `homepage HTML under ${htmlBudget} bytes compressed`);
   let scriptBytes = 0;
   for (const [, attributes, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -410,7 +413,9 @@ test('landing page stays small and loads no third-party scripts by default', asy
   }
   // Lenis smooth scrolling and the engine-exhibit sequence load after first paint and are not
   // counted; the 8.5 KB budget covers the reveal driver and Vite's dynamic-import helper.
-  assert.ok(scriptBytes < 8_500, `initial executable homepage JavaScript under 8.5 KB compressed (actual ${scriptBytes} bytes)`);
+  // Analytics builds add the consent controller and Partytown's inline bootstrap.
+  const scriptBudget = analytics ? 12_000 : 8_500;
+  assert.ok(scriptBytes < scriptBudget, `initial executable homepage JavaScript under ${scriptBudget} bytes compressed (actual ${scriptBytes} bytes)`);
   assert.ok((await stat(join(dist, 'pagefind/pagefind.js'))).size > 0);
 });
 
@@ -459,20 +464,22 @@ test('architecture-as-code metadata, structured data, and production rendering s
   }
 });
 
-test('GA4 is opt-in and Partytown worker files resolve at the configured base', async () => {
-  const { measurementId } = analyticsConfig();
+test('analytics is opt-in and Partytown worker files resolve at the configured base', async () => {
+  const { measurementId, cloudflareToken } = analyticsConfig();
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /<script[^>]+src="https:\/\/www.googletagmanager.com/);
+  assert.doesNotMatch(html, /<script[^>]+src="https:\/\/static\.cloudflareinsights\.com/);
+  if (cloudflareToken) assert.ok(html.includes(`data-analytics-cloudflare="${cloudflareToken}"`));
   if (measurementId) {
     assert.ok(html.includes(`data-analytics-id="${measurementId}"`));
     assert.match(html, /data-analytics-choice="denied"/);
     assert.match(html, /data-analytics-choice="granted"/);
-    assert.match(html, /We use optional Google Analytics to understand website visits/);
-    assert.match(html, /We never send your diagram files or <code\b[^>]*>\.dgm<\/code> source to Google Analytics/);
+    assert.match(html, /We use optional Google Analytics[^.]* to understand website visits/);
+    assert.match(html, /We never send your diagram files or <code\b[^>]*>\.dgm<\/code> source to analytics services/);
     assert.match(html, /We don’t use advertising cookies/);
     assert.match(html, /Reject/);
     assert.match(html, /type="text\/partytown"/);
-  } else {
+  } else if (!cloudflareToken) {
     assert.doesNotMatch(html, /data-analytics-id=/);
   }
   if (measurementId || process.env.ENABLE_PARTYTOWN === 'true') {
@@ -484,9 +491,12 @@ test('GA4 is opt-in and Partytown worker files resolve at the configured base', 
 });
 
 test('analytics configuration rejects invalid IDs and permits an unconfigured build', () => {
-  assert.deepEqual(analyticsConfig({}), { measurementId: '' });
+  assert.deepEqual(analyticsConfig({}), { measurementId: '', cloudflareToken: '' });
   const privacy = { PUBLIC_SITE_OPERATOR: 'Test operator', PUBLIC_PRIVACY_EMAIL: 'privacy@example.test', PUBLIC_ANALYTICS_RETENTION_MONTHS: '2' };
-  assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: ' G-TEST12345 ' }), { measurementId: 'G-TEST12345' });
+  assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: ' G-TEST12345 ' }), { measurementId: 'G-TEST12345', cloudflareToken: '' });
+  assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_CF_BEACON_TOKEN: ' abc123 ' }), { measurementId: '', cloudflareToken: 'abc123' });
+  assert.throws(() => analyticsConfig({ PUBLIC_CF_BEACON_TOKEN: '"><script>' }), /site token/);
+  assert.throws(() => analyticsConfig({ PUBLIC_CF_BEACON_TOKEN: 'abc123' }), /review the privacy notice/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'GTM-12345' }), /GA4 measurement ID/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: '</script>' }), /GA4 measurement ID/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }), /review the privacy notice/);
@@ -512,7 +522,14 @@ test('privacy notice and footer controls are available with and without analytic
   assert.doesNotMatch(privacy, /Pre-launch notice/);
   assert.match(privacy, /Legal bases and recipients/);
   assert.match(privacy, /Regional rights/);
-  if (analyticsConfig().measurementId) {
+  assert.match(privacy, /Contacting us/);
+  assert.match(privacy, /Your right to object/);
+  assert.match(privacy, /Personal Data Protection Office/);
+  assert.doesNotMatch(privacy, /operator must/i);
+  assert.match(privacy, /\/issues"/);
+  const { measurementId, cloudflareToken } = analyticsConfig();
+  if (cloudflareToken) assert.match(privacy, /Optional Cloudflare Web Analytics/);
+  if (measurementId || cloudflareToken) {
     assert.match(html, /Reject/);
     assert.match(html, /Necessary only/);
     assert.match(html, /Accept all/);

@@ -18,8 +18,8 @@ import { analyticsConfig } from '../lib/analytics-config.mjs';
 import { url } from '../lib/site';
 interface Props { title?: string; description?: string; docs?: boolean; noindex?: boolean; structuredData?: Record<string, unknown> }
 const { title = 'Architecture diagrams as code for AI coding agents', description = 'Create architecture diagrams as code with your coding agent. Automatic layout, local visual editing, and SVG, PNG or PDF exports. Free and open source.', docs = false, noindex = false, structuredData } = Astro.props;
-const { measurementId } = analyticsConfig();
-const analyticsEnabled = Boolean(import.meta.env.PROD && measurementId);
+const { measurementId, cloudflareToken } = analyticsConfig();
+const analyticsEnabled = Boolean(import.meta.env.PROD && (measurementId || cloudflareToken));
 const consentPreview = Boolean(import.meta.env.DEV && !analyticsEnabled);
 const pageTitle = `${title} | Dumb Diagrams`;
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
@@ -68,7 +68,7 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
   <body class:list={[docs && 'docs-page']}>
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="page-shell"><Header docs={docs} /><slot /><Footer /></div>
-    {(analyticsEnabled || consentPreview) && <Analytics measurementId={measurementId} enabled={analyticsEnabled} preview={consentPreview} />}
+    {(analyticsEnabled || consentPreview) && <Analytics measurementId={measurementId} cloudflareToken={cloudflareToken} enabled={analyticsEnabled} preview={consentPreview} />}
     <script src="../scripts/interactions.ts"></script>
     <script src="../scripts/site-motion.ts"></script>
   </body>
