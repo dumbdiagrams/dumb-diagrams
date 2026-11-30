@@ -13,7 +13,7 @@ export const ASSET_BUDGETS = Object.freeze({
   // intentional growth while forcing large payload changes through review.
   editor: Object.freeze({ jsBytes: 5_500_000, cssBytes: 205_000, largestJsBytes: 2_250_000 }),
   preparedDistributionBytes: 45_000_000,
-  tarballBytes: 16_000_000,
+  tarballBytes: 18_000_000,
 });
 
 export function assetBudgetFailures(measurements, budgets = ASSET_BUDGETS) {

@@ -80,7 +80,16 @@ export const SOURCE_MANIFEST = Object.freeze({
       path: "packages/website/public",
       extensions: [".ico", ".jpeg", ".png", ".svg"],
       fileNames: ["_headers"],
-      exclude: ["diagrams", "docs-explainers", "favicon.png", "logo.png", "reviewed-examples", "worked-examples"],
+      exclude: [
+        "diagrams",
+        "docs-explainers",
+        "favicon.png",
+        "logo.png",
+        "reviewed-examples",
+        "social-card.png",
+        "social-card.svg",
+        "worked-examples",
+      ],
     },
     {
       path: "packages/website/src",
