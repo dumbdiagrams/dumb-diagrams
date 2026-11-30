@@ -11,7 +11,10 @@ export function analyticsConfig(env = process.env) {
     throw new Error('PUBLIC_CF_BEACON_TOKEN must be the site token from the Cloudflare Web Analytics snippet.');
   }
   if ((measurementId || cloudflareToken) && !privacyConfig(env).ready) {
-    throw new Error('Before enabling analytics, set PUBLIC_SITE_OPERATOR, PUBLIC_PRIVACY_EMAIL, and PUBLIC_ANALYTICS_RETENTION_MONTHS and review the privacy notice.');
+    const required = measurementId
+      ? 'PUBLIC_SITE_OPERATOR, PUBLIC_PRIVACY_EMAIL, and PUBLIC_ANALYTICS_RETENTION_MONTHS'
+      : 'PUBLIC_SITE_OPERATOR and PUBLIC_PRIVACY_EMAIL';
+    throw new Error(`Before enabling analytics, set ${required} and review the privacy notice.`);
   }
   return { measurementId, cloudflareToken };
 }

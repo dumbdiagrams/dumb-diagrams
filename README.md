@@ -56,6 +56,12 @@ dumbdiagrams studio
 the command running while you work. The `dgm` command is a short alias for
 `dumbdiagrams`.
 
+In an interactive terminal, `dumbdiagrams`, `help`, and `init` also check
+`registry.npmjs.org` (1-second timeout, public package version metadata only; no
+diagram or project data is sent) to show whether a newer CLI release is
+available. The check is skipped automatically in `CI` or non-interactive output,
+and can be disabled anytime with `NO_UPDATE_NOTIFIER=1`.
+
 ## A small example
 
 An agent or person can describe services and connections without assigning

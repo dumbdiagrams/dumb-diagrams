@@ -9,6 +9,7 @@ export const SOURCE_MANIFEST = Object.freeze({
   files: Object.freeze([
     ".nvmrc",
     "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "ICON-NOTICES.md",
     "LICENSE",
@@ -70,15 +71,22 @@ export const SOURCE_MANIFEST = Object.freeze({
     { path: "e2e-packed", extensions: [".ts"] },
     { path: "examples/approved", extensions: [".json", ".dgm", ".md", ".svg"] },
     { path: "examples/prompts", extensions: [".json", ".md"] },
+    { path: "packages/brand/assets", extensions: [".svg"] },
     { path: "packages/cli/src", extensions: [".ts"] },
     { path: "packages/cli/templates", extensions: [".md", ".json"] },
     { path: "packages/editor/src", extensions: [".css", ".ts", ".tsx"] },
     { path: "packages/runtime/src", extensions: [".ts"] },
     {
+      path: "packages/website/public",
+      extensions: [".ico", ".jpeg", ".png", ".svg"],
+      fileNames: ["_headers"],
+      exclude: ["diagrams", "docs-explainers", "favicon.png", "logo.png", "reviewed-examples", "worked-examples"],
+    },
+    {
       path: "packages/website/src",
       extensions: [".astro", ".css", ".dgm", ".json", ".md", ".mdx", ".mjs", ".png", ".svg", ".ts"],
     },
-    { path: "packages/website/scripts", extensions: [".mjs"] },
+    { path: "packages/website/scripts", extensions: [".mjs", ".svg"] },
     { path: "packages/website/e2e", extensions: [".ts"] },
     { path: "scripts", extensions: [".json", ".mjs"] },
     { path: "tests/compat", extensions: [".dgm", ".svg", ".ts"] },
@@ -123,6 +131,7 @@ function addFile(sourceRoot, file, files) {
 function walkDirectory(sourceRoot, rule, files) {
   const normalizedDirectory = normalizeManifestPath(rule.path);
   const extensions = new Set(rule.extensions ?? []);
+  const excluded = new Set(rule.exclude ?? []);
   const absoluteDirectory = join(sourceRoot, normalizedDirectory);
   if (!existsSync(absoluteDirectory) || !lstatSync(absoluteDirectory).isDirectory()) {
     throw new Error(`Source manifest directory is missing: ${normalizedDirectory}`);
@@ -130,9 +139,10 @@ function walkDirectory(sourceRoot, rule, files) {
   for (const entry of readdirSync(absoluteDirectory, { withFileTypes: true }).sort((a, b) =>
     a.name.localeCompare(b.name),
   )) {
+    if (excluded.has(entry.name)) continue;
     const relativePath = join(normalizedDirectory, entry.name);
     if (entry.isDirectory()) {
-      walkDirectory(sourceRoot, { ...rule, path: relativePath }, files);
+      walkDirectory(sourceRoot, { ...rule, path: relativePath, exclude: undefined }, files);
     } else if (entry.isFile() && ruleMatches(entry, extensions, rule.fileNames)) {
       addFile(sourceRoot, relativePath, files);
     }

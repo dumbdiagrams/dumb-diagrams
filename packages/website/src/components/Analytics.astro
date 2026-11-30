@@ -8,7 +8,7 @@ const providers = [measurementId && 'Google Analytics', cloudflareToken && 'Clou
   window.dataLayer = window.dataLayer || [];
   window.gtag = function () { window.dataLayer.push(arguments); };
 </script>}
-<section class="analytics-consent" data-analytics-id={measurementId} data-analytics-cloudflare={cloudflareToken || undefined} data-analytics-enabled={String(enabled)} role="dialog" aria-modal="false" aria-labelledby="analytics-title" aria-describedby="analytics-description" hidden>
+<section class="analytics-consent" data-analytics-banner data-analytics-id={measurementId || undefined} data-analytics-cloudflare={cloudflareToken || undefined} data-analytics-enabled={String(enabled)} role="dialog" aria-modal="false" aria-labelledby="analytics-title" aria-describedby="analytics-description" hidden>
   <button class="consent-close" type="button" data-analytics-close hidden aria-label="Close cookie preferences">×</button>
   <div>
     <p class="consent-eyebrow"><i aria-hidden="true"></i>{preview ? 'Local preview · analytics is disabled' : 'Your privacy, your choice'}</p>

@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/site';
-import animatedLogo from '../../../brand/assets/logo-dumb-diagrams-animated.svg?url';
+import animatedLogo from '@dumb-diagrams/brand/assets/logo-dumb-diagrams-animated.svg?url';
 import '../styles/docs.css';
 ---
 <Base title="Page not found" noindex><main id="main" class="not-found"><div class="not-found__copy"><p class="eyebrow"><i></i>404 · Page not found</p><h1>Oops, someone ate that page<span class="hero-period">.</span></h1><p>We couldn’t find what you’re looking for, but the crumbs lead to the documentation. Or head <a class="not-found__home" href={url('')}>back home</a>.</p><a class="not-found__cta" href={url('docs/')}>Open the documentation <span aria-hidden="true">↗</span></a></div><img class="not-found__logo" src={animatedLogo} width="1336" height="800" alt="" /></main></Base>

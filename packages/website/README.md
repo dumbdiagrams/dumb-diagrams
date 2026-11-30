@@ -93,10 +93,10 @@ it does not inspect the live production hostname.
 ## Analytics
 
 Analytics is off unless `PUBLIC_GA_MEASUREMENT_ID` (`G-…`) or
-`PUBLIC_CF_BEACON_TOKEN` is set at build time. Either one also requires
-`PUBLIC_SITE_OPERATOR`, `PUBLIC_PRIVACY_EMAIL`, and
-`PUBLIC_ANALYTICS_RETENTION_MONTHS` (`2` or `14`, matching GA4), or the build
-fails.
+`PUBLIC_CF_BEACON_TOKEN` is set at build time. Either one requires
+`PUBLIC_SITE_OPERATOR` and `PUBLIC_PRIVACY_EMAIL`; setting
+`PUBLIC_GA_MEASUREMENT_ID` also requires `PUBLIC_ANALYTICS_RETENTION_MONTHS`
+(`2` or `14`, matching GA4), or the build fails.
 
 Keep Cloudflare's automatic Web Analytics injection disabled on both Pages
 projects, because it runs outside the consent control. To use Cloudflare Web

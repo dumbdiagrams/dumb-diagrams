@@ -67,7 +67,11 @@ jobs:
         run: pnpm check:studio:hosted
       - name: Install hosted Studio test browser
         timeout-minutes: 10
-        run: pnpm exec playwright install chromium --with-deps
+        run: |
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          pnpm exec playwright install chromium --with-deps
       - name: Run shared editor regressions and hosted Studio onboarding
         run: pnpm test:e2e:hosted
       - name: Upload hosted Studio failure artifacts

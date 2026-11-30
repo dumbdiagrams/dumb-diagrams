@@ -470,16 +470,21 @@ test('analytics is opt-in and Partytown worker files resolve at the configured b
   assert.doesNotMatch(html, /<script[^>]+src="https:\/\/www.googletagmanager.com/);
   assert.doesNotMatch(html, /<script[^>]+src="https:\/\/static\.cloudflareinsights\.com/);
   if (cloudflareToken) assert.ok(html.includes(`data-analytics-cloudflare="${cloudflareToken}"`));
-  if (measurementId) {
-    assert.ok(html.includes(`data-analytics-id="${measurementId}"`));
+  if (measurementId || cloudflareToken) {
+    assert.match(html, /\bdata-analytics-banner\b/);
     assert.match(html, /data-analytics-choice="denied"/);
     assert.match(html, /data-analytics-choice="granted"/);
-    assert.match(html, /We use optional Google Analytics[^.]* to understand website visits/);
     assert.match(html, /We never send your diagram files or <code\b[^>]*>\.dgm<\/code> source to analytics services/);
     assert.match(html, /We don’t use advertising cookies/);
     assert.match(html, /Reject/);
+  } else {
+    assert.doesNotMatch(html, /data-analytics-banner/);
+  }
+  if (measurementId) {
+    assert.ok(html.includes(`data-analytics-id="${measurementId}"`));
+    assert.match(html, /We use optional Google Analytics[^.]* to understand website visits/);
     assert.match(html, /type="text\/partytown"/);
-  } else if (!cloudflareToken) {
+  } else {
     assert.doesNotMatch(html, /data-analytics-id=/);
   }
   if (measurementId || process.env.ENABLE_PARTYTOWN === 'true') {
@@ -492,9 +497,16 @@ test('analytics is opt-in and Partytown worker files resolve at the configured b
 
 test('analytics configuration rejects invalid IDs and permits an unconfigured build', () => {
   assert.deepEqual(analyticsConfig({}), { measurementId: '', cloudflareToken: '' });
-  const privacy = { PUBLIC_SITE_OPERATOR: 'Test operator', PUBLIC_PRIVACY_EMAIL: 'privacy@example.test', PUBLIC_ANALYTICS_RETENTION_MONTHS: '2' };
+  const privacyBase = { PUBLIC_SITE_OPERATOR: 'Test operator', PUBLIC_PRIVACY_EMAIL: 'privacy@example.test' };
+  const privacy = { ...privacyBase, PUBLIC_ANALYTICS_RETENTION_MONTHS: '2' };
+  assert.equal(privacyConfig({}).ready, false);
+  assert.equal(privacyConfig(privacyBase).ready, true);
+  assert.equal(privacyConfig({ ...privacyBase, PUBLIC_CF_BEACON_TOKEN: 'abc123' }).ready, true);
+  assert.equal(privacyConfig({ ...privacyBase, PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }).ready, false);
+  assert.equal(privacyConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }).ready, true);
   assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: ' G-TEST12345 ' }), { measurementId: 'G-TEST12345', cloudflareToken: '' });
-  assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_CF_BEACON_TOKEN: ' abc123 ' }), { measurementId: '', cloudflareToken: 'abc123' });
+  assert.deepEqual(analyticsConfig({ ...privacyBase, PUBLIC_CF_BEACON_TOKEN: ' abc123 ' }), { measurementId: '', cloudflareToken: 'abc123' });
+  assert.throws(() => analyticsConfig({ ...privacyBase, PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }), /PUBLIC_ANALYTICS_RETENTION_MONTHS/);
   assert.throws(() => analyticsConfig({ PUBLIC_CF_BEACON_TOKEN: '"><script>' }), /site token/);
   assert.throws(() => analyticsConfig({ PUBLIC_CF_BEACON_TOKEN: 'abc123' }), /review the privacy notice/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'GTM-12345' }), /GA4 measurement ID/);
@@ -507,6 +519,8 @@ test('analytics configuration rejects invalid IDs and permits an unconfigured bu
 test('privacy notice and footer controls are available with and without analytics', async () => {
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   const privacy = await readFile(join(dist, 'privacy/index.html'), 'utf8');
+  const { measurementId, cloudflareToken } = analyticsConfig();
+  const showGoogle = Boolean(measurementId) || !cloudflareToken;
   assert.ok(html.includes(`href="${base}privacy/"`));
   assert.ok(html.includes(`href="${base}privacy/#cookie-settings"`));
   assert.match(html, /class="footer-privacy"/);
@@ -514,10 +528,18 @@ test('privacy notice and footer controls are available with and without analytic
   assert.match(html, /data-analytics-revoke hidden/);
   assert.match(html, /<strong>A little opinionated\.<\/strong><br\s*\/?><strong>A lot clearer\.<\/strong>/);
   assert.match(privacy, /id="cookie-settings"/);
-  assert.match(privacy, /does not automatically delete data already sent to Google/);
+  assert.match(
+    privacy,
+    showGoogle
+      ? /does not automatically delete data already sent to Google/
+      : /does not automatically delete data already sent to Cloudflare/,
+  );
   assert.match(privacy, /Dumb Diagrams servers will never receive or store your diagrams/);
   assert.match(privacy, /hosted Studio is served from an isolated origin/);
   assert.match(privacy, /external coding-agent providers/);
+  assert.match(privacy, /registry\.npmjs\.org/);
+  assert.match(privacy, /NO_UPDATE_NOTIFIER=1/);
+  assert.match(privacy, /<code\b[^>]*>CI<\/code>/);
   assert.match(privacy, /blob\/main\/packages\/cli\/src\/studio-server\.ts/);
   assert.doesNotMatch(privacy, /Pre-launch notice/);
   assert.match(privacy, /Legal bases and recipients/);
@@ -527,13 +549,34 @@ test('privacy notice and footer controls are available with and without analytic
   assert.match(privacy, /Personal Data Protection Office/);
   assert.doesNotMatch(privacy, /operator must/i);
   assert.match(privacy, /\/issues"/);
-  const { measurementId, cloudflareToken } = analyticsConfig();
-  if (cloudflareToken) assert.match(privacy, /Optional Cloudflare Web Analytics/);
+  if (cloudflareToken) {
+    assert.match(privacy, /Optional Cloudflare Web Analytics/);
+    assert.match(privacy, /receives Cloudflare Web Analytics data only after you accept analytics/);
+  }
   if (measurementId || cloudflareToken) {
     assert.match(html, /Reject/);
     assert.match(html, /Necessary only/);
     assert.match(html, /Accept all/);
-  } else assert.match(privacy, /Google Analytics is not enabled/);
+  } else assert.match(privacy, /Optional analytics is not enabled on this version of the website/);
+});
+
+test('static build ships Cloudflare Pages security headers for pages and Partytown', async () => {
+  const headers = await readFile(join(dist, '_headers'), 'utf8');
+  assert.match(headers, /^\/\*\n/m);
+  assert.match(headers, /^\s+X-Frame-Options: DENY$/m);
+  assert.match(headers, /^\s+X-Content-Type-Options: nosniff$/m);
+  assert.match(headers, /^\s+Referrer-Policy: strict-origin-when-cross-origin$/m);
+  assert.match(headers, /^\s+Permissions-Policy:/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*frame-ancestors 'none'/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*'wasm-unsafe-eval'/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*https:\/\/static\.cloudflareinsights\.com/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*https:\/\/cloudflareinsights\.com/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*https:\/\/www\.googletagmanager\.com/m);
+  assert.match(headers, /^\/~partytown\/\*\n/m);
+  assert.match(headers, /^\s+! X-Frame-Options$/m);
+  assert.match(headers, /^\s+X-Frame-Options: SAMEORIGIN$/m);
+  assert.match(headers, /^\s+! Content-Security-Policy$/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*frame-ancestors 'self'/m);
 });
 
 test('homepage explains the engine and attributes examples without altering their sources', async () => {

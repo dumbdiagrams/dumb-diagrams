@@ -22,7 +22,7 @@ function harness(t, saved, blocked = false, workspaceContent, providers = {}) {
   const settings = element(), extraSettings = element(), status = element(), revoke = element();
   settings.hidden = extraSettings.hidden = false;
   const doc = {
-    querySelector: selector => ({ '[data-analytics-id]': banner, '[data-analytics-settings]': settings, '[data-analytics-status]': status })[selector],
+    querySelector: selector => ({ '[data-analytics-banner]': banner, '[data-analytics-settings]': settings, '[data-analytics-status]': status })[selector],
     querySelectorAll: selector => ({ '[data-analytics-settings]': [settings, extraSettings], '[data-analytics-revoke]': [revoke], '[data-analytics-status]': [status] })[selector] || [],
     addEventListener: (name, callback) => docListeners.set(name, callback),
     createElement: () => ({ attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } }),
@@ -193,13 +193,14 @@ const beaconUrl = 'https://static.cloudflareinsights.com/beacon.min.js';
 const cloudflare = { analyticsCloudflare: 'abc123' };
 const beacons = app => app.appended.filter(script => script.src === beaconUrl);
 
-test('the Cloudflare beacon loads once, and only after acceptance', t => {
+test('the Cloudflare beacon loads once as a classic deferred script, and only after acceptance', t => {
   const app = harness(t, undefined, false, undefined, cloudflare);
   assert.equal(app.appended.length, 0);
   app.allow.click();
   app.allow.click();
   assert.equal(beacons(app).length, 1);
-  assert.equal(beacons(app)[0].type, 'module');
+  assert.equal(beacons(app)[0].defer, true);
+  assert.equal(beacons(app)[0].type, undefined);
   assert.deepEqual(JSON.parse(beacons(app)[0].attributes['data-cf-beacon']), { token: 'abc123' });
   assert.equal(app.appended.length, 3);
   assert.equal(JSON.parse(app.storage.get(key)).cloudflare, true);
@@ -212,9 +213,11 @@ test('declining never loads the Cloudflare beacon', t => {
 });
 
 test('Cloudflare analytics works without Google Analytics', t => {
-  const app = harness(t, undefined, false, undefined, { ...cloudflare, analyticsId: '' });
+  const app = harness(t, undefined, false, undefined, { ...cloudflare, analyticsId: undefined });
   app.allow.click();
   assert.deepEqual(app.appended.map(script => script.src), [beaconUrl]);
+  assert.equal(beacons(app)[0].defer, true);
+  assert.equal(beacons(app)[0].type, undefined);
   assert.equal(app.docListeners.has('click'), false);
   app.revoke.click();
   assert.equal(app.reloads(), 1);

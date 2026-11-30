@@ -13,4 +13,4 @@ and exported diagrams do not require a runtime download.
   this repository and intentionally contains no vendor-brand artwork. The lock
   file records the reviewed design/source reference used for this vocabulary.
 
-Reviewed: 2026-08-20.
+Reviewed: 2026-11-30.

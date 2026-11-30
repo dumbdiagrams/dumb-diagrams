@@ -21,6 +21,7 @@ function readChoice(cloudflare: boolean): Choice | undefined {
 function gtagCommand(..._args: unknown[]) {
   const scoped = window as Window & { dataLayer?: unknown[] };
   scoped.dataLayer = scoped.dataLayer || [];
+  // biome-ignore lint/complexity/noArguments: GA4 gtag.js expects Arguments objects in dataLayer.
   scoped.dataLayer.push(arguments);
 }
 
@@ -32,13 +33,13 @@ function trackStudioClick(event: Event) {
 }
 
 export function initAnalytics() {
-  const banner = document.querySelector<HTMLElement>("[data-analytics-id]");
+  const banner = document.querySelector<HTMLElement>("[data-analytics-banner]");
   const settings = document.querySelectorAll<HTMLElement>("[data-analytics-settings]");
   const revoke = document.querySelectorAll<HTMLButtonElement>("[data-analytics-revoke]");
   const statuses = document.querySelectorAll<HTMLElement>("[data-analytics-status]");
   const close = banner?.querySelector<HTMLButtonElement>("[data-analytics-close]");
   if (!banner) return;
-  const id = banner.dataset.analyticsId!;
+  const id = banner.dataset.analyticsId ?? "";
   const enabled = banner.dataset.analyticsEnabled === "true";
   const cloudflareToken = banner.dataset.analyticsCloudflare;
   let started = false;
@@ -66,7 +67,7 @@ export function initAnalytics() {
     started = true;
     if (cloudflareToken) {
       const beacon = document.createElement("script");
-      beacon.type = "module";
+      beacon.defer = true;
       beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
       beacon.setAttribute("data-cf-beacon", JSON.stringify({ token: cloudflareToken }));
       document.head.append(beacon);

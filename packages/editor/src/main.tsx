@@ -2923,7 +2923,6 @@ function App() {
             )}
             <ul className="confirm-list" aria-label="Diagrams that will be closed">
               {bulkCloseRequest?.names.map((name, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: names can repeat across tabs.
                 <li key={`${index}-${name}`}>{name}</li>
               ))}
             </ul>

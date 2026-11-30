@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,6 +18,23 @@ await run(
   ["exec", "vite", "build", "--mode", "hosted", "--outDir", "dist-hosted"],
   editor,
 );
+
+// Strip Vite dev WebSocket allowances from the static meta CSP so hosted Studio
+// stays locked down even on hosts that do not honor Cloudflare Pages _headers.
+const indexPath = join(output, "index.html");
+const builtHtml = await readFile(indexPath, "utf8");
+const hardenedHtml = builtHtml.replace(
+  /(<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent=)(?:"([^"]+)"|'([^']+)')/i,
+  (_, prefix, doubleQuoted, singleQuoted) => {
+    const quote = doubleQuoted !== undefined ? '"' : "'";
+    const content = (doubleQuoted ?? singleQuoted).replace(/\s+ws:\/\/(?:127\.0\.0\.1|localhost):[^\s;]+/gi, "");
+    return `${prefix}${quote}${content}${quote}`;
+  },
+);
+if (hardenedHtml === builtHtml || /\bws:\/\//i.test(hardenedHtml)) {
+  throw new Error("Expected hosted Studio index.html meta CSP to strip dev ws:// allowances.");
+}
+await writeFile(indexPath, hardenedHtml, "utf8");
 
 // Cloudflare Pages reads this file from the published static output. Keep the
 // policy host-only while allowing portable SVG export to fetch bundled catalog
