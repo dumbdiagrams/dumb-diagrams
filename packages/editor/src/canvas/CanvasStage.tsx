@@ -240,16 +240,11 @@ export function CanvasStage({
 
     const frameIfNeeded = () => {
       if (framedKeyRef.current === defaultFrameKey) return;
-      const width = el.getBoundingClientRect().width;
-      if (!width) return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width) return;
 
       framedKeyRef.current = defaultFrameKey;
-      const framed = defaultViewportForContent(
-        width,
-        contentSize.width,
-        el.getBoundingClientRect().height,
-        contentSize.height,
-      );
+      const framed = defaultViewportForContent(rect.width, contentSize.width, rect.height, contentSize.height);
       onViewportChange(
         {
           ...framed,
@@ -518,13 +513,33 @@ export function CanvasStage({
             },
           };
         };
+        let pendingMarquee: CanvasMarqueeGesture | null = null;
+        let marqueeRafId = 0;
+        const cancelMarqueeRaf = () => {
+          if (marqueeRafId) {
+            window.cancelAnimationFrame(marqueeRafId);
+            marqueeRafId = 0;
+          }
+          pendingMarquee = null;
+        };
         const move = (event: PointerEvent) => {
           if (!dragged && Math.hypot(event.clientX - startClient.x, event.clientY - startClient.y) <= 4) return;
           dragged = true;
           interactivePointerRef.current = true;
-          onMarqueePreview?.(gestureAt(event.clientX, event.clientY));
+          pendingMarquee = gestureAt(event.clientX, event.clientY);
+          if (!marqueeRafId) {
+            marqueeRafId = window.requestAnimationFrame(() => {
+              marqueeRafId = 0;
+              if (pendingMarquee) {
+                const next = pendingMarquee;
+                pendingMarquee = null;
+                onMarqueePreview?.(next);
+              }
+            });
+          }
         };
         const cleanup = () => {
+          cancelMarqueeRaf();
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
           window.removeEventListener("pointercancel", cancel);

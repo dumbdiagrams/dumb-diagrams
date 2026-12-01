@@ -1925,6 +1925,22 @@ function App() {
       ]
     : [];
 
+  const stageContentSize = useMemo(
+    () =>
+      displayCanvas && defaultFrame.tabId === activeTabId
+        ? {
+            x: displayCanvas.x,
+            y: displayCanvas.y,
+            width: displayCanvas.w,
+            height: displayCanvas.h,
+          }
+        : undefined,
+    [displayCanvas?.x, displayCanvas?.y, displayCanvas?.w, displayCanvas?.h, defaultFrame.tabId, activeTabId],
+  );
+  const handleFitRequest = useCallback((fit: () => void) => {
+    fitRef.current = fit;
+  }, []);
+
   return (
     <div className="app" aria-busy={!workspaceReady || Boolean(operation)}>
       <section className="canvas-pane">
@@ -1932,20 +1948,9 @@ function App() {
           id="diagram-canvas"
           viewport={viewport}
           onViewportChange={updateViewport}
-          contentSize={
-            displayCanvas && defaultFrame.tabId === activeTabId
-              ? {
-                  x: displayCanvas.x,
-                  y: displayCanvas.y,
-                  width: displayCanvas.w,
-                  height: displayCanvas.h,
-                }
-              : undefined
-          }
+          contentSize={stageContentSize}
           defaultFrameKey={defaultFrame.key}
-          onFitRequest={(fit) => {
-            fitRef.current = fit;
-          }}
+          onFitRequest={handleFitRequest}
           onCatalogDragOver={handleCatalogDragOver}
           onCatalogDrop={handleCatalogDrop}
           onFileDrop={(files) => {

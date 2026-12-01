@@ -261,16 +261,9 @@ function InteractionOverlayComponent({
     // Transparent connector hit strokes can overlap. Resolve only among
     // nearby edges using the same SVG that received the event, with the
     // browser-hit edge as the tie-breaker for coincident routes.
-    return target?.kind === "edge"
-      ? (nearestEdgeAt(
-          pointFromClient(svg, clientX, clientY, zoom),
-          layout,
-          doc,
-          view,
-          fallback.id,
-          interactionIndex.at(pointFromClient(svg, clientX, clientY, zoom)).edges,
-        ) ?? fallback)
-      : (target ?? fallback);
+    if (target?.kind !== "edge") return target ?? fallback;
+    const hoverPoint = pointFromClient(svg, clientX, clientY, zoom);
+    return nearestEdgeAt(hoverPoint, layout, doc, view, fallback.id, interactionIndex.at(hoverPoint).edges) ?? fallback;
   };
 
   const updateHover = (event: React.PointerEvent<SVGElement>) => {
@@ -356,6 +349,8 @@ function InteractionOverlayComponent({
     setRewireTarget(null);
     setRewirePreview(layout.edges.find((candidate) => candidate.id === edgeId)?.points ?? null);
 
+    let cachedRewireTargetKey: string | null = null;
+    let cachedRewireRoute: Point[] | null = null;
     const previewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
       if (!edge || !target) {
         const fixed =
@@ -364,24 +359,27 @@ function InteractionOverlayComponent({
             : layout.edges.find((candidate) => candidate.id === edgeId)?.points[0];
         return fixed ? normalizeOrthogonalRoute([fixed, cursor]) : [cursor, cursor];
       }
-      return (
-        routeEdgePreview(
-          doc,
-          layout,
-          edgeId,
-          endpoint === "source"
-            ? {
-                source: target.nodeId,
-                sourcePort: target.side,
-                sourcePortOffset: target.offset,
-              }
-            : {
-                target: target.nodeId,
-                targetPort: target.side,
-                targetPortOffset: target.offset,
-              },
-        ) ?? [cursor, cursor]
-      );
+      const key = `${target.nodeId}:${target.side}:${target.offset}`;
+      if (cachedRewireTargetKey === key && cachedRewireRoute) return cachedRewireRoute;
+      const routed = routeEdgePreview(
+        doc,
+        layout,
+        edgeId,
+        endpoint === "source"
+          ? {
+              source: target.nodeId,
+              sourcePort: target.side,
+              sourcePortOffset: target.offset,
+            }
+          : {
+              target: target.nodeId,
+              targetPort: target.side,
+              targetPortOffset: target.offset,
+            },
+      ) ?? [cursor, cursor];
+      cachedRewireTargetKey = key;
+      cachedRewireRoute = routed;
+      return routed;
     };
     const preview = createFramePreview<{ cursor: Point; target: RewireTarget | null }>(({ cursor, target }) => {
       setRewireTarget(target);
@@ -445,18 +443,23 @@ function InteractionOverlayComponent({
       : pointFromClient(svg, event.clientX, event.clientY, zoom);
     let latestTarget: RewireTarget | null = null;
 
+    let cachedConnectorTargetKey: string | null = null;
+    let cachedConnectorRoute: Point[] | null = null;
     const previewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
       if (!target) return [sourcePoint, cursor];
-      return (
-        routeConnectionPreview(doc, layout, source.nodeId, target.nodeId, {
-          sourcePort: source.side,
-          targetPort: target.side,
-          sourcePortOffset: source.offset,
-          targetPortOffset: target.offset,
-          style: "solid",
-          kind: "flow",
-        }) ?? [sourcePoint, cursor]
-      );
+      const key = `${target.nodeId}:${target.side}:${target.offset}`;
+      if (cachedConnectorTargetKey === key && cachedConnectorRoute) return cachedConnectorRoute;
+      const routed = routeConnectionPreview(doc, layout, source.nodeId, target.nodeId, {
+        sourcePort: source.side,
+        targetPort: target.side,
+        sourcePortOffset: source.offset,
+        targetPortOffset: target.offset,
+        style: "solid",
+        kind: "flow",
+      }) ?? [sourcePoint, cursor];
+      cachedConnectorTargetKey = key;
+      cachedConnectorRoute = routed;
+      return routed;
     };
     const preview = createFramePreview<{ cursor: Point; target: RewireTarget | null }>(({ cursor, target }) => {
       setConnectorDrag({
