@@ -19,8 +19,10 @@ pnpm dev:cli      # the compiled CLI's Studio server (after pnpm build)
 
 pnpm uses a local isolated package store in both development and CI.
 
-Editor tests import the built runtime, so run
-`pnpm --filter @dumb-diagrams/runtime build` after changing runtime code.
+Vitest aliases `@dumb-diagrams/runtime/*` to `packages/runtime/src/`, while
+typechecking and builds consume the compiled runtime output; run
+`pnpm --filter @dumb-diagrams/runtime build` after changing runtime code if
+running standalone build or script checks.
 
 ## Common commands
 
