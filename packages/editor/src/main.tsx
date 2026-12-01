@@ -104,16 +104,13 @@ import { AssetBrowser } from "./panels/AssetBrowser";
 import { ContextMenu, type ContextMenuItem } from "./panels/ContextMenu";
 import { EdgePanel } from "./panels/EdgePanel";
 import { EntityNavigator, type NavigableEntity } from "./panels/EntityNavigator";
-import { ExportDialog } from "./panels/ExportDialog";
 import { SaveAsDialog, type SaveAsDialogHandle } from "./panels/SaveAsDialog";
 import { ExportMenu } from "./panels/ExportMenu";
-import { HelpModal } from "./panels/HelpModal";
 import { HostedExperience, HostedPrivacyTrigger } from "./panels/HostedExperience";
 import { BrowserCompatibilityNotice } from "./panels/BrowserCompatibilityNotice";
-import { CommandPalette, type Command } from "./panels/CommandPalette";
+import type { Command } from "./panels/CommandPalette";
 import type { DiagramExample } from "./examples";
 import { LayersPanel } from "./panels/LayersPanel";
-import { RecycleBinModal } from "./panels/RecycleBinModal";
 import { WorkspaceTabs } from "./panels/WorkspaceTabs";
 import { readFileHandles, type OpenFileEntry } from "./state/file-open";
 import { exportDgmFileResult, filenameWithExtension, type ExportFormat } from "./state/export-actions";
@@ -230,6 +227,26 @@ const SourceDrawer = lazy(() =>
 const ExamplesModal = lazy(() =>
   import("./panels/ExamplesModal").then((module) => ({
     default: module.ExamplesModal,
+  })),
+);
+const CommandPalette = lazy(() =>
+  import("./panels/CommandPalette").then((module) => ({
+    default: module.CommandPalette,
+  })),
+);
+const ExportDialog = lazy(() =>
+  import("./panels/ExportDialog").then((module) => ({
+    default: module.ExportDialog,
+  })),
+);
+const HelpModal = lazy(() =>
+  import("./panels/HelpModal").then((module) => ({
+    default: module.HelpModal,
+  })),
+);
+const RecycleBinModal = lazy(() =>
+  import("./panels/RecycleBinModal").then((module) => ({
+    default: module.RecycleBinModal,
   })),
 );
 type Tool = ToolId;
@@ -1940,6 +1957,10 @@ function App() {
   const handleFitRequest = useCallback((fit: () => void) => {
     fitRef.current = fit;
   }, []);
+  const getPortableSvg = useMemo(
+    () => (currentCompilation ? () => renderPortableSvg(currentCompilation.doc, currentCompilation.layout) : undefined),
+    [currentCompilation],
+  );
 
   return (
     <div className="app" aria-busy={!workspaceReady || Boolean(operation)}>
@@ -2803,14 +2824,18 @@ function App() {
           </Suspense>
         )}
 
-        <HelpModal
-          open={helpOpen}
-          onClose={() => setHelpOpen(false)}
-          onExamples={() => {
-            setHelpOpen(false);
-            setExamplesOpen(true);
-          }}
-        />
+        {helpOpen && (
+          <Suspense fallback={null}>
+            <HelpModal
+              open={helpOpen}
+              onClose={() => setHelpOpen(false)}
+              onExamples={() => {
+                setHelpOpen(false);
+                setExamplesOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
 
         {HOSTED_STUDIO && (
           <HostedExperience
@@ -2835,21 +2860,31 @@ function App() {
 
         {!HOSTED_STUDIO && workspaceReady && <BrowserCompatibilityNotice />}
 
-        <CommandPalette open={commandPaletteOpen} commands={commands} onClose={() => setCommandPaletteOpen(false)} />
+        {commandPaletteOpen && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={commandPaletteOpen}
+              commands={commands}
+              onClose={() => setCommandPaletteOpen(false)}
+            />
+          </Suspense>
+        )}
 
-        {currentCompilation && (
-          <ExportDialog
-            open={exportDialogFormat !== null}
-            initialFormat={exportDialogFormat ?? "svg"}
-            title={documentNameForDisplay(currentCompilation.doc)}
-            source={source}
-            doc={currentCompilation.doc}
-            layout={currentCompilation.layout}
-            selection={selection}
-            getPortableSvg={() => renderPortableSvg(currentCompilation.doc, currentCompilation.layout)}
-            onClose={() => setExportDialogFormat(null)}
-            onToast={setToast}
-          />
+        {currentCompilation && getPortableSvg && exportDialogFormat !== null && (
+          <Suspense fallback={null}>
+            <ExportDialog
+              open
+              initialFormat={exportDialogFormat}
+              title={documentNameForDisplay(currentCompilation.doc)}
+              source={source}
+              doc={currentCompilation.doc}
+              layout={currentCompilation.layout}
+              selection={selection}
+              getPortableSvg={getPortableSvg}
+              onClose={() => setExportDialogFormat(null)}
+              onToast={setToast}
+            />
+          </Suspense>
         )}
 
         <SaveAsDialog ref={saveAsDialogRef} onSave={saveAs} onLimitExceeded={notifySaveAsLimit} />
@@ -2974,15 +3009,17 @@ function App() {
         </Modal>
 
         {recycleBinOpen && (
-          <RecycleBinModal
-            open
-            tabs={recentlyClosed}
-            getLabel={tabLabel}
-            onClose={() => setRecycleBinOpen(false)}
-            onRestore={restoreFromRecycleBin}
-            onRemove={removeFromRecycleBin}
-            onClear={emptyRecycleBin}
-          />
+          <Suspense fallback={null}>
+            <RecycleBinModal
+              open
+              tabs={recentlyClosed}
+              getLabel={tabLabel}
+              onClose={() => setRecycleBinOpen(false)}
+              onRestore={restoreFromRecycleBin}
+              onRemove={removeFromRecycleBin}
+              onClear={emptyRecycleBin}
+            />
+          </Suspense>
         )}
 
         {tabContextMenu && tabContextTarget && (
