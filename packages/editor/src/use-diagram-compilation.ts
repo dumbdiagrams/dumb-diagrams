@@ -120,7 +120,7 @@ export function useDiagramCompilation(
 
   const invalidateInFlightCompilation = () => {
     requestIdRef.current += 1;
-    if (workerClientRef.current?.isBusy()) workerClientRef.current.restart();
+    workerClientRef.current?.cancelPending();
   };
 
   const compileSynchronously = (request: CompilationRequest) => {
@@ -199,8 +199,7 @@ export function useDiagramCompilation(
         const request = { id, source, snapToGrid };
         const workerClient = workerClientRef.current;
         if (workerClient) {
-          if (workerClient.isBusy()) workerClient.restart();
-          workerClient.request(request);
+          workerClient.enqueue(request);
           return;
         }
 

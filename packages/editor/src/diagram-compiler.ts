@@ -138,6 +138,7 @@ export function warmDiagramCompilationCache(
   committedCompilationEpoch += 1;
   const compilation = precompiled ?? compileDiagramSource(source, snapToGrid);
   if (!compilation.ok) return compilation;
+  if (!precompiled && compilation.svg) return compilation;
   try {
     return cacheDiagramCompilation(source, snapToGrid, {
       ...compilation,
@@ -161,9 +162,11 @@ export function compileDiagramSource(
   source: string,
   snapToGrid: boolean,
   routingOptions: RoutingOptions = {},
+  options: { skipSvg?: boolean } = {},
 ): DiagramCompilation {
   const usesCustomRoutingOptions = Object.keys(routingOptions).length > 0;
-  const cached = usesCustomRoutingOptions ? undefined : getCachedDiagramCompilation(source, snapToGrid);
+  const cached =
+    usesCustomRoutingOptions || options.skipSvg ? undefined : getCachedDiagramCompilation(source, snapToGrid);
   if (cached) return cached;
 
   const key = cacheKey(source, snapToGrid);
@@ -182,8 +185,8 @@ export function compileDiagramSource(
       invariantFailures: [],
     });
   }
-  const compilation = compileParsedDocument(parsed.value, snapToGrid, routingOptions);
-  return usesCustomRoutingOptions ? compilation : remember(key, compilation);
+  const compilation = compileParsedDocument(parsed.value, snapToGrid, routingOptions, options);
+  return usesCustomRoutingOptions || options.skipSvg ? compilation : remember(key, compilation);
 }
 
 /** Compile a parsed document without consulting the source-string cache. */
@@ -199,6 +202,7 @@ function compileParsedDocument(
   doc: DiagramDocument,
   _snapToGrid: boolean,
   routingOptions: RoutingOptions,
+  options: { skipSvg?: boolean } = {},
 ): DiagramCompilation {
   const issues = [
     ...validateDocument(doc, getCatalogMap(), { enforceCatalogRules: false }),
@@ -235,7 +239,7 @@ function compileParsedDocument(
     phase = "render";
     const layout = expandLayoutToContent(doc, automatic.layout);
     const invariantFailures = automatic.invariantFailures;
-    const svg = renderSvg(doc, layout, { resolveIconHref: catalogIconUrl });
+    const svg = options.skipSvg ? "" : renderSvg(doc, layout, { resolveIconHref: catalogIconUrl });
     return {
       ok: true,
       issues: [...issues, ...routingWarnings],
