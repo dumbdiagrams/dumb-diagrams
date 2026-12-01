@@ -34,7 +34,7 @@
         "useOptionalChain": "off"
       },
       "a11y": {
-        "noLabelWithoutControl": "off",
+        "noLabelWithoutControl": "error",
         "noNoninteractiveTabindex": "off",
         "noStaticElementInteractions": "off",
         "noSvgWithoutTitle": "off",
@@ -46,9 +46,9 @@
       },
       "correctness": {
         "useExhaustiveDependencies": "off",
-        "noUnusedImports": "off",
-        "noUnusedVariables": "off",
-        "noUnusedFunctionParameters": "off"
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUnusedFunctionParameters": "error"
       },
       "security": {
         "noDangerouslySetInnerHtml": "off"

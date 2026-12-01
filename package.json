@@ -23,7 +23,7 @@
     "test:golden": "vitest run tests/compat/compat.test.ts tests/integration/examples/approved-layout.test.ts packages/editor/src/editor-model.golden.test.ts",
     "pretest:golden": "pnpm --filter @dumb-diagrams/runtime build",
     "test:e2e:compat": "playwright test --project=webkit",
-    "typecheck": "pnpm --filter @dumb-diagrams/editor typecheck",
+    "typecheck": "pnpm --filter @dumb-diagrams/editor typecheck && pnpm --filter create-dumb-diagrams exec tsc -p tsconfig.json --noEmit",
     "pretypecheck": "pnpm --filter @dumb-diagrams/runtime build",
     "check:pr": "pnpm check:versions && pnpm check:style && pnpm check:dependencies && pnpm check:results && pnpm typecheck",
     "check:website": "pnpm --filter @dumb-diagrams/website check && pnpm build:website && pnpm --filter @dumb-diagrams/website test",

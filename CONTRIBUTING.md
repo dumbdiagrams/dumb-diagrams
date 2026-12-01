@@ -49,7 +49,7 @@ analytics-enabled subdirectory build used in CI.
 | `pnpm test:e2e` | Playwright on Chromium (the release browser) against the built editor |
 | `pnpm exec playwright test e2e/<name>.spec.ts` | One Playwright spec |
 | `pnpm test:e2e:compat` | Best-effort WebKit pass; not a release gate |
-| `pnpm typecheck` | Editor TypeScript (runtime and CLI are typechecked by their builds) |
+| `pnpm typecheck` | Editor and CLI TypeScript (runtime is typechecked by its build) |
 | `pnpm check:pr` | Fast PR gate: versions, Biome lint, import boundaries, Result ESLint, editor typecheck (~1 min) |
 | `pnpm fix:style` | Apply Biome safe fixes on tracked paths (same scope as `check:style`) |
 | `pnpm check:style` | Biome lint in CI mode (no writes) |
