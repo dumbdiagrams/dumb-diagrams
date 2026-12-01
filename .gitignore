@@ -15,6 +15,7 @@ fixtures/golden/
 /packages/editor/public/catalog-manifest.json
 /packages/editor/public/.catalog-icons-*/
 /packages/editor/public/FONT-LICENSES.txt
+/packages/editor/public/ICON-NOTICES.txt
 .astro/
 .env
 .env.*

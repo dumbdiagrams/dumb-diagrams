@@ -25,8 +25,7 @@ for attribution and provider terms.
 2. `pnpm catalog:generate` validates the source SVGs and writes the canonical
    runtime manifest to
    `packages/runtime/src/catalog/generated/manifest.json`.
-3. `pnpm catalog:stage` copies the manifest and browser-ready SVGs to
-   `packages/editor/public/`.
+3. `pnpm catalog:stage` copies browser-ready SVGs to `packages/editor/public/`.
 4. `pnpm icons:check` checks minimum inventory counts, source/manifest parity,
    hashes, and staged browser assets.
 
@@ -36,9 +35,8 @@ startup also stage them, so a clean checkout does not depend on generated files
 being committed.
 
 The runtime manifest is canonical and reviewed in Git. The staged
-`packages/editor/public/catalog-icons/` directory and
-`packages/editor/public/catalog-manifest.json` are reproducible and ignored.
-Do not edit either staged output by hand.
+`packages/editor/public/catalog-icons/` directory is reproducible and ignored.
+Do not edit staged outputs by hand.
 
 Catalog source identifiers deliberately retain their stable historical
 provider-relative identity when directories are reorganized. Moving a source

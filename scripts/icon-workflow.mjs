@@ -23,7 +23,6 @@ const CATALOG_SOURCE_ROOT = join(ROOT, "assets/catalog/sources");
 const LOCK_PATH = join(ROOT, "assets/catalog/sources.lock.json");
 const PUBLIC_ROOT = join(ROOT, "packages/editor/public");
 const lock = JSON.parse(readFileSync(LOCK_PATH, "utf8"));
-const provider = process.argv[2];
 
 function sourceFor(name) {
   const source = lock.sources.find((item) => item.provider === name);
