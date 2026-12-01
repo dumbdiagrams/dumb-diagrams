@@ -12,7 +12,6 @@ import {
 import { dirname, isAbsolute, join, resolve } from "node:path";
 
 import { repoRoot } from "./lib/example-manifest.mjs";
-import { collectSourceManifestFiles } from "./lib/source-manifest.mjs";
 import { parseTarballListing } from "./lib/tarball-entries.mjs";
 
 const root = repoRoot();
@@ -74,9 +73,22 @@ const entries = listTarballEntries(tarballPath);
 if (entries.includes("package/dist/create.js")) {
   throw new Error("Tarball must not ship the obsolete create CLI entrypoint");
 }
+const embeddedSource = entries.filter((entry) => entry.startsWith("package/dist/source/"));
+if (embeddedSource.length > 0) {
+  throw new Error(
+    `Tarball must not embed dist/source/ under AGPL-3.0 §6(d) (found ${embeddedSource.length} entries, e.g. ${embeddedSource[0]})`,
+  );
+}
 const required = [
+  "package/package.json",
+  "package/README.md",
+  "package/LICENSE",
+  "package/ICON-NOTICES.md",
   "package/dist/index.js",
   "package/dist/studio/index.html",
+  "package/dist/studio/LICENSE",
+  "package/dist/studio/ICON-NOTICES.txt",
+  "package/dist/studio/FONT-LICENSES.txt",
   "package/dist/templates/project/AGENTS.md",
   "package/dist/templates/project/CLAUDE.md",
   "package/dist/templates/project/GEMINI.md",
@@ -92,18 +104,6 @@ const required = [
   "package/dist/templates/project/.dumbdiagrams/providers/gcp.md",
   "package/dist/templates/project/.dumbdiagrams/providers/cloud-agnostic.md",
   "package/dist/templates/project/diagrams/README.md",
-  "package/dist/source/CORRESPONDING_SOURCE.md",
-  "package/dist/source/packages/cli/src/index.ts",
-  "package/dist/source/packages/editor/src/main.tsx",
-  "package/dist/source/packages/runtime/src/core/types.ts",
-  "package/dist/source/assets/catalog/sources.lock.json",
-  "package/dist/source/assets/catalog/sources/cloud-agnostic/server.svg",
-  "package/dist/source/examples/prompts/aws-medium-image-thumbnail-pipeline.md",
-  "package/dist/source/examples/routing-warnings.json",
-  "package/dist/source/registry.npmrc",
-  "package/dist/source/scripts/prepare-cli-package.mjs",
-  "package/LICENSE",
-  "package/ICON-NOTICES.md",
 ];
 for (const path of required) {
   if (!entries.includes(path)) {
@@ -111,25 +111,8 @@ for (const path of required) {
   }
 }
 
-const expectedSourceEntries = new Set([
-  ...collectSourceManifestFiles(root).map((path) => `package/dist/source/${path}`),
-  "package/dist/source/CORRESPONDING_SOURCE.md",
-  "package/dist/source/registry.npmrc",
-]);
-const sourceEntries = new Set(
-  entries.filter((entry) => entry.startsWith("package/dist/source/") && !entry.endsWith("/")),
-);
-for (const path of expectedSourceEntries) {
-  if (!sourceEntries.has(path)) throw new Error(`Tarball missing corresponding-source path: ${path}`);
-}
-for (const path of sourceEntries) {
-  if (!expectedSourceEntries.has(path))
-    throw new Error(`Tarball includes undeclared corresponding-source path: ${path}`);
-}
-
 const forbiddenPatterns = [".test.js", ".test.d.ts", ".map", "studio-server"];
 for (const entry of entries) {
-  if (entry.startsWith("package/dist/source/")) continue;
   for (const pattern of forbiddenPatterns) {
     if (entry.includes(pattern)) {
       throw new Error(`Tarball should not include ${pattern}: ${entry}`);
@@ -137,7 +120,7 @@ for (const entry of entries) {
   }
 }
 
-timed("Rebuild and verify corresponding source", () => verifyCorrespondingSource(tarballPath));
+verifyPackageMetadata(tarballPath);
 
 const workRoot = mkdtempSync(join(artifactsDir, "smoke-"));
 const projectDir = join(workRoot, "smoke-project");
@@ -276,41 +259,35 @@ function timed(label, action) {
   return result;
 }
 
-function verifyCorrespondingSource(tarballPath) {
-  const extracted = mkdtempSync(join(artifactsDir, "source-"));
-  try {
-    execFileSync("tar", ["-xzf", tarballPath, "-C", extracted]);
-    const packageRoot = join(extracted, "package");
-    const sourceRoot = join(packageRoot, "dist/source");
-    const registryConfig = join(sourceRoot, "registry.npmrc");
-    if (!existsSync(registryConfig)) {
-      throw new Error("Corresponding source is missing registry.npmrc");
-    }
-    // Package managers resolve dependencies before running the root
-    // preinstall hook, so the hook cannot protect a clean build from an
-    // unrelated user-level registry. Restore the bundled public-registry
-    // configuration before invoking pnpm.
-    copyFileSync(registryConfig, join(sourceRoot, ".npmrc"));
-    const commands = [
-      ["install", "--frozen-lockfile"],
-      ["build"],
-      ["check:results"],
-      [
-        "exec",
-        "vitest",
-        "run",
-        "packages/editor/src/editor-model.test.ts",
-        "tests/integration/source-manifest.test.ts",
-      ],
-      ["check:performance"],
-      ["exec", "playwright", "test", "--project=chromium", "--list"],
-    ];
-    for (const args of commands) {
-      execCommand("pnpm", args, { cwd: sourceRoot, stdio: "inherit" });
-    }
-  } finally {
-    rmSync(extracted, { recursive: true, force: true });
+function verifyPackageMetadata(tarballPath) {
+  const manifest = JSON.parse(readTarballFile(tarballPath, "package/package.json"));
+  if (manifest.license !== "AGPL-3.0-only") {
+    throw new Error(`Packed package.json license must be AGPL-3.0-only, found ${manifest.license ?? "missing"}`);
   }
+  const repositoryUrl = typeof manifest.repository === "string" ? manifest.repository : manifest.repository?.url;
+  if (!repositoryUrl || !repositoryUrl.includes("github.com/")) {
+    throw new Error(
+      `Packed package.json must declare a public GitHub repository URL, found ${repositoryUrl ?? "missing"}`,
+    );
+  }
+  const bugsUrl = typeof manifest.bugs === "string" ? manifest.bugs : manifest.bugs?.url;
+  if (!bugsUrl || !bugsUrl.startsWith("https://")) {
+    throw new Error(`Packed package.json must declare a bugs URL, found ${bugsUrl ?? "missing"}`);
+  }
+  if (!manifest.homepage || !manifest.homepage.startsWith("https://")) {
+    throw new Error(`Packed package.json must declare a homepage URL, found ${manifest.homepage ?? "missing"}`);
+  }
+
+  const readme = readTarballFile(tarballPath, "package/README.md");
+  if (!readme.includes("AGPL-3.0") || !readme.includes("Corresponding Source") || !readme.includes("releases/tag/v")) {
+    throw new Error(
+      "Packed README.md must include the AGPL-3.0 §6(d) Corresponding Source notice and release tag link",
+    );
+  }
+}
+
+function readTarballFile(tarballPath, entryPath) {
+  return execFileSync("tar", ["-xOzf", tarballPath, entryPath], { encoding: "utf8" });
 }
 
 // Install the tarball once: every `npx --package=<tgz>` call re-extracts the

@@ -1444,6 +1444,18 @@
   font-weight: 700;
 }
 
+.privacy-footer-link {
+  flex-shrink: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.privacy-footer-link:hover,
+.privacy-footer-link:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
 .privacy-footer-divider {
   color: var(--line-strong);
   opacity: 0.75;

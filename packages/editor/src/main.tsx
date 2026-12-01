@@ -2757,6 +2757,17 @@ function App() {
           <span className="privacy-footer-divider" aria-hidden="true">
             |
           </span>
+          <a
+            className="privacy-footer-link"
+            href="https://github.com/dumbdiagrams/dumb-diagrams"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            AGPL-3.0 · Source
+          </a>
+          <span className="privacy-footer-divider" aria-hidden="true">
+            |
+          </span>
           <span className="privacy-footer-message">
             <IconLock />
             <span>Your data stays on your device · nothing is uploaded.</span>

@@ -104,7 +104,6 @@ as separate required CI jobs. Locally, `pnpm ci:e2e` runs `pnpm build`,
 ```bash
 pnpm build
 pnpm publish:metadata
-pnpm --filter create-dumb-diagrams run prepare:standalone
 mkdir -p .artifacts/packages
 pnpm --dir packages/cli pack --pack-destination ../../.artifacts/packages
 
@@ -130,5 +129,4 @@ release checks. Windows CI selects `DUMB_DIAGRAMS_SMOKE_INSTALLER=pnpm` to reuse
 pnpm's dependency store; both installers run the same packed CLI checks. To
 exercise that path locally, run `DUMB_DIAGRAMS_SMOKE_INSTALLER=pnpm pnpm smoke:package`.
 Temporary smoke projects stay under `.artifacts/packages` on the checkout's drive
-so Windows can reuse the cached pnpm store during the source rebuild. The smoke
-log reports source verification and package installation durations separately.
+so Windows can reuse the cached pnpm store during package installation.

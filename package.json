@@ -66,8 +66,7 @@
     "icons:update": "node scripts/icon-workflow.mjs update",
     "catalog:generate": "node scripts/generate-catalog.mjs",
     "catalog:stage": "node scripts/stage-catalog-assets.mjs",
-    "prepare": "husky",
-    "preinstall": "node scripts/ensure-registry.mjs"
+    "prepare": "husky"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

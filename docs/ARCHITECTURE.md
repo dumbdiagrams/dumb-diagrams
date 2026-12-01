@@ -67,9 +67,10 @@ The catalog is the source of truth for types, icons, and containment. Inputs
 live in `assets/catalog/`. `pnpm catalog:generate` writes the runtime manifest,
 and the editor gets a smaller index so its entry chunk stays cacheable.
 The npm CLI bundles Studio and the runtime into one installable artifact;
-`smoke:package` tests that artifact in a clean project. A declared source
-manifest also ships the corresponding source needed to rebuild it, excluding
-local notes and generated output. The website is static Astro with local
+`smoke:package` tests that artifact in a clean project. Corresponding Source
+under AGPL-3.0 §6(d) is provided via the public GitHub repository and matching
+release tags, backed by npm `--provenance` attestations. The website is static
+Astro with local
 Pagefind search; hosting and optional consent-gated analytics are documented in
 `packages/website/README.md`. CI runs static/unit/package checks, browser
 journeys, and website checks independently; publishing repeats the release gate.
