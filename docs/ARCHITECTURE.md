@@ -73,7 +73,8 @@ release tags, backed by npm `--provenance` attestations. The website is static
 Astro with local
 Pagefind search; hosting and optional consent-gated analytics are documented in
 `packages/website/README.md`. CI runs static/unit/package checks, browser
-journeys, and website checks independently; publishing repeats the release gate.
+journeys, hosted Studio checks, and website checks independently; publishing
+reuses the verified CI push run rather than repeating the entire release gate.
 
 ## Editor
 
@@ -161,7 +162,7 @@ Report security issues as described in [SECURITY.md](../SECURITY.md).
 | Approved examples | `tests/integration/examples/` | SVG goldens, layout contracts, exact provider warnings |
 | Editor goldens | `packages/editor/src/editor-model.golden.test.ts` | The source each editor operation writes |
 | Baselines | `pnpm check:routing`, `pnpm check:readability`, `pnpm check:performance` | Reviewed routing warnings; hard-diagram flow direction and frozen easy/medium SVGs; routing work counters |
-| Browser | `e2e/`, `e2e-packed/` | Studio journeys on Chromium; the packed CLI's Studio |
+| Browser | `e2e/`, `e2e-hosted/`, `e2e-packed/`, `packages/website/e2e/` | Local Studio, hosted Studio, packed CLI Studio, and website journeys on Chromium |
 | Package | `pnpm smoke:package` | The npm tarball, installed into a clean project |
 
 `pnpm check:engine` evaluates approved semantic/quality contracts and exact

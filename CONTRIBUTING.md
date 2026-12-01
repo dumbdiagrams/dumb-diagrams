@@ -48,7 +48,7 @@ analytics-enabled subdirectory build used in CI.
 | `pnpm test` | All Vitest suites: runtime, editor model and state, CLI, integration, compat corpus |
 | `pnpm exec vitest run <path>` | One file or folder, e.g. `pnpm exec vitest run packages/runtime/src/dsl` |
 | `pnpm test:coverage` | Vitest with coverage, then the floors in `scripts/check-coverage.mjs` |
-| `pnpm test:e2e` | Playwright on Chromium (the release browser) against the built editor |
+| `pnpm test:e2e` | Playwright on Chromium (the release browser) against Vite dev server (or built editor when `PLAYWRIGHT_USE_PREVIEW=true`) |
 | `pnpm exec playwright test e2e/<name>.spec.ts` | One Playwright spec |
 | `pnpm test:e2e:compat` | Best-effort WebKit pass; not a release gate |
 | `pnpm typecheck` | Editor and CLI TypeScript (runtime is typechecked by its build) |
@@ -74,10 +74,11 @@ IDE) cannot find `pnpm` or Node, put your version manager's setup in
 `~/.config/husky/init.sh`, for example
 `eval "$(fnm env --shell bash)" && fnm use`.
 
-CI runs two chains that you can run locally too: `pnpm ci:verify` (style,
-dependencies, advisories, build, coverage, typecheck, examples, routing,
-performance, package smoke, asset budgets) and `pnpm ci:e2e`.
-`pnpm check:release` runs both plus the website checks.
+CI runs seven parallel required jobs (`verify`, `test`, `e2e` across 3 shards,
+`e2e-packed`, `website`, `hosted-studio`, and `cli` on Windows), gated by
+`ci-required`. Locally, `pnpm ci:verify`, `pnpm ci:e2e`, and
+`pnpm check:website` mirror those checks, and `pnpm check:release` runs the
+full release and website gate.
 
 ## Focused testing workflows
 
