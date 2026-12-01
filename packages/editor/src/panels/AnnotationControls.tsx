@@ -27,7 +27,7 @@ export function NoteComposer({
     <div className="note-composer">
       <div className="note-composer-scroll">
         <div className="property-section note-composer-section">
-          <label>Choose a note type</label>
+          <span className="property-control-label">Choose a note type</span>
           <NoteStyleOptions selectedStyle={style} onStyleChange={onStyleChange} showPreviews />
         </div>
         {themesForStyle(style).length > 0 && (
@@ -395,7 +395,8 @@ function FontSizeField({ id, value, onChange }: { id: string; value: number; onC
               setActive((index) => (index + step + presets.length) % presets.length);
             } else if (event.key === "Enter") {
               event.preventDefault();
-              if (open && active >= 0) apply(presets[active]);
+              const chosen = open && active >= 0 ? presets[active] : undefined;
+              if (chosen !== undefined) apply(chosen);
               else commit(draft);
               setOpen(false);
               event.currentTarget.blur();

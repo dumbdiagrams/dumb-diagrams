@@ -178,7 +178,7 @@ export function ExamplesModal({
             const opening = openingExampleId === example.id;
             return (
               <article key={example.id} className="example-card" aria-busy={preparing || opening}>
-                <div className="example-preview" aria-label={`${example.title} preview`}>
+                <div className="example-preview" role="img" aria-label={`${example.title} preview`}>
                   {preview?.status === "ready" ? (
                     <div dangerouslySetInnerHTML={{ __html: preview.svg }} />
                   ) : preview?.status === "error" ? (

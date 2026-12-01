@@ -238,6 +238,7 @@ export function HostedExperience({
   useLayoutEffect(() => {
     if (tourStep === null) return;
     const step = TOUR_STEPS[tourStep];
+    if (!step) return;
     let frame = 0;
     let animation = 0;
     const update = () => {
@@ -297,6 +298,7 @@ export function HostedExperience({
   useEffect(() => {
     if (tourStep === null) return;
     const step = TOUR_STEPS[tourStep];
+    if (!step) return;
     openTourTool(step.tool ?? "Select");
     if (step.selectItem) setTourHasItem(onSelectTourItem?.() ?? false);
   }, [tourStep]);

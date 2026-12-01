@@ -214,7 +214,7 @@ export function WorkspaceTabs({
                 title={tab.filename ?? label}
               >
                 {tab.source !== tab.savedSource && (
-                  <span className="workspace-tab-dirty" aria-label="Unsaved changes" />
+                  <span className="workspace-tab-dirty" role="img" aria-label="Unsaved changes" />
                 )}
                 <IconFile className="workspace-tab-icon" aria-hidden="true" />
                 <span className="workspace-tab-label">{label}</span>

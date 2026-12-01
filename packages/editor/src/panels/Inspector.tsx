@@ -203,7 +203,7 @@ export function Inspector({
     >
       {selection.length > 1 && (
         <div className="property-section">
-          <label>Alignment</label>
+          <span className="property-control-label">Alignment</span>
           <div className="button-grid">
             <button type="button" onClick={() => onAlign("left")}>
               Left
@@ -346,7 +346,7 @@ export function Inspector({
       )}
       {annotation && (
         <div className="property-section">
-          <label>Note style</label>
+          <span className="property-control-label">Note style</span>
           <NoteStyleOptions selectedStyle={annotationStyle(annotation)} onStyleChange={onSetAnnotationStyle} />
         </div>
       )}
@@ -366,7 +366,7 @@ export function Inspector({
       )}
       {resource && (
         <div className="property-section">
-          <label>Icon size</label>
+          <span className="property-control-label">Icon size</span>
           <div className="button-pair">
             <button
               type="button"
@@ -393,7 +393,9 @@ export function Inspector({
       )}
       {resource && (
         <div className="property-section">
-          <label id="resource-label-position-label">Display label position</label>
+          <span className="property-control-label" id="resource-label-position-label">
+            Display label position
+          </span>
           <div className="button-pair" role="group" aria-labelledby="resource-label-position-label">
             {(
               [
@@ -422,7 +424,9 @@ export function Inspector({
       )}
       {group && (
         <div className="property-section">
-          <label id="group-label-position-label">Display label position</label>
+          <span className="property-control-label" id="group-label-position-label">
+            Display label position
+          </span>
           <div className="button-pair" role="group" aria-labelledby="group-label-position-label">
             {(
               [
@@ -448,7 +452,7 @@ export function Inspector({
       )}
       {group && (
         <div className="property-section boundary-appearance-section">
-          <label>Boundary line</label>
+          <span className="property-control-label">Boundary line</span>
           <div className="button-pair button-triplet" role="radiogroup" aria-label="Boundary line style">
             {(["solid", "dashed", "none"] as BoundaryStyle[]).map((style) => {
               const inheritedStyle = ["region", "az", "logical", "overlay"].includes(group.kind) ? "dashed" : "solid";
@@ -471,7 +475,7 @@ export function Inspector({
             <p className="property-hint">No line or fill is drawn. The items stay grouped.</p>
           ) : (
             <>
-              <label>Boundary color</label>
+              <span className="property-control-label">Boundary color</span>
               <div className="edge-color-options boundary-color-options" role="radiogroup" aria-label="Boundary color">
                 <button
                   className={`edge-color-option edge-color-auto${group.color === undefined ? " is-active" : ""}`}
@@ -503,7 +507,7 @@ export function Inspector({
                   </button>
                 ))}
               </div>
-              <label>Interior fill</label>
+              <span className="property-control-label">Interior fill</span>
               <div className="button-pair" role="radiogroup" aria-label="Boundary fill">
                 {(["subtle", "none"] as BoundaryFill[]).map((fill) => {
                   const selected = (group.fill ?? "subtle") === fill;
@@ -527,7 +531,7 @@ export function Inspector({
       )}
       {group && canHideGroupIcon && (
         <div className="property-section">
-          <label>Boundary icon</label>
+          <span className="property-control-label">Boundary icon</span>
           <div className="button-pair">
             <button
               type="button"
@@ -621,7 +625,7 @@ export function Inspector({
       {edge && (
         <>
           <div className="property-section">
-            <label>Line style</label>
+            <span className="property-control-label">Line style</span>
             <div className="button-pair">
               {(["solid", "dashed"] as EdgeStyle[]).map((style) => (
                 <button
@@ -647,7 +651,7 @@ export function Inspector({
             </select>
           </div>
           <div className="property-section">
-            <label>Route</label>
+            <span className="property-control-label">Route</span>
             <button className="wide-button" type="button" onClick={routePinned ? onAutoRoute : onPinRoute}>
               {routePinned ? "Use auto route" : "Pin current route"}
             </button>

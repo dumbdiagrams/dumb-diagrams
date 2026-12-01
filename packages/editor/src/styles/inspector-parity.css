@@ -24,8 +24,11 @@
 }
 
 .app .inspector-sheet .property-section > label,
+.app .inspector-sheet .property-section > .property-control-label,
 .app .inspector-sheet .property-section .boundary-appearance-section label,
-.app .inspector-sheet label {
+.app .inspector-sheet .property-section .boundary-appearance-section .property-control-label,
+.app .inspector-sheet label,
+.app .inspector-sheet .property-control-label {
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
