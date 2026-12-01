@@ -302,9 +302,11 @@ export function routeEdges(doc: DiagramDocument, layout: LayoutResult, options: 
 
     if (!budget.exhausted && (!best || bestScore >= CROSSING_COST)) {
       // Every port variant searches the same grid against the same established
-      // routes. Cache per-grid-segment conflict costs across those searches;
-      // calculating them repeatedly was the dominant cost in dense diagrams.
-      const conflictCostCache = new Map<number, number>();
+      // routes. Cache per-grid-segment conflict costs and segment index across
+      // those searches; calculating them repeatedly was the dominant cost in dense diagrams.
+      const conflictCostCache = createConflictCostCache(grid);
+      const existingIndex = indexRouteSegments(existing);
+      const visibilityCostCache = denseDiagram ? new Map<string, number>() : undefined;
       const astarPorts = representativePortChoices(
         [bestPort, ...preferredPorts.filter((port) => port !== bestPort)],
         denseDiagram ? 6 : MAX_ASTAR_PORT_CHOICES,
@@ -313,8 +315,19 @@ export function routeEdges(doc: DiagramDocument, layout: LayoutResult, options: 
         const context = createRouteContext(source, target, port, edge.style, containment);
         const astarPath =
           denseDiagram && doc.resources.length <= 32 && doc.edges.length <= 48
-            ? exactConnection(port, source, target, obstacles, existing, budget, containment)
-            : routeAStar(grid, port, source, target, existing, conflictCostCache, budget);
+            ? exactConnection(
+                port,
+                source,
+                target,
+                obstacles,
+                existing,
+                budget,
+                containment,
+                CROSSING_COST,
+                existingIndex,
+                visibilityCostCache,
+              )
+            : routeAStar(grid, port, source, target, existing, conflictCostCache, budget, existingIndex);
         if (!astarPath) continue;
         const smoothed = shortcut(simplify(astarPath), obstacles, context, existing, [], budget);
         const s =
@@ -1260,6 +1273,9 @@ function repairAutomaticRouteCrossings(
       const retryHGutters = containment
         ? guttersInside([...hGutters, ...corridorGutters(otherRoutes, "horizontal")], containment, "y")
         : [...hGutters, ...corridorGutters(otherRoutes, "horizontal")];
+      const repairRouteIndex = indexRouteSegments(otherRoutes);
+      const repairConflictCache = createConflictCostCache(grid);
+      const repairVisibilityCache = dense ? new Map<string, number>() : undefined;
       for (const port of representativePortChoices(retryPorts, dense ? MAX_DENSE_REPAIR_PORTS : 16)) {
         const retryContext = createRouteContext(source, target, port, edge.style, containment);
         const retryTemplates = templates(port, retryVGutters, retryHGutters, source, target);
@@ -1288,12 +1304,11 @@ function repairAutomaticRouteCrossings(
             contentObstacles.every((obstacle) => !segmentHits(port.src, sourceExit, obstacle)) &&
             contentObstacles.every((obstacle) => !segmentHits(targetExit, port.tgt, obstacle));
           if (stemsClear) {
-            const routeIndex = indexRouteSegments(otherRoutes);
             const visible = routeVisibility(
               sourceExit,
               targetExit,
               obstacles,
-              (a, b) => segmentRouteConflictCost(a, b, routeIndex),
+              (a, b) => cachedSegmentRouteConflictCost(a, b, repairRouteIndex, CROSSING_COST, repairVisibilityCache),
               () => {
                 if (
                   denseVisibilityExpansions >= MAX_DENSE_REPAIR_VISIBILITY_EXPANSIONS ||
@@ -1314,7 +1329,9 @@ function repairAutomaticRouteCrossings(
         }
         if (bestConflicts === 0) break;
         const routed =
-          dense || budget.exhausted ? null : routeAStar(grid, port, source, target, otherRoutes, undefined, budget);
+          dense || budget.exhausted
+            ? null
+            : routeAStar(grid, port, source, target, otherRoutes, repairConflictCache, budget, repairRouteIndex);
         if (routed) {
           const candidate = shortcut(simplify(routed), obstacles, retryContext, otherRoutes, [], budget);
           considerRepair(candidate, retryContext, port.preferenceCost);
@@ -1632,6 +1649,8 @@ function exactConnection(
   budget: RoutingBudget,
   containment?: Rect,
   crossingCost: number = CROSSING_COST,
+  providedSegmentIndex?: RouteSegmentIndex,
+  visibilityCostCache?: Map<string, number>,
 ): Point[] | null {
   const start = exitBeyondCard(
     source,
@@ -1653,17 +1672,35 @@ function exactConnection(
     )
   )
     return null;
-  const index = indexRouteSegments(existing);
+  const index = providedSegmentIndex ?? indexRouteSegments(existing);
   let queryExpansions = 0;
   const middle = routeVisibility(
     start,
     goal,
     obstacles,
-    (a, b) => segmentRouteConflictCost(a, b, index, crossingCost),
+    (a, b) => cachedSegmentRouteConflictCost(a, b, index, crossingCost, visibilityCostCache),
     () => ++queryExpansions <= 6_000 && budget.consume("astarExpansions"),
     containment,
   );
   return middle ? simplify([port.src, start, ...middle.slice(1, -1), goal, port.tgt]) : null;
+}
+
+function cachedSegmentRouteConflictCost(
+  a: Point,
+  b: Point,
+  index: RouteSegmentIndex,
+  crossingCost: number,
+  cache?: Map<string, number>,
+): number {
+  if (index.segments.length === 0) return 0;
+  if (!cache) return segmentRouteConflictCost(a, b, index, crossingCost);
+  const swap = a.x > b.x || (a.x === b.x && a.y > b.y);
+  const key = swap ? `${b.x},${b.y},${a.x},${a.y}` : `${a.x},${a.y},${b.x},${b.y}`;
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
+  const cost = segmentRouteConflictCost(a, b, index, crossingCost);
+  cache.set(key, cost);
+  return cost;
 }
 
 function exitBeyondCard(node: NodeGeom, point: Point, side: Side, obstacle?: Rect): Point {
@@ -3060,25 +3097,27 @@ function scorePath(
       if (
         (other.sourceId === context.sourceId || other.targetId === context.targetId) &&
         other.labelRect &&
-        segmentHits(a, b, inflate(other.labelRect, LABEL_TO_CONNECTOR_CLEARANCE))
+        segmentHitsInflated(a, b, other.labelRect, LABEL_TO_CONNECTOR_CLEARANCE)
       ) {
         return Infinity;
       }
-      const overlap = overlapLength(a, b, other.points);
+      const otherPoints = other.points;
+      let overlap = 0;
+      for (let j = 0; j < otherPoints.length - 1; j++) {
+        const c = otherPoints[j]!;
+        const d = otherPoints[j + 1]!;
+        overlap += segmentOverlapLength(a, b, c, d);
+        const intersection = segmentIntersectionKind(a, b, c, d);
+        if (intersection === "cross") score += CROSSING_COST;
+        if (intersection === "touch") score += JUNCTION_COST;
+        score += nearParallelLength(a, b, c, d, MIN_CONNECTOR_GAP) * NEAR_PARALLEL_COST;
+        if (score >= scoreCeiling) return score;
+      }
       if (overlap) {
         // Keep corridor sharing as a strong preference rather than making the
         // path unscorable. Infinite rejection previously forced the fallback
         // to drop every established route at once, producing reverse overlaps.
         score += overlap * OVERLAP_COST;
-        if (score >= scoreCeiling) return score;
-      }
-      for (let j = 0; j < other.points.length - 1; j++) {
-        const c = other.points[j]!;
-        const d = other.points[j + 1]!;
-        const intersection = segmentIntersectionKind(a, b, c, d);
-        if (intersection === "cross") score += CROSSING_COST;
-        if (intersection === "touch") score += JUNCTION_COST;
-        score += nearParallelLength(a, b, c, d, MIN_CONNECTOR_GAP) * NEAR_PARALLEL_COST;
         if (score >= scoreCeiling) return score;
       }
     }
@@ -3346,13 +3385,14 @@ function routeAStar(
   source: NodeGeom,
   target: NodeGeom,
   existing: ExistingRoute[],
-  conflictCostCache?: Map<number, number>,
+  conflictCostCache?: Float64Array,
   budget?: RoutingBudget,
+  segmentIndex?: RouteSegmentIndex,
 ): Point[] | null {
   if (!grid || budget?.exhausted) return null;
   const start = stepOut(source, ports.src, ports.srcSide);
   const goal = stepOut(target, ports.tgt, ports.tgtSide);
-  const mid = astar(grid, start, goal, existing, conflictCostCache, budget);
+  const mid = astar(grid, start, goal, existing, conflictCostCache, budget, segmentIndex);
   if (!mid) return null;
   return [ports.src, ...mid, ports.tgt];
 }
@@ -3406,13 +3446,49 @@ function markRect(grid: Grid, rect: Rect): void {
   }
 }
 
+const EMPTY_SEGMENT_INDEX: RouteSegmentIndex = { segments: [], rows: new Map(), cols: new Map(), diagonal: [] };
+
+function createConflictCostCache(grid: Grid | null): Float64Array | undefined {
+  if (!grid) return undefined;
+  return new Float64Array(grid.cols * grid.rows * 2).fill(NaN);
+}
+
+// Reusable scratch buffers for synchronous non-reentrant A* searches.
+let astarCapacity = 0;
+let astarGScore = new Float64Array(0);
+let astarCame = new Int32Array(0);
+let astarClosed = new Uint8Array(0);
+let astarHeap: MinHeap | undefined;
+const ASTAR_DIRS: readonly (readonly [number, number])[] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+function ensureAStarBuffers(size: number): MinHeap {
+  if (size > astarCapacity) {
+    astarCapacity = size;
+    astarGScore = new Float64Array(size);
+    astarCame = new Int32Array(size);
+    astarClosed = new Uint8Array(size);
+  }
+  astarGScore.fill(Infinity, 0, size);
+  astarCame.fill(-1, 0, size);
+  astarClosed.fill(0, 0, size);
+  if (!astarHeap) astarHeap = new MinHeap();
+  else astarHeap.clear();
+  return astarHeap;
+}
+
 function astar(
   grid: Grid,
   start: Point,
   goal: Point,
   existing: ExistingRoute[],
-  conflictCostCache?: Map<number, number>,
+  conflictCostCache?: Float64Array,
   budget?: RoutingBudget,
+  providedSegmentIndex?: RouteSegmentIndex,
 ): Point[] | null {
   // Avoid allocating any of the per-search typed arrays after another phase
   // has exhausted the work budget.
@@ -3421,24 +3497,23 @@ function astar(
   const gc = worldToCell(grid, goal.x, goal.y);
   if (!inBounds(grid, sc.c, sc.r) || !inBounds(grid, gc.c, gc.r)) return null;
 
-  const dirs = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ] as const;
-  const size = grid.cols * grid.rows;
-  const gScore = new Float64Array(size);
-  gScore.fill(Infinity);
-  const came = new Int32Array(size);
-  came.fill(-1);
-  const startIdx = sc.r * grid.cols + sc.c;
-  const goalIdx = gc.r * grid.cols + gc.c;
+  const cols = grid.cols;
+  const rows = grid.rows;
+  const size = cols * rows;
+  const heap = ensureAStarBuffers(size);
+  const gScore = astarGScore;
+  const came = astarCame;
+  const closed = astarClosed;
+  const startIdx = sc.r * cols + sc.c;
+  const goalIdx = gc.r * cols + gc.c;
   gScore[startIdx] = 0;
-  const heap = new MinHeap();
   heap.push(startIdx, heuristic(sc.c, sc.r, gc.c, gc.r));
-  const closed = new Uint8Array(size);
-  const segmentIndex = indexRouteSegments(existing);
+  const segmentIndex =
+    providedSegmentIndex ?? (existing.length === 0 ? EMPTY_SEGMENT_INDEX : indexRouteSegments(existing));
+  const hasExistingSegments = segmentIndex.segments.length > 0;
+  const blocked = grid.blocked;
+  const goalC = gc.c;
+  const goalR = gc.r;
 
   while (heap.size > 0) {
     if (budget && !budget.consume("astarExpansions")) return null;
@@ -3446,32 +3521,43 @@ function astar(
     if (current === undefined || closed[current]) continue;
     if (current === goalIdx) return reconstruct(grid, came, current, start, goal);
     closed[current] = 1;
-    const c = current % grid.cols;
-    const r = Math.floor(current / grid.cols);
-    const parent = came[current];
-    const pc = parent >= 0 ? parent % grid.cols : c;
-    const pr = parent >= 0 ? Math.floor(parent / grid.cols) : r;
-    for (const [dc, dr] of dirs) {
+    const c = current % cols;
+    const r = (current - c) / cols;
+    const parent = came[current]!;
+    const pc = parent >= 0 ? parent % cols : c;
+    const pr = parent >= 0 ? (parent - pc) / cols : r;
+    const currentG = gScore[current]!;
+    for (let d = 0; d < 4; d++) {
+      const dir = ASTAR_DIRS[d]!;
+      const dc = dir[0];
+      const dr = dir[1];
       const nc = c + dc;
       const nr = r + dr;
-      if (!inBounds(grid, nc, nr)) continue;
-      const ni = nr * grid.cols + nc;
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+      const ni = nr * cols + nc;
       if (closed[ni]) continue;
-      if (grid.blocked[ni] && ni !== goalIdx && ni !== startIdx) continue;
-      const turned = parent >= 0 && (nc - c !== c - pc || nr - r !== r - pr);
-      const currentPoint = cellToWorld(grid, c, r);
-      const nextPoint = cellToWorld(grid, nc, nr);
-      const segmentKey = Math.min(current, ni) * size + Math.max(current, ni);
-      let conflictCost = conflictCostCache?.get(segmentKey);
-      if (conflictCost === undefined) {
-        conflictCost = segmentRouteConflictCost(currentPoint, nextPoint, segmentIndex);
-        conflictCostCache?.set(segmentKey, conflictCost);
+      if (blocked[ni] && ni !== goalIdx && ni !== startIdx) continue;
+      const turned = parent >= 0 && (dc !== c - pc || dr !== r - pr);
+      let conflictCost = 0;
+      if (hasExistingSegments) {
+        if (conflictCostCache) {
+          const edgeKey = dc !== 0 ? (r * cols + Math.min(c, nc)) * 2 : (Math.min(r, nr) * cols + c) * 2 + 1;
+          const cached = conflictCostCache[edgeKey]!;
+          if (!Number.isNaN(cached)) {
+            conflictCost = cached;
+          } else {
+            conflictCost = segmentRouteConflictCost(cellToWorld(grid, c, r), cellToWorld(grid, nc, nr), segmentIndex);
+            conflictCostCache[edgeKey] = conflictCost;
+          }
+        } else {
+          conflictCost = segmentRouteConflictCost(cellToWorld(grid, c, r), cellToWorld(grid, nc, nr), segmentIndex);
+        }
       }
-      const tentative = gScore[current] + CELL + (turned ? TURN_COST : 0) + conflictCost;
-      if (tentative >= gScore[ni]) continue;
+      const tentative = currentG + CELL + (turned ? TURN_COST : 0) + conflictCost;
+      if (tentative >= gScore[ni]!) continue;
       came[ni] = current;
       gScore[ni] = tentative;
-      heap.push(ni, tentative + heuristic(nc, nr, gc.c, gc.r));
+      heap.push(ni, tentative + heuristic(nc, nr, goalC, goalR));
     }
   }
   return null;
@@ -3486,6 +3572,7 @@ interface RouteSegmentIndex {
 
 /** Horizontal segments bucketed by row, vertical (and zero-length) by column, in route order. */
 function indexRouteSegments(existing: ExistingRoute[]): RouteSegmentIndex {
+  if (existing.length === 0) return EMPTY_SEGMENT_INDEX;
   const index: RouteSegmentIndex = { segments: [], rows: new Map(), cols: new Map(), diagonal: [] };
   const add = (buckets: Map<number, number[]>, key: number, id: number) => {
     const bucket = buckets.get(key);
@@ -3505,6 +3592,8 @@ function indexRouteSegments(existing: ExistingRoute[]): RouteSegmentIndex {
   return index;
 }
 
+const conflictIdScratch: number[] = [];
+
 // Every cost term needs the other segment within MIN_CONNECTOR_GAP (one CELL) of a-b, so
 // only adjacent buckets can contribute. Candidates are summed in route order so totals match
 // a full scan bit-for-bit.
@@ -3514,11 +3603,17 @@ function segmentRouteConflictCost(
   index: RouteSegmentIndex,
   crossingCost: number = CROSSING_COST,
 ): number {
-  const ids = [...index.diagonal];
+  if (index.segments.length === 0) return 0;
+  conflictIdScratch.length = 0;
+  if (index.diagonal.length > 0) {
+    for (let i = 0; i < index.diagonal.length; i++) conflictIdScratch.push(index.diagonal[i]!);
+  }
   const collect = (buckets: Map<number, number[]>, from: number, to: number) => {
     for (let key = from; key <= to; key++) {
       const bucket = buckets.get(key);
-      if (bucket) ids.push(...bucket);
+      if (bucket) {
+        for (let i = 0; i < bucket.length; i++) conflictIdScratch.push(bucket[i]!);
+      }
     }
   };
   if (a.y === b.y) {
@@ -3530,10 +3625,11 @@ function segmentRouteConflictCost(
     collect(index.cols, col - 1, col + 1);
     collect(index.rows, Math.floor(Math.min(a.y, b.y) / CELL), Math.floor(Math.max(a.y, b.y) / CELL));
   }
-  ids.sort((left, right) => left - right);
+  if (conflictIdScratch.length === 0) return 0;
+  if (conflictIdScratch.length > 1) conflictIdScratch.sort((left, right) => left - right);
   let cost = 0;
-  for (const id of ids) {
-    const [c, d] = index.segments[id]!;
+  for (let i = 0; i < conflictIdScratch.length; i++) {
+    const [c, d] = index.segments[conflictIdScratch[i]!]!;
     const overlap = segmentOverlapLength(a, b, c, d);
     cost += overlap * OVERLAP_COST;
     const intersection = segmentIntersectionKind(a, b, c, d);
@@ -3627,6 +3723,18 @@ function segmentHits(a: Point, b: Point, r: Rect): boolean {
   if (a.y === b.y) {
     if (a.y < r.y || a.y > r.y + r.h) return false;
     return Math.max(a.x, b.x) >= r.x && Math.min(a.x, b.x) <= r.x + r.w;
+  }
+  return false;
+}
+
+function segmentHitsInflated(a: Point, b: Point, r: Rect, pad: number): boolean {
+  if (a.x === b.x) {
+    if (a.x < r.x - pad || a.x > r.x + r.w + pad) return false;
+    return Math.max(a.y, b.y) >= r.y - pad && Math.min(a.y, b.y) <= r.y + r.h + pad;
+  }
+  if (a.y === b.y) {
+    if (a.y < r.y - pad || a.y > r.y + r.h + pad) return false;
+    return Math.max(a.x, b.x) >= r.x - pad && Math.min(a.x, b.x) <= r.x + r.w + pad;
   }
   return false;
 }
@@ -4241,6 +4349,11 @@ class MinHeap {
   data: number[] = [];
   pri: number[] = [];
   size = 0;
+  clear(): void {
+    this.data.length = 0;
+    this.pri.length = 0;
+    this.size = 0;
+  }
   push(idx: number, priority: number): void {
     this.data.push(idx);
     this.pri.push(priority);
@@ -4281,8 +4394,12 @@ class MinHeap {
     }
   }
   private swap(i: number, j: number): void {
-    [this.data[i], this.data[j]] = [this.data[j]!, this.data[i]!];
-    [this.pri[i], this.pri[j]] = [this.pri[j]!, this.pri[i]!];
+    const d = this.data[i]!;
+    this.data[i] = this.data[j]!;
+    this.data[j] = d;
+    const p = this.pri[i]!;
+    this.pri[i] = this.pri[j]!;
+    this.pri[j] = p;
   }
 }
 
