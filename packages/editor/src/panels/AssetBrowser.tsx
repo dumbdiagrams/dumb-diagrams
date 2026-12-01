@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -227,6 +227,18 @@ export function AssetBrowser({
   );
   const visibleEntries = filteredEntries.slice(0, visibleCount);
   const hasMore = visibleCount < filteredEntries.length;
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of allEntries) {
+      for (const cat of entry.categories) counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    return counts;
+  }, [allEntries]);
+  const filteredLengthRef = useRef(filteredEntries.length);
+  filteredLengthRef.current = filteredEntries.length;
+  const handleNearEnd = useCallback(() => {
+    setVisibleCount((current) => Math.min(current + ASSET_PAGE_SIZE, filteredLengthRef.current));
+  }, []);
 
   useEffect(() => {
     setVisibleCount(ASSET_PAGE_SIZE);
@@ -429,7 +441,7 @@ export function AssetBrowser({
                     }}
                   >
                     <span>{item}</span>
-                    <small>{allEntries.filter((entry) => entry.categories.includes(item)).length}</small>
+                    <small>{categoryCounts.get(item) ?? 0}</small>
                   </button>
                 ))}
               </div>
@@ -468,11 +480,7 @@ export function AssetBrowser({
           variant={mode === "groups" ? "group" : "service"}
           onActivate={activate}
           onToggleFavorite={(type) => setFavorites(toggleFavorite(type))}
-          onNearEnd={() => {
-            setVisibleCount((current) =>
-              current === visibleCount ? Math.min(current + ASSET_PAGE_SIZE, filteredEntries.length) : current,
-            );
-          }}
+          onNearEnd={handleNearEnd}
         />
       </div>
       <div className="asset-browser-footer" aria-live="polite">
