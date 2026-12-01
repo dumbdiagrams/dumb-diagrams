@@ -37,6 +37,7 @@ if (formattedCount) {
 }
 
 function isBiomeFile(path) {
+  if (path.startsWith("packages/runtime/src/catalog/generated/")) return false;
   return (
     path === "package.json" ||
     /^packages\/[^/]+\/package\.json$/.test(path) ||

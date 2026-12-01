@@ -732,7 +732,7 @@ function scanGcp(used, collisionLog) {
   });
 }
 
-function gcpCuratedEntries(used, collisionLog) {
+function gcpCuratedEntries(used, _collisionLog) {
   const base = join(ROOT, "assets/catalog/sources/gcp/Category Icons");
   return GCP_CURATED_PRODUCTS.map((product) => {
     if (used.has(product.type)) throw new Error(`Duplicate curated GCP type: ${product.type}`);
@@ -764,7 +764,7 @@ function gcpCategoryAssets() {
   });
 }
 
-function providerGroupEntries(used, collisionLog) {
+function providerGroupEntries(used, _collisionLog) {
   const nestableGroupKinds = new Set([
     "auto-scaling",
     "ec2-instance",
@@ -882,14 +882,70 @@ if (missing.length) {
   throw new Error(`Missing referenced SVGs: ${missing.map((asset) => asset.sourcePath).join(", ")}`);
 }
 
+function encodeRuntimeManifest(entries) {
+  const providers = [];
+  const categories = [];
+  const columns = [];
+  const specificities = [];
+  const allowedParentsTable = [];
+  const intern = (list, value) => {
+    const idx = list.indexOf(value);
+    if (idx >= 0) return idx;
+    list.push(value);
+    return list.length - 1;
+  };
+  const internJson = (list, value) => {
+    const key = JSON.stringify(value);
+    const idx = list.findIndex((item) => JSON.stringify(item) === key);
+    if (idx >= 0) return idx;
+    list.push(value);
+    return list.length - 1;
+  };
+  const rows = entries.map((e) => {
+    const row = [
+      e.type,
+      intern(providers, e.provider),
+      e.assetKind === "group" ? 1 : 0,
+      e.name,
+      intern(categories, e.category),
+      e.aliases,
+      e.icon.sourceId,
+      e.icon.sourcePath,
+      e.icon.browserPath,
+      intern(specificities, e.specificity),
+      intern(columns, e.column),
+      e.allowRoot ? 1 : 0,
+      internJson(allowedParentsTable, e.allowedParents ?? null),
+    ];
+    if (e.groupKind) row.push(e.groupKind);
+    return row;
+  });
+  return {
+    p: providers,
+    c: categories,
+    k: columns,
+    s: specificities,
+    a: allowedParentsTable,
+    r: rows,
+  };
+}
+
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, `${JSON.stringify(manifest, null, 2)}\n`);
-const runtimeManifest = JSON.stringify({ entries: manifest.entries });
+const runtimeManifest = JSON.stringify(encodeRuntimeManifest(manifest.entries));
 writeFileSync(
   RUNTIME_OUT,
-  `const manifest = JSON.parse(${JSON.stringify(runtimeManifest)}) as {\n` +
-    `  aliases: Record<string, string>;\n` +
-    `  entries: unknown[];\n` +
-    `};\n\nexport default manifest;\n`,
+  `export interface CompactRuntimeManifest {\n` +
+    `  p: string[];\n` +
+    `  c: string[];\n` +
+    `  k: string[];\n` +
+    `  s: string[];\n` +
+    `  a: Array<string[] | null>;\n` +
+    `  r: Array<readonly [string, number, 0 | 1, string, number, string[], string, string, string, number, number, 0 | 1, number, string?]>;\n` +
+    `}\n\n` +
+    `const RAW_MANIFEST = ${JSON.stringify(runtimeManifest)};\n\n` +
+    `export function loadRuntimeManifest(): CompactRuntimeManifest {\n` +
+    `  return JSON.parse(RAW_MANIFEST) as CompactRuntimeManifest;\n` +
+    `}\n`,
 );
 console.log(`Wrote ${entries.length} canonical catalog entries and ${assetFiles.length} browser assets to ${OUT}`);

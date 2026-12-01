@@ -1,5 +1,5 @@
 import type { CatalogRule } from "../core/index.js";
-import manifest from "./generated/runtime-manifest.js";
+import { loadRuntimeManifest } from "./generated/runtime-manifest.js";
 
 export type UserCloudProvider = "aws" | "azure" | "gcp" | "cloud-agnostic";
 export type CatalogProviderFilter = UserCloudProvider | "all";
@@ -35,10 +35,6 @@ export interface CatalogEntry extends CatalogRule {
   browsable: boolean;
 }
 
-type ManifestEntry = Omit<CatalogEntry, "provider"> & {
-  provider: UserCloudProvider;
-};
-
 const RULE_OVERRIDES: Partial<Record<string, Partial<CatalogEntry>>> = {
   "aws.elastic-load-balancing": {
     allowedParents: ["subnet-public", "subnet-private", "subnet", "az", "vpc", "logical", "region"],
@@ -55,64 +51,153 @@ const RULE_OVERRIDES: Partial<Record<string, Partial<CatalogEntry>>> = {
 };
 
 function buildCatalog(): Record<string, CatalogEntry> {
+  const packed = loadRuntimeManifest();
   const out: Record<string, CatalogEntry> = {};
-  for (const raw of (manifest as { entries: ManifestEntry[] }).entries) {
-    const override = RULE_OVERRIDES[raw.type] ?? {};
-    out[raw.type] = {
-      ...raw,
+  for (const row of packed.r) {
+    const [
+      type,
+      providerIdx,
+      isGroup,
+      name,
+      categoryIdx,
+      aliases,
+      sourceId,
+      sourcePath,
+      browserPath,
+      specificityIdx,
+      columnIdx,
+      allowRoot,
+      allowedParentsIdx,
+      groupKind,
+    ] = row;
+    const provider = packed.p[providerIdx] as UserCloudProvider;
+    const category = packed.c[categoryIdx]!;
+    const specificity = packed.s[specificityIdx] as IconSpecificity;
+    const column = packed.k[columnIdx] as ColumnRole;
+    const allowedParents = packed.a[allowedParentsIdx] ?? undefined;
+    const override = RULE_OVERRIDES[type];
+    const entry: CatalogEntry = {
+      type,
+      provider,
+      assetKind: isGroup === 1 ? "group" : "resource",
+      name,
+      serviceName: name,
+      categories: [category],
+      category,
+      aliases,
+      icon: {
+        sourceId,
+        sourcePath,
+        browserPath,
+        sha256: "",
+        specificity,
+      },
+      iconPath: sourcePath,
+      browserPath,
+      specificity,
+      column,
+      sizeTier: "primary",
+      allowRoot: allowRoot === 1,
+      allowedParents: allowedParents ?? [],
+      ...(groupKind ? { groupKind } : {}),
+      browsable: true,
       ...override,
-      assetKind: raw.assetKind,
-      name: raw.name ?? raw.serviceName,
-      serviceName: raw.serviceName ?? raw.name,
-      categories: raw.categories ?? [raw.category],
-      aliases: raw.aliases ?? [],
-      browserPath: raw.browserPath ?? raw.icon?.browserPath ?? raw.iconPath,
-      browsable: raw.browsable !== false,
     };
+    out[type] = entry;
   }
 
   return out;
 }
 
-export const CATALOG: Record<string, CatalogEntry> = buildCatalog();
+let catalogCache: Record<string, CatalogEntry> | undefined;
+let catalogEntriesCache: CatalogEntry[] | undefined;
+let catalogMapCache: Map<string, CatalogRule> | undefined;
+let catalogByBrowserPathCache: Map<string, CatalogEntry> | undefined;
 
-// Catalog rules are immutable after startup. Reusing the index avoids
-// rebuilding a 1.5k-entry Map on every validation/compile pass (which is
-// especially costly while editing source or committing gesture previews).
-const CATALOG_MAP = new Map<string, CatalogRule>(Object.values(CATALOG).map((entry) => [entry.type, entry]));
+function ensureCatalog(): Record<string, CatalogEntry> {
+  if (!catalogCache) catalogCache = buildCatalog();
+  return catalogCache;
+}
 
+function ensureCatalogEntries(): CatalogEntry[] {
+  if (!catalogEntriesCache) catalogEntriesCache = Object.values(ensureCatalog());
+  return catalogEntriesCache;
+}
+
+export const CATALOG: Record<string, CatalogEntry> = new Proxy({} as Record<string, CatalogEntry>, {
+  get(_target, prop, receiver) {
+    return Reflect.get(ensureCatalog(), prop, receiver);
+  },
+  has(_target, prop) {
+    return Reflect.has(ensureCatalog(), prop);
+  },
+  ownKeys() {
+    return Reflect.ownKeys(ensureCatalog());
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    return Reflect.getOwnPropertyDescriptor(ensureCatalog(), prop);
+  },
+});
+
+// Catalog rules are immutable after startup. Lazily building and reusing the
+// index avoids startup cost on CLI commands that never touch the catalog and
+// avoids rebuilding a 1.5k-entry Map on every validation/compile pass.
 export function getCatalogMap(): Map<string, CatalogRule> {
-  return CATALOG_MAP;
+  if (!catalogMapCache) {
+    catalogMapCache = new Map<string, CatalogRule>(ensureCatalogEntries().map((entry) => [entry.type, entry]));
+  }
+  return catalogMapCache;
 }
 
 export function getCatalogEntry(type: string): CatalogEntry | undefined {
-  return CATALOG[type];
+  return ensureCatalog()[type];
 }
 
 // Reversed so the first entry wins when several types share one icon.
-const CATALOG_BY_BROWSER_PATH = new Map(
-  Object.values(CATALOG)
-    .reverse()
-    .map((entry) => [entry.icon.browserPath, entry]),
-);
-
 export function getCatalogEntryByBrowserPath(browserPath: string): CatalogEntry | undefined {
-  return CATALOG_BY_BROWSER_PATH.get(browserPath);
+  if (!catalogByBrowserPathCache) {
+    const entries = ensureCatalogEntries();
+    const map = new Map<string, CatalogEntry>();
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const entry = entries[i]!;
+      map.set(entry.icon.browserPath, entry);
+    }
+    catalogByBrowserPathCache = map;
+  }
+  return catalogByBrowserPathCache.get(browserPath);
 }
 
 export function listProviders(): UserCloudProvider[] {
   return ["aws", "azure", "gcp", "cloud-agnostic"];
 }
 
+const nameCollator = new Intl.Collator();
+let searchHaystacksCache: Map<string, string> | undefined;
+
+function ensureSearchHaystacks(): Map<string, string> {
+  if (!searchHaystacksCache) {
+    searchHaystacksCache = new Map();
+    for (const entry of ensureCatalogEntries()) {
+      searchHaystacksCache.set(
+        entry.type,
+        [entry.name, entry.serviceName, entry.type, entry.category, ...entry.categories, ...entry.aliases]
+          .join(" ")
+          .toLowerCase(),
+      );
+    }
+  }
+  return searchHaystacksCache;
+}
+
 export function listCategories(provider: CatalogProviderFilter, mode: "resources" | "groups" = "resources"): string[] {
   const assetKind = mode === "groups" ? "group" : "resource";
   const cats = new Set<string>();
-  for (const entry of Object.values(CATALOG)) {
+  for (const entry of ensureCatalogEntries()) {
     if (!entry.browsable) continue;
     if ((provider !== "all" && entry.provider !== provider) || entry.assetKind !== assetKind) continue;
     for (const category of entry.categories) cats.add(category);
   }
-  return [...cats].sort((a, b) => a.localeCompare(b));
+  return [...cats].sort((a, b) => nameCollator.compare(a, b));
 }
 
 export function listAssets(
@@ -122,7 +207,7 @@ export function listAssets(
   const normalized = provider === "all" ? undefined : provider;
   const kind =
     options.assetKind === "service" ? "resource" : options.assetKind === "category" ? "resource" : options.assetKind;
-  return Object.values(CATALOG).filter((entry) => {
+  return ensureCatalogEntries().filter((entry) => {
     if (!entry.browsable) return false;
     if (normalized && entry.provider !== normalized) return false;
     if (kind && entry.assetKind !== kind) return false;
@@ -134,19 +219,17 @@ export function listAssets(
 export function searchAssets(query: string, provider?: CatalogProviderFilter): CatalogEntry[] {
   const needle = query.trim().toLowerCase();
   const normalized = provider && provider !== "all" ? provider : undefined;
-  return Object.values(CATALOG).filter((entry) => {
+  const haystacks = needle ? ensureSearchHaystacks() : undefined;
+  return ensureCatalogEntries().filter((entry) => {
     if (!entry.browsable) return false;
     if (normalized && entry.provider !== normalized) return false;
     if (!needle) return entry.assetKind === "resource";
-    const hay = [entry.name, entry.serviceName, entry.type, entry.category, ...entry.categories, ...entry.aliases]
-      .join(" ")
-      .toLowerCase();
-    return hay.includes(needle);
+    return haystacks!.get(entry.type)?.includes(needle) ?? false;
   });
 }
 
 export function listBrowsableAssets(provider: CatalogProviderFilter, mode: "resources" | "groups"): CatalogEntry[] {
   return listAssets(provider, { assetKind: mode === "groups" ? "group" : "resource" }).sort((a, b) =>
-    a.name.localeCompare(b.name),
+    nameCollator.compare(a.name, b.name),
   );
 }
