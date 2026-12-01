@@ -8,10 +8,10 @@ let lenis: Lenis | undefined;
 let loading: Promise<void> | undefined;
 
 async function start() {
-  if (lenis || reduced.matches) return;
+  if (lenis || reduced.matches || document.body.classList.contains("docs-page")) return;
   loading ??= import("./lenis-setup").then(({ createLenis }) => {
     loading = undefined;
-    if (!reduced.matches && !lenis) lenis = createLenis();
+    if (!reduced.matches && !lenis && !document.body.classList.contains("docs-page")) lenis = createLenis();
   });
   await loading;
 }
