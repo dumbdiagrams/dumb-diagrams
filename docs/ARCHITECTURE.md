@@ -83,8 +83,8 @@ reuses the verified CI push run rather than repeating the entire release gate.
 - `editor-model.ts` holds pure document operations, locked by
   `editor-model.golden.test.ts`.
 - `model/` covers clipboard, asset import, catalog placement, and grouping.
-- `state/` covers the workspace, history, persistence, file save and open, URL
-  import, and exports.
+- `state/` covers the workspace, history, persistence, file save and open, and
+  exports.
 - `interactions/` owns pointer gestures and their cleanup.
 
 Compilation runs in a worker. Its messages carry validated plain data, not

@@ -42,7 +42,7 @@ semantic roles; supporting tints may be derived from these core values.
 
 Use derived `*-soft` and `*-deep` values from `styles.css`. For small orange links on paper, use a dark enough semantic orange for readable contrast. Orange punctuates a navy-and-paper composition; provider colors remain part of diagrams, not interface colors.
 
-Studio keeps warm light and dark navy surfaces. Its semantic tokens live in `packages/editor/src/styles.css`. The wordmark becomes light under `data-theme="dark"` while retaining its orange dot. Check both themes and never force a navy wordmark onto a dark panel.
+Studio keeps warm light and dark navy surfaces. Its semantic tokens live in `packages/editor/src/styles/theme.css`. The wordmark becomes light under `data-theme="dark"` while retaining its orange dot. Check both themes and never force a navy wordmark onto a dark panel.
 
 ## Components and reuse
 

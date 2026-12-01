@@ -61,7 +61,8 @@ analytics-enabled subdirectory build used in CI.
 | `pnpm test:golden` | Frozen SVG, geometry, format compatibility, and editor operation output |
 
 After `pnpm install`, [Husky](https://typicode.github.io/husky/) installs the
-Git hooks from `.husky`: **pre-commit** runs `biome check --staged` (run
+Git hooks from `.husky`: **pre-commit** formats staged files in the index via
+`scripts/format-staged.mjs` and runs `biome check --staged` (run
 `pnpm fix:style` to fix). **Pre-push** runs `pnpm check:pr`, the Chromium
 Studio browser suite, and `pnpm check:website:ci` only when pushing to `main`;
 feature branch and tag pushes do not run these checks. To run the browser suite,

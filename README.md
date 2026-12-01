@@ -34,8 +34,10 @@ resources, adjust routes, and save those visual decisions back into the same
 
 - AWS is the first-class provider. Azure, Google Cloud, and cloud-agnostic
   diagrams are available, but remain experimental.
-- Studio runs locally and opens `.dgm` files from your machine. It targets
-  Chromium-based desktop browsers.
+- Studio runs either in the browser at [studio.dumbdiagrams.com](https://studio.dumbdiagrams.com)
+  (diagrams stay in browser storage and are never uploaded) or locally via the
+  CLI to open `.dgm` files directly from your machine. Google Chrome on desktop
+  is recommended.
 - No model or AI service is built in. Use the coding agent of your choice, or
   write and edit the source yourself.
 - Diagrams are architecture views, not live infrastructure inventories.
