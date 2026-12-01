@@ -69,7 +69,7 @@ const cards = [...new Set(examples.map(example => example.id))].map(id => exampl
                 </div>
                 {tabs.map((tab, tabIndex) => <section id={`${prefix}-panel-${tab.key}`} role="tabpanel" aria-labelledby={`${prefix}-tab-${tab.key}`} hidden={tabIndex !== 0} inert={tabIndex !== 0}>
                   <div class="reviewed-file-actions"><span>{tab.label}</span><CopyButton target={`${prefix}-text-${tab.key}`} label={`Copy ${example.title} ${tab.label}`} /></div>
-                  <pre id={`${prefix}-text-${tab.key}`} class:list={[tab.key === 'prompt' && 'reviewed-prompt']} tabindex="0" aria-label={`${example.title} ${tab.label}`}>{tab.content}</pre>
+                  <pre id={`${prefix}-text-${tab.key}`} class:list={[tab.key === 'prompt' && 'reviewed-prompt']} tabindex="0" aria-label={`${example.title} ${tab.label}`} data-pagefind-ignore>{tab.content}</pre>
                   {tab.key !== 'prompt' && <a class="reviewed-download" href={asset(tab.file)} download>Download {tab.label} ↓</a>}
                 </section>)}
               </div>

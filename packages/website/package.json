@@ -8,7 +8,7 @@
     "predev": "pnpm prepare:assets && node scripts/generate-social-card.mjs",
     "dev": "node ../../scripts/start-website-dev.mjs",
     "prebuild": "pnpm prepare:assets && node scripts/generate-social-card.mjs",
-    "build": "astro build && pagefind --site dist --glob 'docs/**/*.html' && pnpm --dir ../.. build:studio:hosted",
+    "build": "astro build && pagefind --site dist --glob 'docs/**/*.html' && node -e \"import('node:fs').then(fs => { for (const f of ['pagefind-ui.js','pagefind-ui.css','pagefind-modular-ui.js','pagefind-modular-ui.css','pagefind-component-ui.js','pagefind-component-ui.css','pagefind-highlight.js']) fs.rmSync('dist/pagefind/' + f, { force: true }); })\" && pnpm --dir ../.. build:studio:hosted",
     "preview": "node ../../scripts/start-website-preview.mjs",
     "precheck": "pnpm --filter @dumb-diagrams/runtime build",
     "check": "astro check",
