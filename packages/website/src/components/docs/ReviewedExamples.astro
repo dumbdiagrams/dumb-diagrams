@@ -22,7 +22,7 @@ const cards = [...new Set(examples.map(example => example.id))].map(id => exampl
       <div class="reviewed-variants" style={`grid-template-columns: repeat(${variants.length}, max-content) 1fr`}>
         {variants.map((example, variant) => {
           const asset = (key: 'svg' | 'source' | 'prompt' | 'requirements') => url(`reviewed-examples/${example.files[key]}`);
-          const previewUrl = url(`reviewed-examples/${example.files.svg.replace(/\.svg$/, '-preview.svg')}`);
+          const previewUrl = asset('svg');
           const prefix = `${example.id}-${example.run}`;
           const tabs = [
             { key: 'prompt', label: 'Prompt', file: 'prompt' as const, content: example.promptText.trim() },
@@ -59,7 +59,7 @@ const cards = [...new Set(examples.map(example => example.id))].map(id => exampl
                     <button type="button" data-close-dialog aria-label="Close expanded diagram">Close</button>
                   </div>
                   <div class="diagram-viewport dialog-canvas" tabindex="0" aria-label={`${example.title} expanded diagram; scroll to pan when zoomed`}>
-                    <img src={previewUrl} alt={`${example.title} architecture diagram by ${example.label}`} width={example.previewWidth} height={example.previewHeight} />
+                    <img src={previewUrl} alt={`${example.title} architecture diagram by ${example.label}`} width={example.previewWidth} height={example.previewHeight} loading="lazy" />
                   </div>
                 </dialog>
               </div>
