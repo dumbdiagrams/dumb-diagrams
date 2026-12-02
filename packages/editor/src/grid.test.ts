@@ -6,7 +6,14 @@ import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { layoutDocument } from "@dumb-diagrams/runtime/layout";
 
 import { addResourceResult } from "./model/catalog-placement.js";
-import { GRID_SIZE, leftStagingInsertionPoint, snapDragDelta, snapLayoutToGrid, STAGING_GUTTER_PX } from "./grid.js";
+import {
+  GRID_SIZE,
+  gridStep,
+  leftStagingInsertionPoint,
+  snapDragDelta,
+  snapLayoutToGrid,
+  STAGING_GUTTER_PX,
+} from "./grid.js";
 
 describe("editor grid", () => {
   it("snaps top-level anchors without changing nested geometry or centering", () => {
@@ -74,7 +81,14 @@ describe("editor grid", () => {
   });
 
   it("magnetically aligns matching centres ahead of the grid", () => {
-    const snapped = snapDragDelta({ x: 20, y: 20, w: 48, h: 48 }, [{ x: 100, y: 120, w: 48, h: 48 }], 77, 101, true, 1);
+    const snapped = snapDragDelta(
+      { x: 20, y: 20, w: 48, h: 48 },
+      [{ x: 100, y: 120, w: 48, h: 48 }],
+      77,
+      101,
+      false,
+      1,
+    );
 
     expect(snapped.dx).toBe(80);
     expect(snapped.dy).toBe(100);
@@ -82,6 +96,29 @@ describe("editor grid", () => {
       expect.objectContaining({ axis: "x", position: 124, anchor: "center" }),
       expect.objectContaining({ axis: "y", position: 144, anchor: "center" }),
     ]);
+  });
+
+  it("lets the grid win over a nearby peer while snap is on", () => {
+    const peer = [{ x: 100, y: 125, w: 48, h: 48 }];
+    expect(snapDragDelta({ x: 24, y: 24, w: 48, h: 48 }, peer, 77, 101, true, 1)).toEqual({
+      dx: 72,
+      dy: 96,
+      guides: [],
+    });
+  });
+
+  it("follows the pointer when snap is off and no peer is nearby", () => {
+    expect(snapDragDelta({ x: 10, y: 10, w: 48, h: 48 }, [], 51, 37, false, 1)).toEqual({ dx: 51, dy: 37, guides: [] });
+  });
+
+  it("steps an arrow press to grid lines, joining the grid from off it", () => {
+    expect(gridStep(240, 8)).toBe(GRID_SIZE);
+    expect(gridStep(240, -8)).toBe(-GRID_SIZE);
+    expect(gridStep(240, 32)).toBe(2 * GRID_SIZE);
+    expect(gridStep(263, 8)).toBe(1);
+    expect(gridStep(245, -8)).toBe(-5);
+    expect(gridStep(240.4, -8)).toBeCloseTo(-24.4);
+    expect(gridStep(245, 0)).toBe(0);
   });
 
   it("keeps grid snapping when no peer alignment is nearby", () => {

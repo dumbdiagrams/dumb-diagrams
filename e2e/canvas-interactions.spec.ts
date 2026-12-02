@@ -613,6 +613,8 @@ view default {
 
 test("shows a gentle centre guide while aligning icons", async ({ page }) => {
   await openAsyncDocs(page);
+  // Peer guides apply only while the grid is not deciding the drop.
+  await page.getByRole("button", { name: "Snap to grid", exact: true }).click();
   const moving = page.locator('[data-entity-kind="resource"][data-entity-id="apiA"]');
   const target = page.locator('[data-entity-kind="resource"][data-entity-id="workerA"]');
   const movingBox = await moving.boundingBox();
@@ -633,6 +635,27 @@ test("shows a gentle centre guide while aligning icons", async ({ page }) => {
   await expect.poll(async () => (await moving.boundingBox())?.x ?? 0)
     .toBeGreaterThan(movingBox!.x + 50);
   await expect(page.locator("[data-alignment-guide]")).toHaveCount(0);
+});
+
+test("steps an icon along the grid with arrow keys after aligning it", async ({ page }) => {
+  await openAsyncDocs(page);
+  const resource = page.locator('[data-entity-kind="resource"][data-entity-id="apiA"]');
+  // The hit area extends 4px beyond the icon, which is what sits on the grid.
+  const position = () =>
+    resource.evaluate((element) => ({
+      x: Number(element.getAttribute("x")) + 4,
+      y: Number(element.getAttribute("y")) + 4,
+    }));
+  await resource.click();
+  await page.getByRole("button", { name: "Align to grid", exact: true }).click();
+  await expect.poll(async () => Math.abs((await position()).x % 24)).toBe(0);
+  const aligned = await position();
+  expect(Math.abs(aligned.y % 24)).toBe(0);
+
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => (await position()).x - aligned.x).toBe(24);
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(async () => (await position()).x).toBe(aligned.x);
 });
 
 test("keeps a connected resource draggable from beneath its connector endpoint", async ({ page }) => {
@@ -1791,7 +1814,7 @@ view default {
   await expect(page.locator('[data-entity-kind="edge"]')).toHaveCount(edgesBefore + 1);
 });
 
-test("supports Align, Distribute H with single undo, Fit to contents, z-order, drag reparent, and Snap to grid", async ({
+test("supports Snap to grid, Fit to contents, and z-order", async ({
   page,
 }) => {
   await page.goto("/");
@@ -1824,56 +1847,6 @@ view default {
   await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
   await snapToggle.click();
   await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
-
-  // Multi-select Align Middle & Distribute H with single-step undo.
-  const r1Before = await entityBox(page, "resource", "r1");
-  const r2Before = await entityBox(page, "resource", "r2");
-  const r3Before = await entityBox(page, "resource", "r3");
-  await page.mouse.click(r1Before.x + r1Before.width / 2, r1Before.y + r1Before.height / 2);
-  await page.keyboard.down("Shift");
-  await page.mouse.click(r2Before.x + r2Before.width / 2, r2Before.y + r2Before.height / 2);
-  await page.mouse.click(r3Before.x + r3Before.width / 2, r3Before.y + r3Before.height / 2);
-  await page.keyboard.up("Shift");
-
-  const inspector = page.locator(".inspector-sheet");
-  await inspector.getByRole("button", { name: "Middle", exact: true }).click();
-  await expect
-    .poll(async () => {
-      const a = await entityBox(page, "resource", "r1");
-      const b = await entityBox(page, "resource", "r2");
-      return Math.abs(a.y - b.y);
-    })
-    .toBeLessThan(4);
-
-  await inspector.getByRole("button", { name: "Distribute H", exact: true }).click();
-  await expect
-    .poll(async () => {
-      const a = await entityBox(page, "resource", "r1");
-      const b = await entityBox(page, "resource", "r2");
-      const c = await entityBox(page, "resource", "r3");
-      return Math.abs((b.x - a.x) - (c.x - b.x));
-    })
-    .toBeLessThan(8);
-
-  // Single undo reverts Distribute H.
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect
-    .poll(async () => Math.abs((await entityBox(page, "resource", "r2")).x - r2Before.x))
-    .toBeLessThan(8);
-
-  // Align Left aligns all three resources on the same x edge, and single undo reverts it.
-  await inspector.getByRole("button", { name: "Left", exact: true }).click();
-  await expect
-    .poll(async () => {
-      const a = await entityBox(page, "resource", "r1");
-      const c = await entityBox(page, "resource", "r3");
-      return Math.abs(a.x - c.x);
-    })
-    .toBeLessThan(4);
-  await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect
-    .poll(async () => Math.abs((await entityBox(page, "resource", "r3")).x - r3Before.x))
-    .toBeLessThan(8);
 
   // Fit to contents shrinks oversized boundary around its child.
   const boxBeforeFit = await entityBox(page, "group", "box");

@@ -38,6 +38,8 @@ Dragging a boundary that sits inside another moves the outermost boundary and ev
 
 Moving an item never rearranges the rest of the diagram. Other items and connector paths stay where they are, and the moved item's connections redraw along the [straightest clear path](../routing/#default-connector-shape). **Auto-fix** repairs overlaps and crossings in one step. The button shows a spinner while it works, and Undo restores the previous layout.
 
+**Snap to grid** is on by default. While it is on, drags and resizes settle on the 24px grid, and an arrow key moves the selection one grid cell (two with Shift). Turn it off to move freely and align with neighbouring items instead. Switching it on never moves anything: use **Align to grid**, in the top bar or the canvas context menu, to put the selected items, or the whole diagram when nothing is selected, on the grid. Undo restores the previous positions, and locked items stay put.
+
 A partially typed source edit may be temporarily invalid. Studio keeps the last valid compilation visible while you fix it. If the picture seems unchanged, check the validation feedback before assuming the edit was saved.
 
 For a keyboard-friendly overview of the diagram, open **Canvas items**. It lists boundaries, resources, connectors, and annotations and lets you focus or safely delete the selected item.

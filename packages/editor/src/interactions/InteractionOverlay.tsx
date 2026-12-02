@@ -226,7 +226,8 @@ function InteractionOverlayComponent({
     ...(hoveredItem?.kind === "resource" ? [hoveredItem.id] : []),
   ]);
 
-  const selectedEdge = selection.find((item) => item.kind === "edge");
+  // Route handles edit one connector, so they only appear when it is the whole selection.
+  const selectedEdge = selection.length === 1 && selection[0]!.kind === "edge" ? selection[0] : undefined;
   const edgeGeom = selectedEdge ? layout.edges.find((edge) => edge.id === selectedEdge.id) : undefined;
   const edgeModel = selectedEdge ? doc.edges.find((edge) => edge.id === selectedEdge.id) : undefined;
   const showEdgeHandles = Boolean(edgeGeom && tool === "select");
@@ -660,13 +661,30 @@ function InteractionOverlayComponent({
     });
   };
 
-  const beginGroupMove = (event: React.PointerEvent<SVGElement>, targetId: string) => {
-    if (tool !== "select") return;
+  /**
+   * Selects what was pressed and returns what a drag from here carries. Pressing a member of a multi-selection
+   * leaves it whole so all of it can be dragged; releasing without a drag then narrows to the pressed item.
+   */
+  const pressForMove = (event: React.PointerEvent<SVGElement>, target: SelectionItem) => {
+    const mode = selectionModeForModifiers(event);
+    const keepsSelection =
+      mode === "replace" && !event.altKey && selection.length > 1 && isSelected(selection, target.kind, target.id);
+    if (!keepsSelection) onSelect(target, mode);
+    const grabbed = mode === "add" ? mergeSelection(selection, [target], mode) : selection;
+    return {
+      moving: dragSelection(doc, grabbed, target, event.altKey),
+      onClick: keepsSelection ? () => onSelect(target, "replace") : undefined,
+    };
+  };
+
+  const pressGroup = (event: React.PointerEvent<SVGElement>, targetId: string) => {
     const target = { kind: "group" as const, id: targetId };
     const targetGroup = layout.groups.find((candidate) => candidate.id === target.id);
-    const targetPlace = targetGroup ? view.places[targetGroup.id] : undefined;
-    if (!targetGroup || targetPlace?.locked) return;
-    const moving = dragSelection(doc, selection, target, event.altKey);
+    if (tool !== "select" || !targetGroup || view.places[targetGroup.id]?.locked) {
+      onSelect(target, selectionModeForModifiers(event));
+      return;
+    }
+    const { moving, onClick } = pressForMove(event, target);
     // Snap and align by the boundary that leads the drag, which may be an ancestor of the grabbed one.
     const leadId = event.altKey ? target.id : outermostMovableBoundary(doc, target.id);
     const lead = layout.groups.find((candidate) => candidate.id === leadId) ?? targetGroup;
@@ -683,6 +701,7 @@ function InteractionOverlayComponent({
       onGestureBegin,
       onGestureEnd,
       onGestureCancel,
+      onClick,
     );
   };
 
@@ -748,9 +767,7 @@ function InteractionOverlayComponent({
               event.stopPropagation();
               // The hit rectangle covers the whole group, so empty interior
               // space should move the group just like its border or icon.
-              const target = { kind: "group" as const, id: group.id };
-              onSelect(target, selectionModeForModifiers(event));
-              if (target.kind === "group") beginGroupMove(event, target.id);
+              pressGroup(event, group.id);
             }}
             onContextMenu={(event) => {
               event.preventDefault();
@@ -825,8 +842,8 @@ function InteractionOverlayComponent({
                 overlapTarget?.kind === "group"
                   ? overlapTarget
                   : (nearestEdgeAt(point, layout, doc, view, edge.id) ?? { kind: "edge" as const, id: edge.id });
-              onSelect(target, selectionModeForModifiers(event));
-              if (target.kind === "group") beginGroupMove(event, target.id);
+              if (target.kind === "group") pressGroup(event, target.id);
+              else onSelect(target, selectionModeForModifiers(event));
             }}
             onContextMenu={(event) => {
               event.preventDefault();
@@ -888,27 +905,27 @@ function InteractionOverlayComponent({
           if (!isPrimaryPointerButton(event)) return;
           event.stopPropagation();
           const target = closestTargetAt(event.clientX, event.clientY) ?? { kind: "resource" as const, id: node.id };
-          onSelect(target, selectionModeForModifiers(event));
-          if (tool === "select" && target.kind === "resource") {
-            const targetNode = layout.nodes.find((candidate) => candidate.id === target.id);
-            const targetPlace = targetNode ? view.places[targetNode.id] : undefined;
-            if (!targetNode || targetPlace?.locked) return;
-            const moving = dragSelection(doc, selection, target, event.altKey);
-            beginMove(
-              event,
-              zoom,
-              snapToGrid,
-              { ...targetNode.icon },
-              (_x, _y, dx, dy) => onMove(moving, dx, dy),
-              createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
-              alignmentTargets(layout, doc, moving),
-              createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-              startGesture,
-              onGestureBegin,
-              onGestureEnd,
-              onGestureCancel,
-            );
+          const targetNode = layout.nodes.find((candidate) => candidate.id === target.id);
+          if (tool !== "select" || target.kind !== "resource" || !targetNode || view.places[targetNode.id]?.locked) {
+            onSelect(target, selectionModeForModifiers(event));
+            return;
           }
+          const { moving, onClick } = pressForMove(event, target);
+          beginMove(
+            event,
+            zoom,
+            snapToGrid,
+            { ...targetNode.icon },
+            (_x, _y, dx, dy) => onMove(moving, dx, dy),
+            createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+            alignmentTargets(layout, doc, moving),
+            createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+            startGesture,
+            onGestureBegin,
+            onGestureEnd,
+            onGestureCancel,
+            onClick,
+          );
         };
         const onNodeContextMenu = (event: React.MouseEvent<SVGRectElement>) => {
           event.preventDefault();
@@ -973,24 +990,26 @@ function InteractionOverlayComponent({
                 kind: "annotation" as const,
                 id: annotation.id,
               };
-              onSelect(target, selectionModeForModifiers(event));
-              if (tool === "select" && target.kind === "annotation" && !place?.locked) {
-                const moving = dragSelection(doc, selection, target, event.altKey);
-                beginMove(
-                  event,
-                  zoom,
-                  snapToGrid,
-                  rect,
-                  (_x, _y, dx, dy) => onMove(moving, dx, dy),
-                  createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
-                  alignmentTargets(layout, doc, moving),
-                  createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-                  startGesture,
-                  onGestureBegin,
-                  onGestureEnd,
-                  onGestureCancel,
-                );
+              if (tool !== "select" || target.kind !== "annotation" || place?.locked) {
+                onSelect(target, selectionModeForModifiers(event));
+                return;
               }
+              const { moving, onClick } = pressForMove(event, target);
+              beginMove(
+                event,
+                zoom,
+                snapToGrid,
+                rect,
+                (_x, _y, dx, dy) => onMove(moving, dx, dy),
+                createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+                alignmentTargets(layout, doc, moving),
+                createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+                startGesture,
+                onGestureBegin,
+                onGestureEnd,
+                onGestureCancel,
+                onClick,
+              );
             }}
             onDoubleClick={(event) => {
               event.preventDefault();

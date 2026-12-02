@@ -33,9 +33,21 @@ export function snapPoint(point: { x: number; y: number }, enabled: boolean): { 
 }
 
 /**
- * Resolve a drag against the visible grid and nearby peer bounds. An edge or
- * centre within a small, zoom-independent screen distance of a peer aligns
- * with it; otherwise the position falls back to the grid.
+ * Distance from `value` to the grid line an arrow press of `delta` lands on:
+ * one line per started grid cell, so an off-grid value first joins the grid.
+ * Half a pixel of tolerance absorbs the rounding of saved positions.
+ */
+export function gridStep(value: number, delta: number): number {
+  if (delta === 0) return 0;
+  const cells = Math.ceil(Math.abs(delta) / GRID_SIZE);
+  const line = delta > 0 ? Math.floor((value + 0.5) / GRID_SIZE) + cells : Math.ceil((value - 0.5) / GRID_SIZE) - cells;
+  return line * GRID_SIZE - value;
+}
+
+/**
+ * Resolve a drag. With snap to grid on, the grid alone decides where the drop
+ * lands. With it off, an edge or centre within a small, zoom-independent screen
+ * distance of a peer aligns with it.
  */
 export function snapDragDelta(
   moving: Rect,
@@ -45,15 +57,20 @@ export function snapDragDelta(
   snapToGrid: boolean,
   zoom = 1,
 ): DragSnapResult {
-  const dx = snapCoordinate(moving.x + rawDx, snapToGrid) - moving.x;
-  const dy = snapCoordinate(moving.y + rawDy, snapToGrid) - moving.y;
+  if (snapToGrid) {
+    return {
+      dx: snapCoordinate(moving.x + rawDx, true) - moving.x,
+      dy: snapCoordinate(moving.y + rawDy, true) - moving.y,
+      guides: [],
+    };
+  }
   const threshold = ALIGNMENT_GUIDE_THRESHOLD_PX / Math.max(zoom, 0.01);
   const xMatch = closestAlignment(moving, targets, "x", rawDx, rawDy, threshold);
   const yMatch = closestAlignment(moving, targets, "y", rawDx, rawDy, threshold);
 
   return {
-    dx: xMatch?.delta ?? dx,
-    dy: yMatch?.delta ?? dy,
+    dx: xMatch?.delta ?? rawDx,
+    dy: yMatch?.delta ?? rawDy,
     guides: [xMatch?.guide, yMatch?.guide].filter((guide): guide is AlignmentGuide => Boolean(guide)),
   };
 }

@@ -372,6 +372,11 @@
   outline: none;
 }
 
+.selection-kind > section {
+  padding-top: 0;
+  border: 0;
+}
+
 .inspector-advanced-body {
   display: flex;
   flex-direction: column;
@@ -1492,12 +1497,6 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.button-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
 }
 
 .floating-panel {
@@ -2700,7 +2699,7 @@
   display: block;
   width: 13px;
   height: 13px;
-  flex: 0 0 13px;
+  flex: none;
   border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, white 22%, transparent);
@@ -2708,6 +2707,10 @@
 
 .edge-color-swatch.is-auto {
   background: conic-gradient(var(--accent) 0 25%, var(--line-strong) 25% 50%, var(--danger) 50% 75%, var(--success) 75% 100%);
+}
+
+.edge-badge-editor input {
+  flex: 1;
 }
 
 .edge-badge-editor {

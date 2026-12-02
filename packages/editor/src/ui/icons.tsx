@@ -54,6 +54,16 @@ export function IconGrid(props: IconProps) {
   );
 }
 
+export function IconAlignGrid(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M9 2.5V15.5M2.5 9H15.5" />
+      <path d="M9 9H14V14H9Z" />
+      <path d="M3 3L6.5 6.5M6.5 3.75V6.5H3.75" />
+    </IconBase>
+  );
+}
+
 export function IconFolderOpen(props: IconProps) {
   return (
     <IconBase {...props}>

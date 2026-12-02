@@ -21,6 +21,7 @@ function makeActions() {
     onUngroup: vi.fn(),
     onDeleteGroupAndContents: vi.fn(),
     onMutate: vi.fn(),
+    onAlignToGrid: vi.fn(),
   };
 }
 
@@ -129,10 +130,20 @@ function makeDocAndLayout(): { doc: DiagramDocument; layout: LayoutResult } {
 }
 
 describe("buildContextMenuItems", () => {
-  it("offers only Paste when nothing is selected", () => {
+  it("aligns a selection to the grid, but not a lone connector", () => {
+    const { doc, layout } = makeDocAndLayout();
+    const actions = makeActions();
+    const items = buildContextMenuItems([{ kind: "resource", id: "r3" }], doc, actions, layout);
+    items.find((item) => item.id === "align-to-grid")?.onSelect?.();
+    expect(actions.onAlignToGrid).toHaveBeenCalledOnce();
+    const edge = buildContextMenuItems([{ kind: "edge", id: "e1" }], doc, actions, layout);
+    expect(edge.map((item) => item.id)).not.toContain("align-to-grid");
+  });
+
+  it("offers Paste and aligning everything when nothing is selected", () => {
     const { doc, layout } = makeDocAndLayout();
     const items = buildContextMenuItems([], doc, makeActions(), layout);
-    expect(items.map((item) => item.id)).toEqual(["paste"]);
+    expect(items.map((item) => item.id)).toEqual(["paste", "align-to-grid"]);
   });
 
   it("builds single resource, edge, and annotation menus with lock state and delete label", () => {

@@ -40,6 +40,7 @@ export function HelpModal({
             <Shortcut keys="⌘/Ctrl+N" label="New diagram" />
             <Shortcut keys="⌘/Ctrl+O" label="Open .dgm" />
             <Shortcut keys="⌘/Ctrl+S" label="Save .dgm" />
+            <Shortcut keys="⌘/Ctrl+Shift+S" label="Save as" />
             <Shortcut keys="⌘/Ctrl+W" label="Close tab" />
             <Shortcut keys="⌘/Ctrl+K" label="Command palette" />
             <Shortcut keys="⌘/Ctrl+Z" label="Undo" />
@@ -49,6 +50,14 @@ export function HelpModal({
             <Shortcut keys="⌘/Ctrl+Shift+G" label="Ungroup selection" />
             <Shortcut keys="⌘/Ctrl+C" label="Copy selection" />
             <Shortcut keys="⌘/Ctrl+V" label="Paste selection" />
+            <Shortcut keys="⌘/Ctrl+X" label="Cut selection" />
+            <Shortcut keys="⌘/Ctrl+D" label="Duplicate selection" />
+            <Shortcut keys="⌘/Ctrl+A" label="Select all" />
+            <Shortcut keys="Delete / ⌫" label="Delete selection" />
+            <Shortcut keys="Arrows" label="Move selection (Shift: further)" />
+            <Shortcut keys="Esc" label="Clear selection" />
+            <Shortcut keys="Shift+Click" label="Add to selection" />
+            <Shortcut keys="⌘/Ctrl+Click" label="Add or remove one" />
           </div>
         </section>
         <section className="help-examples-callout">

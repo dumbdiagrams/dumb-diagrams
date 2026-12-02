@@ -2,6 +2,7 @@ import type { DiagramDocument, LayoutResult } from "@dumb-diagrams/runtime/core"
 import { canGroupSelection, groupingBlocker, ungroupTargets } from "../model/grouping";
 import type { Selection } from "../model/types";
 import {
+  IconAlignGrid,
   IconBringToFront,
   IconCopy,
   IconCut,
@@ -32,6 +33,7 @@ export function buildContextMenuItems(
     onUngroup: () => void;
     onDeleteGroupAndContents: () => void;
     onMutate: (change: (doc: DiagramDocument) => DiagramDocument) => void;
+    onAlignToGrid: () => void;
   },
   layout?: LayoutResult,
 ): ContextMenuItem[] {
@@ -73,7 +75,13 @@ export function buildContextMenuItems(
     onSelect: actions.onPaste,
   });
 
-  if (!hasSelection) return items;
+  const alignToGridItem: ContextMenuItem = {
+    id: "align-to-grid",
+    icon: IconAlignGrid,
+    label: hasSelection ? "Align to grid" : "Align all to grid",
+    onSelect: actions.onAlignToGrid,
+  };
+  if (!hasSelection) return [...items, alignToGridItem];
 
   const ungroupItem: ContextMenuItem = {
     id: "ungroup",
@@ -101,6 +109,8 @@ export function buildContextMenuItems(
 
   // A single selected boundary lists Ungroup with its other boundary actions below.
   if (canUngroup && selection.length > 1) items.push(ungroupItem);
+
+  if (selection.some((item) => item.kind !== "edge")) items.push(alignToGridItem);
 
   if (selection.length === 1) {
     const item = selection[0]!;

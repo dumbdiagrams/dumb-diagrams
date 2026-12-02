@@ -16,7 +16,6 @@ import { compileDiagramSource } from "./diagram-compiler.js";
 import {
   addAnnotation,
   addText,
-  alignSelection,
   annotationSize,
   annotationStyle,
   clearView,
@@ -25,7 +24,6 @@ import {
   MAX_EDGE_STEP,
   moveSelection,
   needsAutoFix,
-  nudgeSelection,
   primarySelection,
   reconnectEdge,
   renameGroup,
@@ -43,6 +41,7 @@ import {
   setResourceLabelPosition,
   setResourceMainLabel,
   setResourceMainLabelHidden,
+  setResourcesMainLabelHidden,
   setSize,
   toggleSelectionItem,
   updateTextFormat,
@@ -167,7 +166,6 @@ describe("editor commands", () => {
     expect(setGroupPlace(doc, "main", 10, 20, 8, 8)).not.toBe(doc);
     expect(sendToFront(doc, "missing")).toBe(doc);
     expect(sendToBack(doc, "missing")).toBe(doc);
-    expect(nudgeSelection(doc, [{ kind: "resource", id: "missing" }], 8, 8)).toBe(doc);
     expect(reconnectEdge(doc, "missing", {})).toBe(doc);
     expect(swapEdgeDirection(doc, "missing")).toBe(doc);
   });
@@ -394,20 +392,17 @@ describe("editor commands", () => {
     });
   });
 
-  it("nudges pinned places", () => {
+  it("moves every selected item once, including unplaced ones and a selected boundary's contents", () => {
     const doc = createAsyncDocsFixture();
-    const view = getDefaultView(doc);
-    view.places.client = { x: 40, y: 40, pin: true };
-    const next = nudgeSelection(doc, [{ kind: "resource", id: "client" }], 8, 8);
-    expect(getDefaultView(next).places.client).toMatchObject({ x: 48, y: 48, pin: true });
-  });
-
-  it("nudges pinned places to the visible grid when enabled", () => {
-    const doc = createAsyncDocsFixture();
-    const view = getDefaultView(doc);
-    view.places.client = { x: 40, y: 40, pin: true };
-    const next = nudgeSelection(doc, [{ kind: "resource", id: "client" }], 1, 1, { snapToGrid: true });
-    expect(getDefaultView(next).places.client).toMatchObject({ x: 48, y: 48, pin: true });
+    const layout = layoutDocument(doc);
+    const everything = [
+      ...doc.groups.map(({ id }) => ({ kind: "group" as const, id })),
+      ...doc.resources.map(({ id }) => ({ kind: "resource" as const, id })),
+    ];
+    const next = moveSelection(doc, everything, 8, 0, layout);
+    for (const node of layout.nodes) {
+      expect(getDefaultView(next).places[node.id]?.x, node.id).toBe(Math.round(node.obstacle.x + 8));
+    }
   });
 
   it("auto-fix clears manual placement and routes without changing hierarchy", () => {
@@ -557,51 +552,36 @@ describe("editor commands", () => {
     expect(next.edges.some((edge) => edge.id === "e2")).toBe(false);
   });
 
-  it("aligns selection to a shared edge", () => {
+  it("hides and restores main labels on several resources without moving any icon", () => {
     const doc = createAsyncDocsFixture();
-    const view = getDefaultView(doc);
-    view.places.client = { x: 10, y: 10, pin: true };
-    view.places.api_alb = { x: 80, y: 40, pin: true };
-    const layout = {
-      nodes: [
-        {
-          id: "client",
-          type: "resource" as const,
-          icon: { x: 10, y: 10, w: 64, h: 64 },
-          label: { x: 10, y: 74, w: 64, h: 24 },
-          obstacle: { x: 10, y: 10, w: 64, h: 88 },
-          role: "primary" as const,
-          resourceType: "cloud-agnostic.actor",
-          serviceLabel: "Client",
-        },
-        {
-          id: "api_alb",
-          type: "resource" as const,
-          icon: { x: 80, y: 40, w: 64, h: 64 },
-          label: { x: 80, y: 104, w: 64, h: 24 },
-          obstacle: { x: 80, y: 40, w: 64, h: 88 },
-          role: "primary" as const,
-          resourceType: "aws.elastic-load-balancing",
-          serviceLabel: "ALB",
-        },
-      ],
-      groups: [],
-      edges: [],
-      width: 400,
-      height: 300,
-      symmetries: [],
-    };
-    const next = alignSelection(
+    const layout = layoutDocument(doc);
+    const ids = doc.resources.map((resource) => resource.id);
+    const icons = (result: ReturnType<typeof layoutDocument>) =>
+      Object.fromEntries(result.nodes.map((node) => [node.id, [Math.round(node.icon.x), Math.round(node.icon.y)]]));
+
+    const hidden = setResourcesMainLabelHidden(doc, ids, true, layout);
+    expect(hidden.resources.every((resource) => resource.label.hideService)).toBe(true);
+    expect(icons(layoutDocument(hidden))).toEqual(icons(layout));
+
+    const shown = setResourcesMainLabelHidden(hidden, ids, false, layoutDocument(hidden));
+    expect(shown.resources.some((resource) => resource.label.hideService)).toBe(false);
+    expect(icons(layoutDocument(shown))).toEqual(icons(layout));
+  });
+
+  it("moves the labels of several resources above their icons without moving any icon", () => {
+    const doc = createAsyncDocsFixture();
+    const layout = layoutDocument(doc);
+    const next = doc.resources.reduce(
+      (current, resource) => setResourceLabelPosition(current, resource.id, "top", layout),
       doc,
-      [
-        { kind: "resource", id: "client" },
-        { kind: "resource", id: "api_alb" },
-      ],
-      layout,
-      "top",
     );
-    expect(getDefaultView(next).places.client?.y).toBe(10);
-    expect(getDefaultView(next).places.api_alb?.y).toBe(10);
+    expect(next.resources.every((resource) => resource.label.position === "top")).toBe(true);
+    const after = layoutDocument(next);
+    for (const node of layout.nodes) {
+      const moved = after.nodes.find((candidate) => candidate.id === node.id)!;
+      expect(Math.abs(moved.icon.x - node.icon.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(moved.icon.y - node.icon.y)).toBeLessThanOrEqual(1);
+    }
   });
 
   it("does not shift unpinned child places when first pinning a group", () => {

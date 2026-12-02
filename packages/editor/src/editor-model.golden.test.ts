@@ -9,7 +9,6 @@ import {
   clearAllRoutes,
   clearPlaces,
   clearRoute,
-  distributeSelection,
   moveSelection,
   reconnectEdge,
   renameEdge,
@@ -82,20 +81,6 @@ const operations: Array<[string, (doc: DiagramDocument) => DiagramDocument]> = [
       )!.doc,
   ],
   ["ungroup", (doc) => ungroup(doc, "processed_assets", layout).doc],
-  [
-    "distributeSelection",
-    (doc) =>
-      distributeSelection(
-        doc,
-        [
-          { kind: "resource", id: "cdn" },
-          { kind: "resource", id: "original_images" },
-          { kind: "resource", id: "thumbnail_processor" },
-        ],
-        layout,
-        "horizontal",
-      ),
-  ],
 ];
 
 describe("editor operations write canonical .dgm", () => {

@@ -228,6 +228,8 @@ export function beginMove(
   onGestureBegin: () => void,
   onGestureEnd: () => void,
   onGestureCancel?: () => void,
+  /** The press was released without becoming a drag. */
+  onClick?: () => void,
 ) {
   const start = { x: event.clientX, y: event.clientY };
   const origin = { x: rect.x, y: rect.y };
@@ -298,6 +300,7 @@ export function beginMove(
         preview.finish();
         completed = true;
         onGestureEnd();
+        onClick?.();
         return;
       }
       preview.update(dx, dy);

@@ -52,6 +52,7 @@ import { FileSyncIndicator } from "./ui/FileSyncIndicator";
 import { useStudioShortcuts } from "./interactions/use-studio-shortcuts";
 import { AnnotationInlineEditor } from "./canvas/AnnotationInlineEditor";
 import { Inspector } from "./panels/Inspector";
+import { SelectionPanel } from "./panels/SelectionPanel";
 import { NoteComposer, TextComposer } from "./panels/AnnotationControls";
 import { buildContextMenuItems } from "./panels/canvas-context-menu";
 import { rejectOversizedPaste } from "./ui/text-input";
@@ -62,12 +63,9 @@ import {
   ANNOTATION_STYLES,
   annotationSize,
   addEdge,
-  alignSelection,
   clearRoute,
   deleteSelection,
-  distributeSelection,
   fitGroupToContents,
-  nudgeSelection,
   primarySelection,
   reconnectEdge,
   renameEdge,
@@ -144,6 +142,7 @@ import { TopMenu, type TopMenuItem } from "./ui/TopMenu";
 import {
   IconEdit,
   IconFit,
+  IconAlignGrid,
   IconGrid,
   IconHelp,
   IconLock,
@@ -158,6 +157,7 @@ import { initTheme } from "./ui/theme";
 import { useDiagramCompilation } from "./use-diagram-compilation";
 import { getCachedDiagramCompilation, type DiagramCompilation } from "./diagram-compiler";
 import { GRID_SIZE, leftStagingInsertionPoint, snapPoint } from "./grid.js";
+import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
 import "./styles.css";
 
 initTheme();
@@ -1707,6 +1707,18 @@ function App() {
     { id: "about", label: "About Dumb Diagrams", onSelect: () => setHelpOpen(true) },
   ];
 
+  // An edit rewrites the saved layout, so skip it when nothing would move.
+  const alignItemsToGrid = (items: Selection) => {
+    if (!compiled.ok) return;
+    if (!gridAlignmentMoves(compiled.doc, compiled.layout, items).size) {
+      setToast("Nothing to move: already on the grid or locked");
+      return;
+    }
+    mutateCurrent((doc) => alignToGrid(doc, compiled.layout, items));
+  };
+  const canAlignToGrid = compiled.ok && (!selection.length || selection.some((item) => item.kind !== "edge"));
+  const alignToGridLabel = selection.length ? "Align selection to grid" : "Align all to grid";
+
   const commands: Command[] = [
     { id: "command-select", label: "Select tool", section: "Tools", shortcut: "V", onSelect: () => setTool("select") },
     {
@@ -1834,62 +1846,11 @@ function App() {
       onSelect: () => removeCurrentSelection(),
     },
     {
-      id: "command-align-left",
-      label: "Align left",
+      id: "command-align-grid",
+      label: alignToGridLabel,
       section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "left")),
-    },
-    {
-      id: "command-align-center",
-      label: "Align center",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "center")),
-    },
-    {
-      id: "command-align-right",
-      label: "Align right",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "right")),
-    },
-    {
-      id: "command-align-top",
-      label: "Align top",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "top")),
-    },
-    {
-      id: "command-align-middle",
-      label: "Align middle",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "middle")),
-    },
-    {
-      id: "command-align-bottom",
-      label: "Align bottom",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "bottom")),
-    },
-    {
-      id: "command-distribute-horizontal",
-      label: "Distribute horizontally",
-      section: "Arrange",
-      disabled: selection.length < 3 || !compiled.ok,
-      onSelect: () =>
-        compiled.ok && mutateCurrent((doc) => distributeSelection(doc, selection, compiled.layout, "horizontal")),
-    },
-    {
-      id: "command-distribute-vertical",
-      label: "Distribute vertically",
-      section: "Arrange",
-      disabled: selection.length < 3 || !compiled.ok,
-      onSelect: () =>
-        compiled.ok && mutateCurrent((doc) => distributeSelection(doc, selection, compiled.layout, "vertical")),
+      disabled: !canAlignToGrid,
+      onSelect: () => alignItemsToGrid(selection),
     },
     {
       id: "command-bring-front",
@@ -1966,7 +1927,12 @@ function App() {
       setContextMenu(null);
     },
     onNudge: (dx, dy) => {
-      if (selection.length) mutateCurrent((doc) => nudgeSelection(doc, selection, dx, dy, { snapToGrid }));
+      if (!selection.length || !compiled.ok) return;
+      mutateCurrent((doc) =>
+        snapToGrid
+          ? nudgeSelectionOnGrid(doc, selection, compiled.layout, dx, dy)
+          : moveSelection(doc, selection, dx, dy, compiled.layout),
+      );
     },
   });
   const requestedCloseTab = closeRequest ? tabs.find((tab) => tab.id === closeRequest) : undefined;
@@ -2068,12 +2034,16 @@ function App() {
           {displayCompiled?.svg ? (
             <div
               className="canvas-artboard"
-              style={{
-                left: displayCanvas?.x ?? 0,
-                top: displayCanvas?.y ?? 0,
-                width: displayCanvas?.w ?? displayCompiled.layout.width,
-                height: displayCanvas?.h ?? displayCompiled.layout.height,
-              }}
+              style={
+                {
+                  left: displayCanvas?.x ?? 0,
+                  top: displayCanvas?.y ?? 0,
+                  width: displayCanvas?.w ?? displayCompiled.layout.width,
+                  height: displayCanvas?.h ?? displayCompiled.layout.height,
+                  // Draw the grid lines at diagram coordinates, where objects snap.
+                  "--grid-origin": `${-(displayCanvas?.x ?? 0)}px ${-(displayCanvas?.y ?? 0)}px`,
+                } as React.CSSProperties
+              }
             >
               <RenderedDiagram
                 svg={displayCompiled.svg}
@@ -2267,6 +2237,26 @@ function App() {
               <IconGrid />
               <span>Snap to grid</span>
             </button>
+            <span className="toolbar-tooltip-control">
+              <button
+                type="button"
+                className="snap-toggle align-grid-button"
+                aria-label="Align to grid"
+                aria-describedby="align-grid-tooltip"
+                disabled={!canAlignToGrid}
+                onClick={() => alignItemsToGrid(selection)}
+              >
+                <IconAlignGrid />
+              </button>
+              <span id="align-grid-tooltip" className="toolbar-tooltip" role="tooltip">
+                <strong>{alignToGridLabel}</strong>
+                <span>
+                  {selection.length
+                    ? "Moves the selected items onto the grid. Undo restores them."
+                    : "Moves everything onto the grid. Select items first to align only those."}
+                </span>
+              </span>
+            </span>
           </div>
           <div className="topbar-right">
             <EntityNavigator
@@ -2539,7 +2529,7 @@ function App() {
           </FloatingPanel>
         )}
 
-        {compiled.ok && selection.some((item) => item.kind === "edge") && (
+        {compiled.ok && selection.length === 1 && selection[0]!.kind === "edge" && (
           <FloatingPanel
             className="drawer-sheet edge-sheet"
             title="Connector"
@@ -2659,7 +2649,19 @@ function App() {
           </FloatingPanel>
         )}
 
-        {selection.length > 0 && compiled.ok && !selection.some((item) => item.kind === "edge") && (
+        {compiled.ok && selection.length > 1 && (
+          <SelectionPanel
+            doc={compiled.doc}
+            layout={compiled.layout}
+            selection={selection}
+            onApply={mutateCurrent}
+            onSelect={setSelection}
+            onDelete={() => removeCurrentSelection(selection)}
+            onClose={() => setSelection([])}
+          />
+        )}
+
+        {compiled.ok && selection.length === 1 && selection[0]!.kind !== "edge" && (
           <Inspector
             doc={compiled.doc}
             layout={compiled.layout}
@@ -2673,7 +2675,6 @@ function App() {
                 if (item.kind === "resource")
                   return renameResource(doc, item.id, normalized, compiled.layout ?? undefined);
                 if (item.kind === "group") return renameGroup(doc, item.id, normalized);
-                if (item.kind === "edge") return renameEdge(doc, item.id, normalized);
                 if (item.kind === "annotation") return updateAnnotationText(doc, item.id, normalized);
                 return doc;
               });
@@ -2697,8 +2698,6 @@ function App() {
             onTextEditFinish={(text) => finishAnnotationEdit(text)}
             onTextEditCancel={(originalText) => cancelAnnotationEdit(originalText)}
             onLimitError={setToast}
-            onAlign={(axis) => mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout!, axis))}
-            onDistribute={(axis) => mutateCurrent((doc) => distributeSelection(doc, selection, compiled.layout!, axis))}
             onSetIconSize={(size) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
@@ -2752,25 +2751,6 @@ function App() {
               const group = selection.find((item) => item.kind === "group");
               if (!group) return;
               mutateCurrent((doc) => updateGroupStep(doc, group.id, step));
-            }}
-            onUpdateEdge={(style, kind) => {
-              const edge = selection.find((item) => item.kind === "edge");
-              if (!edge) return;
-              mutateCurrent((doc) => updateEdgePreservingLayout(doc, edge.id, { style, kind }, compiled.layout));
-            }}
-            onPinRoute={() => {
-              const edgeItem = selection.find((item) => item.kind === "edge");
-              const edge = edgeItem
-                ? compiled.layout.edges.find((candidate) => candidate.id === edgeItem.id)
-                : undefined;
-              if (edge) {
-                mutateCurrent((doc) => setRoute(doc, edge.id, normalizeOrthogonalRoute(edge.points)));
-              }
-            }}
-            onAutoRoute={() => {
-              const edge = selection.find((item) => item.kind === "edge");
-              if (!edge) return;
-              mutateCurrent((doc) => clearRoute(doc, edge.id));
             }}
             onDelete={() => {
               removeCurrentSelection(selection);
@@ -3140,6 +3120,7 @@ function App() {
                 onUngroup: () => ungroupCurrentSelection(contextMenu.selection),
                 onDeleteGroupAndContents: () => deleteGroupAndContents(contextMenu.selection),
                 onMutate: (change) => mutateCurrent(change),
+                onAlignToGrid: () => alignItemsToGrid(contextMenu.selection),
               },
               compiled.layout,
             )}
