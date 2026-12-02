@@ -40,7 +40,7 @@ export const DGM_KEYWORDS = {
 
 /** Allowed values for enumerated options. */
 export const DGM_VALUES = {
-  grammar: ["aws", "azure", "gcp", "cloud-agnostic"],
+  grammar: ["aws", "azure", "gcp", "sap", "cloud-agnostic"],
   flow: ["lr", "tb"],
   groupLabelPosition: ["top-left", "top-right"],
   groupStyle: ["solid", "dashed", "none"],
@@ -676,6 +676,16 @@ const GROUP_KINDS: Readonly<Record<string, Group["kind"]>> = Object.assign(Objec
   "gcp.zone": "az",
   "gcp.vpc": "vpc",
   "gcp.subnet": "subnet",
+  "sap.btp": "cloud",
+  "sap.subaccount": "account",
+  "sap.region": "region",
+  "sap.cloud-foundry-space": "logical",
+  "sap.kyma-namespace": "logical",
+  "sap.cloud-solution": "logical",
+  "sap.s4hana": "logical",
+  "sap.on-premise": "logical",
+  "sap.internet": "logical",
+  "sap.third-party": "logical",
   "cloud-agnostic.cloud": "cloud",
   "cloud-agnostic.account": "account",
   "cloud-agnostic.region": "region",

@@ -1,7 +1,7 @@
 import type { CatalogRule } from "../core/index.js";
 import { loadRuntimeManifest } from "./generated/runtime-manifest.js";
 
-export type UserCloudProvider = "aws" | "azure" | "gcp" | "cloud-agnostic";
+export type UserCloudProvider = "aws" | "azure" | "gcp" | "sap" | "cloud-agnostic";
 export type CatalogProviderFilter = UserCloudProvider | "all";
 export type AssetKind = "resource" | "group" | "service" | "category";
 export type IconSpecificity = "unique" | "shared-category" | "semantic-neutral";
@@ -168,7 +168,7 @@ export function getCatalogEntryByBrowserPath(browserPath: string): CatalogEntry 
 }
 
 export function listProviders(): UserCloudProvider[] {
-  return ["aws", "azure", "gcp", "cloud-agnostic"];
+  return ["aws", "azure", "gcp", "sap", "cloud-agnostic"];
 }
 
 const nameCollator = new Intl.Collator();

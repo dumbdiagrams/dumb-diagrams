@@ -21,6 +21,7 @@ const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
   aws: "AWS",
   azure: "Azure",
   gcp: "GCP",
+  sap: "SAP",
   "cloud-agnostic": "Cloud-agnostic",
 };
 

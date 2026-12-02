@@ -2,7 +2,8 @@
 
 - Start with the `dgm 1` header, then `diagram <stable-id>`, one `grammar` token, `flow`, and a concise
   `title`. Supported grammar tokens are `aws` (First-class), `azure`
-  (Experimental), `gcp` (Experimental), and `cloud-agnostic` (Experimental).
+  (Experimental), `gcp` (Experimental), `sap` (Experimental), and
+  `cloud-agnostic` (Experimental).
   The grammar is single-provider; it must match the provider choice recorded in
   the architecture brief.
 - Use exact canonical types from `catalog.md`/`catalog.json`; the type selects
@@ -64,7 +65,7 @@ view <id> { place <id> { ... }  route <edge-id> { ... }  annotation <id> { ... }
 
 | Block | Keywords and values |
 | --- | --- |
-| `diagram` | `grammar` `aws`/`azure`/`gcp`/`cloud-agnostic`; `flow` `lr`/`tb`; `title`; `hide-resource-labels` (icons only, per `resourceLabels`) |
+| `diagram` | `grammar` `aws`/`azure`/`gcp`/`sap`/`cloud-agnostic`; `flow` `lr`/`tb`; `title`; `hide-resource-labels` (icons only, per `resourceLabels`) |
 | `boundary` | `step`; `label-position` `top-left`/`top-right`; `hide-icon`; `style` `solid`/`dashed`/`none` (no line or fill); `color`; `fill` `subtle`/`none` |
 | `resource` | `service`; `hide-service`; `label-position` `top`/`bottom`; `role` `primary`/`secondary`/`border`; `icon` |
 | `edge` | `id`; `label` (description only); `step` (native numbered badge); `style` `solid`/`dashed`; `kind` `flow`/`bidirectional`/`peer`/`fail`; `color`; `from`/`to` `n`/`s`/`e`/`w`, optionally `offset` 0-1 |

@@ -151,10 +151,11 @@ import "./styles.css";
 initTheme();
 
 const BLANK_SOURCE = printDgm(createEmptyDocument("untitled-diagram"));
-const PROVIDER_LABELS: Record<"aws" | "azure" | "gcp", string> = {
+const PROVIDER_LABELS: Record<"aws" | "azure" | "gcp" | "sap", string> = {
   aws: "AWS",
   azure: "Azure",
   gcp: "GCP",
+  sap: "SAP",
 };
 const INITIAL_VIEWPORT = defaultViewportForContent(0, 0);
 const TAB_CLOSE_FALLBACK_MS = 500;
@@ -194,7 +195,7 @@ function providersOnCanvas(doc: DiagramDocument): Array<keyof typeof PROVIDER_LA
   for (const resource of doc.resources) collectProvider(resource.type);
   for (const group of doc.groups) collectProvider(group.type);
 
-  return (["aws", "azure", "gcp"] as const).filter((provider) => providers.has(provider));
+  return (["aws", "azure", "gcp", "sap"] as const).filter((provider) => providers.has(provider));
 }
 
 const RenderedDiagram = memo(function RenderedDiagram({

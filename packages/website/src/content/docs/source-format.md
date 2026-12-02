@@ -59,7 +59,7 @@ escapes. IDs start with a letter or `_` and contain letters, digits, `_`, and
 
 | Keyword | Values |
 | --- | --- |
-| `grammar` | `aws`, `azure`, `gcp`, `cloud-agnostic`. Selects the provider catalog and its rules. |
+| `grammar` | `aws`, `azure`, `gcp`, `sap`, `cloud-agnostic`. Selects the provider catalog and its rules. |
 | `flow` | `lr` (left to right) or `tb` (top to bottom) |
 | `title` | A quoted string |
 | `hide-resource-labels` | No value; draws resources as icons only. Labels stay in the source and appear as SVG tooltips. |
@@ -148,6 +148,10 @@ assets {
 }
 ```
 
+A resource with `icon` takes its main label from `service` and its secondary label from the quoted text. With only the
+quoted text, that text names the icon; with neither, nothing is written under it. Add `hide-service` to keep the quoted
+text secondary without a main label.
+
 Each `asset <id>` has `svg` markup and its intrinsic size, `w` and `h`. A resource uses it with `icon <id>`. Assets are
 sanitized: scripts, event handlers, external references, and non-standard
 namespaces are rejected.
@@ -184,7 +188,7 @@ specific to each grammar. For example, `managed-service-in-network` flags
 DynamoDB inside a VPC, Key Vault inside a VNet, or BigQuery inside a VPC
 network, because those managed services sit outside the network. The error
 `generic-cloud-boundary` rejects `cloud-agnostic.cloud` in a provider diagram;
-use `aws.cloud`, `azure.subscription`, or `gcp.organization` instead.
+use `aws.cloud`, `azure.subscription`, `gcp.organization`, or `sap.btp` instead.
 `dumbdiagrams validate --strict` turns warnings into failures for CI.
 
 ## Formatting

@@ -43,6 +43,17 @@
       "minimumCanonicalCount": 27
     },
     {
+      "provider": "sap",
+      "sourcePage": "https://github.com/SAP/btp-solution-diagrams",
+      "packageVersion": "57199627c08fe3f4d7dc14d5ffee920fab70bd94",
+      "releaseLabel": "SAP BTP Solution Diagrams (SAP/btp-solution-diagrams)",
+      "sha256": "pinned-git-commit",
+      "reviewedAt": "2026-12-02",
+      "termsUrl": "https://github.com/SAP/btp-solution-diagrams/blob/main/LICENSE",
+      "expectedStructure": ["services", "generic", "groups"],
+      "minimumCanonicalCount": 200
+    },
+    {
       "provider": "cloud-agnostic",
       "sourcePage": "https://github.com/phosphor-icons/core",
       "packageVersion": "2.1.1",

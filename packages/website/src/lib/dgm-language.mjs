@@ -8,7 +8,7 @@ export const dgmLanguage = {
   repository: {},
   patterns: [
     { name: 'string.quoted.double', begin: '"', end: '"', patterns: [{ name: 'constant.character.escape', match: '\\\\.' }] },
-    { name: 'entity.name.type', match: '\\b(aws|azure|gcp|cloud-agnostic)\\.[a-zA-Z0-9_.-]+' },
+    { name: 'entity.name.type', match: '\\b(aws|azure|gcp|sap|cloud-agnostic)\\.[a-zA-Z0-9_.-]+' },
     { name: 'keyword.control', match: `(?<![\\w.-])(${keywords})(?![\\w.-])` },
     { name: 'constant.numeric', match: '-?\\b[0-9]+(\\.[0-9]+)?\\b' },
     { name: 'keyword.operator', match: '->' },

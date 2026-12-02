@@ -74,7 +74,7 @@ export interface RequirementsParseError {
   issues: RequirementsIssue[];
 }
 
-const grammarValues = ["aws", "azure", "gcp", "cloud-agnostic"] as const;
+const grammarValues = ["aws", "azure", "gcp", "sap", "cloud-agnostic"] as const;
 const edgeKinds = ["flow", "fail", "peer", "bidirectional"] as const;
 const rootKeys = [
   "version",

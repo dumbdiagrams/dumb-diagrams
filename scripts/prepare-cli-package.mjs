@@ -61,6 +61,7 @@ copyFiles(projectTemplatesSource, projectTemplatesTarget, [
   ".dumbdiagrams/providers/azure.md",
   ".dumbdiagrams/providers/cloud-agnostic.md",
   ".dumbdiagrams/providers/gcp.md",
+  ".dumbdiagrams/providers/sap.md",
 ]);
 
 rmSync(packagedExamples, { recursive: true, force: true });

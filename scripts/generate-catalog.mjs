@@ -321,6 +321,94 @@ const PROVIDER_GROUPS = [
     iconPath: "assets/catalog/sources/gcp/Category Icons/Networking/SVG/Networking-512-color-rgb.svg",
     kind: "subnet",
   },
+  {
+    type: "sap.btp",
+    provider: "sap",
+    name: "SAP BTP",
+    iconPath: "assets/catalog/sources/sap/groups/sap-logo.svg",
+    kind: "cloud",
+    allowedParents: ["logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.subaccount",
+    provider: "sap",
+    name: "Subaccount",
+    iconPath: "assets/catalog/sources/sap/generic/generic-tree.svg",
+    kind: "account",
+    allowedParents: ["cloud", "logical"],
+  },
+  {
+    type: "sap.region",
+    provider: "sap",
+    name: "Region",
+    iconPath: "assets/catalog/sources/sap/generic/generic-cloud.svg",
+    kind: "region",
+    allowedParents: ["cloud", "account", "logical"],
+  },
+  {
+    type: "sap.cloud-foundry-space",
+    provider: "sap",
+    name: "Cloud Foundry Space",
+    iconPath: "assets/catalog/sources/sap/generic/generic-app.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.kyma-namespace",
+    provider: "sap",
+    name: "Kyma Namespace",
+    iconPath: "assets/catalog/sources/sap/generic/generic-feature.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.cloud-solution",
+    provider: "sap",
+    name: "SAP Cloud Solution",
+    iconPath: "assets/catalog/sources/sap/generic/generic-building.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.s4hana",
+    provider: "sap",
+    name: "SAP S/4HANA On-Premise",
+    iconPath: "assets/catalog/sources/sap/generic/non-sap-on-premise.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.on-premise",
+    provider: "sap",
+    name: "On-Premise Network",
+    iconPath: "assets/catalog/sources/sap/generic/non-sap-building.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.internet",
+    provider: "sap",
+    name: "Internet",
+    iconPath: "assets/catalog/sources/sap/generic/non-sap-web.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
+  {
+    type: "sap.third-party",
+    provider: "sap",
+    name: "Third-Party Area",
+    iconPath: "assets/catalog/sources/sap/generic/non-sap-third-party.svg",
+    kind: "logical",
+    allowedParents: ["cloud", "account", "region", "logical"],
+    allowRoot: true,
+  },
 ];
 
 const CLOUD_GROUPS = [
@@ -788,12 +876,37 @@ function providerGroupEntries(used, _collisionLog) {
       specificity: item.provider === "gcp" ? "shared-category" : "unique",
       groupKind: item.kind,
       allowedParents:
-        item.kind === "cloud"
+        item.allowedParents ??
+        (item.kind === "cloud"
           ? []
           : nestableGroupKinds.has(item.kind)
             ? ALL_PARENT_KINDS
-            : ["cloud", "account", "region", "logical", "vpc", "az"],
-      allowRoot: ["cloud", "account", "region"].includes(item.kind),
+            : ["cloud", "account", "region", "logical", "vpc", "az"]),
+      allowRoot: item.allowRoot ?? ["cloud", "account", "region"].includes(item.kind),
+    });
+  });
+}
+
+/** SAP artwork is vendored by `scripts/import-sap-icons.mjs`, which also records names and categories. */
+function sapEntries(used) {
+  const base = join(ROOT, "assets/catalog/sources/sap");
+  const icons = JSON.parse(readFileSync(join(base, "icons.json"), "utf8"));
+  return icons.map((icon) => {
+    if (used.has(icon.type)) throw new Error(`Duplicate SAP type: ${icon.type}`);
+    used.add(icon.type);
+    return entry({
+      type: icon.type,
+      provider: "sap",
+      assetKind: "resource",
+      name: icon.name,
+      category: icon.category,
+      aliases: [icon.name, icon.type, ...icon.aliases],
+      column: icon.column,
+      file: join(base, icon.file),
+      specificity: "unique",
+      allowedParents: ALL_PARENT_KINDS,
+      // Users, devices and connectors often sit outside every boundary.
+      allowRoot: true,
     });
   });
 }
@@ -847,6 +960,7 @@ const entries = [
   ...scanAzure(usedTypes, collisionLog),
   ...scanGcp(usedTypes, collisionLog),
   ...gcpCuratedEntries(usedTypes, collisionLog),
+  ...sapEntries(usedTypes),
 ];
 
 const iconFiles = new Map();

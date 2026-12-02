@@ -222,7 +222,7 @@ describe("parseDgm / printDgm round-trip", () => {
     expect(result.error.code).toBe("source-too-large");
   });
 
-  it.each(["aws", "azure", "gcp", "cloud-agnostic"] as const)("retains and prints the %s grammar", (grammar) => {
+  it.each(["aws", "azure", "gcp", "sap", "cloud-agnostic"] as const)("retains and prints the %s grammar", (grammar) => {
     const source = `diagram ${grammar.replace(/-/g, "_")} {
   grammar ${grammar}
   flow lr
@@ -240,7 +240,7 @@ describe("parseDgm / printDgm round-trip", () => {
       parseError(`diagram unsupported {
   grammar digitalocean
 }`),
-    ).toBe('2:11 Invalid grammar "digitalocean"; expected aws, azure, gcp, cloud-agnostic');
+    ).toBe('2:11 Invalid grammar "digitalocean"; expected aws, azure, gcp, sap, cloud-agnostic');
   });
 
   it("keeps nested logical groups and their children", () => {

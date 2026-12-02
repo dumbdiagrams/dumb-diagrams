@@ -15,10 +15,22 @@ describe("canonical catalog contract", () => {
     expect(manifest.entries.filter((entry) => entry.provider === "azure")).toHaveLength(720);
   });
 
-  it("exposes four libraries and no pre-release type names", () => {
-    expect(listProviders()).toEqual(["aws", "azure", "gcp", "cloud-agnostic"]);
+  it("exposes five libraries and no pre-release type names", () => {
+    expect(listProviders()).toEqual(["aws", "azure", "gcp", "sap", "cloud-agnostic"]);
     for (const legacy of ["generic.user", "neutral.region", "aws.lambda", "cloud-agnostic.logical"]) {
       expect(getCatalogEntry(legacy)).toBeUndefined();
+    }
+  });
+
+  it("ships the SAP BTP services and the boundaries a hybrid landscape needs", () => {
+    expect(manifest.entries.filter((entry) => entry.provider === "sap" && entry.assetKind === "resource")).toHaveLength(
+      208,
+    );
+    for (const type of ["sap.connectivity", "sap.hana-cloud", "sap.cloud-connector", "sap.btp-service"]) {
+      expect(getCatalogEntry(type)).toMatchObject({ provider: "sap", assetKind: "resource" });
+    }
+    for (const type of ["sap.btp", "sap.s4hana", "sap.on-premise", "sap.internet"]) {
+      expect(getCatalogEntry(type)).toMatchObject({ provider: "sap", assetKind: "group", allowRoot: true });
     }
   });
 

@@ -102,6 +102,7 @@ const required = [
   "package/dist/templates/project/.dumbdiagrams/providers/aws.md",
   "package/dist/templates/project/.dumbdiagrams/providers/azure.md",
   "package/dist/templates/project/.dumbdiagrams/providers/gcp.md",
+  "package/dist/templates/project/.dumbdiagrams/providers/sap.md",
   "package/dist/templates/project/.dumbdiagrams/providers/cloud-agnostic.md",
   "package/dist/templates/project/diagrams/README.md",
 ];
@@ -170,6 +171,7 @@ try {
     ".dumbdiagrams/providers/aws.md",
     ".dumbdiagrams/providers/azure.md",
     ".dumbdiagrams/providers/gcp.md",
+    ".dumbdiagrams/providers/sap.md",
     ".dumbdiagrams/providers/cloud-agnostic.md",
   ]) {
     if (!existsSync(join(initializedProject, generated))) throw new Error(`init did not create ${generated}`);

@@ -5,10 +5,12 @@ import { url } from '../lib/site';
 const awsLogo = url('providers/aws.svg');
 const azureLogo = url('providers/azure.svg');
 const gcpLogo = url('providers/gcp.svg');
+const sapLogo = url('providers/sap.svg');
 const providers = [
   { name: 'Amazon Web Services', logo: awsLogo, size: 'aws' },
   { name: 'Microsoft Azure', logo: azureLogo, size: 'azure' },
   { name: 'Google Cloud', logo: gcpLogo, size: 'gcp', wordmark: 'Google Cloud' },
+  { name: 'SAP Business Technology Platform', logo: sapLogo, size: 'sap', wordmark: 'BTP' },
   { name: 'Cloud agnostic', size: 'agnostic', wordmark: 'Cloud agnostic' },
 ];
 ---
@@ -46,6 +48,7 @@ const providers = [
   .provider-logo--aws .provider-logo__mark { translate: 0 13%; }
   .provider-logo--azure .provider-logo__mark { height: 25px; }
   .provider-logo--gcp .provider-logo__mark { height: 26px; }
+  .provider-logo--sap .provider-logo__mark { height: 24px; }
   .provider-logo--agnostic .provider-logo__mark { height: 24px; }
   .provider-logo__word { font: 500 21px/1 var(--sans); padding-bottom: .06em; letter-spacing: -.02em; white-space: nowrap; }
   .provider-logo--agnostic .provider-logo__word { color: var(--ink); font-weight: 600; }
@@ -53,14 +56,15 @@ const providers = [
   @media (prefers-reduced-motion: no-preference) {
     /* Monochrome by default; one provider at a time comes up in full color. */
     .provider-logo__body { filter: grayscale(1); opacity: .5; }
-    [data-provider-strip].is-live .provider-logo__body { animation: provider-spot 6s var(--motion-ease) infinite; }
+    [data-provider-strip].is-live .provider-logo__body { animation: provider-spot 7.5s var(--motion-ease) infinite; }
     [data-provider-strip].is-live .provider-logo:nth-child(2) .provider-logo__body { animation-delay: 1.5s; }
     [data-provider-strip].is-live .provider-logo:nth-child(3) .provider-logo__body { animation-delay: 3s; }
     [data-provider-strip].is-live .provider-logo:nth-child(4) .provider-logo__body { animation-delay: 4.5s; }
+    [data-provider-strip].is-live .provider-logo:nth-child(5) .provider-logo__body { animation-delay: 6s; }
   }
   @keyframes provider-spot {
-    0%, 30%, 100% { filter: grayscale(1); opacity: .5; }
-    6%, 22% { filter: grayscale(0); opacity: 1; }
+    0%, 24%, 100% { filter: grayscale(1); opacity: .5; }
+    5%, 18% { filter: grayscale(0); opacity: 1; }
   }
   @media (max-width: 1000px) {
     .provider-strip { flex-direction: column; gap: 18px; }
@@ -74,6 +78,7 @@ const providers = [
     .provider-logo--aws .provider-logo__mark { height: 28px; }
     .provider-logo--gcp .provider-logo__mark { height: 24px; }
     .provider-logo--azure .provider-logo__mark { height: 23px; }
+    .provider-logo--sap .provider-logo__mark { height: 22px; }
     .provider-logo--agnostic .provider-logo__mark { height: 22px; }
     .provider-logo__word { font-size: 17px; }
   }

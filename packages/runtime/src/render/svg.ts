@@ -108,7 +108,14 @@ function renderGroup(
   const model = doc.groups.find((candidate) => candidate.id === group.id);
   const baseStyle = GROUP_STYLES[group.kind];
   const providerColors = resolveProviderGroupColors(doc.grammar, model?.type);
-  const style = providerColors ? { ...baseStyle, stroke: providerColors.stroke, fill: providerColors.fill } : baseStyle;
+  const style = providerColors
+    ? {
+        ...baseStyle,
+        stroke: providerColors.stroke,
+        fill: providerColors.fill,
+        dash: providerColors.dash === undefined ? baseStyle.dash : (providerColors.dash ?? undefined),
+      }
+    : baseStyle;
   const hidden = model?.style === "none";
   const stroke = model?.color ? EDGE_COLOR_VALUES[model.color] : style.stroke;
   const fill =

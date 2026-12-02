@@ -1805,19 +1805,6 @@
   border-radius: 5px;
 }
 
-.provider-tabs {
-  display: grid;
-  grid-template-columns: 0.78fr 0.96fr 1.08fr 0.9fr 1.12fr;
-  gap: 4px;
-  overflow: visible;
-  padding: 2px 1px 5px;
-  scrollbar-width: none;
-}
-
-.provider-tabs::-webkit-scrollbar {
-  display: none;
-}
-
 .provider-tabs button {
   display: inline-flex;
   min-height: 38px;
@@ -1831,13 +1818,6 @@
   font-size: 10.5px;
   font-weight: 650;
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
-}
-
-.provider-tabs button > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .provider-tabs button.is-active {
@@ -1916,6 +1896,21 @@
 .provider-mark--gcp .gcp-yellow { fill: #fbbc04; }
 
 .provider-mark--gcp .gcp-green { fill: #34a853; }
+
+.provider-mark--sap {
+  background: #0a6ed1;
+}
+
+.provider-mark--sap svg {
+  width: 20px;
+}
+
+.provider-mark--sap text {
+  fill: white;
+  font-family: Arial, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+}
 
 .provider-mark--neutral {
   background: color-mix(in srgb, var(--muted) 12%, var(--surface-solid));

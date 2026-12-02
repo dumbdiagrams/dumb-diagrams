@@ -121,6 +121,14 @@ const SOURCE_ICON_LIBRARIES = [
     excluded: new Set(),
   },
   {
+    provider: "sap",
+    root: "assets/catalog/sources/sap",
+    // Boundary header art lives in groups/ and is not a placeable resource.
+    include: (file) => !file.replaceAll("\\", "/").includes("/sap/groups/"),
+    kinds: ["resource"],
+    excluded: new Set(),
+  },
+  {
     provider: "cloud-agnostic",
     root: "assets/catalog/sources/cloud-agnostic",
     include: () => true,
@@ -275,7 +283,13 @@ async function check() {
   }
   for (const source of lock.sources) {
     console.log(
-      `${source.provider}: archive ${source.sha256 === "local-curated-assets" ? "local source tree" : "locked; download only during icons:update"}`,
+      `${source.provider}: archive ${
+        source.sha256 === "local-curated-assets"
+          ? "local source tree"
+          : source.sha256 === "pinned-git-commit"
+            ? "pinned git commit; refresh with scripts/import-sap-icons.mjs"
+            : "locked; download only during icons:update"
+      }`,
     );
   }
   if (failed) process.exitCode = 1;
@@ -286,6 +300,8 @@ async function update(name, acceptTerms) {
     throw new Error("Usage: icons:update --provider <aws|azure|gcp|cloud-agnostic> --accept-terms");
   }
   const source = sourceFor(name);
+  if (name === "sap")
+    throw new Error(`sap is vendored from git: node scripts/import-sap-icons.mjs <checkout of ${source.sourcePage}>`);
   if (!source.archiveUrl)
     throw new Error(`${name} has no archive URL; update its pinned source through the reviewed local workflow`);
   const temp = mkdtempSync(join(tmpdir(), "dumb-diagrams-icons-"));
