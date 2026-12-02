@@ -35,8 +35,10 @@ const isWindows = process.platform === "win32";
 const nodeCommand = process.env.npm_node_execpath || process.execPath;
 const pnpmCliPath = isWindows ? process.env.npm_execpath : undefined;
 const npmCliPath = isWindows ? join(dirname(nodeCommand), "node_modules/npm/bin/npm-cli.js") : undefined;
-if (isWindows && (!pnpmCliPath || !existsSync(pnpmCliPath))) {
-  throw new Error("Windows package smoke must run through pnpm so npm_execpath points to the pnpm JavaScript CLI");
+if (isWindows && (!pnpmCliPath || !/\.(?:[cm]?js|exe)$/i.test(pnpmCliPath) || !existsSync(pnpmCliPath))) {
+  throw new Error(
+    "Windows package smoke must run through pnpm so npm_execpath points to a runnable pnpm JavaScript or native CLI",
+  );
 }
 if (isWindows && installer === "npm" && !existsSync(npmCliPath)) {
   throw new Error(`Could not locate npm's npm-cli.js beside Node at ${npmCliPath}`);
@@ -245,6 +247,7 @@ function listTarballEntries(tarballPath) {
 function commandInvocation(command, args) {
   if (!isWindows) return { command, args };
   const cliPath = command === "pnpm" ? pnpmCliPath : npmCliPath;
+  if (command === "pnpm" && /\.exe$/i.test(cliPath)) return { command: cliPath, args };
   return { command: nodeCommand, args: [cliPath, ...args] };
 }
 

@@ -4,7 +4,7 @@
   "type": "module",
   "engines": {
     "node": ">=24",
-    "pnpm": ">=11.23.0 <12"
+    "pnpm": ">=12.25.1 <13"
   },
   "scripts": {
     "dev": "pnpm --filter @dumb-diagrams/editor dev",
@@ -69,19 +69,19 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.6",
+    "@biomejs/biome": "2.6.9",
     "@ninoseki/eslint-plugin-neverthrow": "0.3.2",
     "@playwright/test": "^1.65.0",
-    "@typescript-eslint/parser": "8.72.2",
+    "@typescript-eslint/parser": "8.74.0",
     "@vitest/coverage-v8": "^4.1.12",
     "esbuild": "^0.28.2",
-    "eslint": "10.14.0",
+    "eslint": "10.16.0",
     "husky": "9.1.7",
     "typescript": "^5.7.3",
     "vite": "^8.3.7",
     "vitest": "^4.1.12"
   },
-  "packageManager": "pnpm@11.23.0",
+  "packageManager": "pnpm@12.25.1",
   "description": "LLM-first architecture diagrams that are hard to get wrong: deterministic layout, validated source, local Studio.",
   "license": "AGPL-3.0-only"
 }
