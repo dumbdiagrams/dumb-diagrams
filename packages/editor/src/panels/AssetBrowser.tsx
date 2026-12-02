@@ -186,13 +186,12 @@ export function AssetBrowser({
   const filteredEntries = useMemo(() => {
     let entries: CatalogEntry[];
     if (query.trim()) {
-      entries = searchAssets(query, provider)
-        .filter((entry) =>
-          mode === "groups"
-            ? entry.assetKind === "group" && entry.type !== "cloud-agnostic.boundary"
-            : entry.assetKind === "resource",
-        )
-        .sort((a, b) => a.serviceName.localeCompare(b.serviceName));
+      // Already ordered by relevance.
+      entries = searchAssets(query, provider).filter((entry) =>
+        mode === "groups"
+          ? entry.assetKind === "group" && entry.type !== "cloud-agnostic.boundary"
+          : entry.assetKind === "resource",
+      );
     } else {
       entries = !category ? allEntries : allEntries.filter((entry) => entry.categories.includes(category));
     }

@@ -1,5 +1,6 @@
 import type { CatalogRule } from "../core/index.js";
 import { loadRuntimeManifest } from "./generated/runtime-manifest.js";
+import { rankAssets } from "./search.js";
 
 export type UserCloudProvider = "aws" | "azure" | "gcp" | "sap" | "cloud-agnostic";
 export type CatalogProviderFilter = UserCloudProvider | "all";
@@ -172,23 +173,6 @@ export function listProviders(): UserCloudProvider[] {
 }
 
 const nameCollator = new Intl.Collator();
-let searchHaystacksCache: Map<string, string> | undefined;
-
-function ensureSearchHaystacks(): Map<string, string> {
-  if (!searchHaystacksCache) {
-    searchHaystacksCache = new Map();
-    for (const entry of ensureCatalogEntries()) {
-      searchHaystacksCache.set(
-        entry.type,
-        [entry.name, entry.serviceName, entry.type, entry.category, ...entry.categories, ...entry.aliases]
-          .join(" ")
-          .toLowerCase(),
-      );
-    }
-  }
-  return searchHaystacksCache;
-}
-
 export function listCategories(provider: CatalogProviderFilter, mode: "resources" | "groups" = "resources"): string[] {
   const assetKind = mode === "groups" ? "group" : "resource";
   const cats = new Set<string>();
@@ -216,16 +200,14 @@ export function listAssets(
   });
 }
 
+/** Without a query, every resource; with one, matching resources and groups, most relevant first. */
 export function searchAssets(query: string, provider?: CatalogProviderFilter): CatalogEntry[] {
-  const needle = query.trim().toLowerCase();
   const normalized = provider && provider !== "all" ? provider : undefined;
-  const haystacks = needle ? ensureSearchHaystacks() : undefined;
-  return ensureCatalogEntries().filter((entry) => {
-    if (!entry.browsable) return false;
-    if (normalized && entry.provider !== normalized) return false;
-    if (!needle) return entry.assetKind === "resource";
-    return haystacks!.get(entry.type)?.includes(needle) ?? false;
-  });
+  const entries = ensureCatalogEntries().filter(
+    (entry) => entry.browsable && (!normalized || entry.provider === normalized),
+  );
+  if (!query.trim()) return entries.filter((entry) => entry.assetKind === "resource");
+  return rankAssets(entries, query);
 }
 
 export function listBrowsableAssets(provider: CatalogProviderFilter, mode: "resources" | "groups"): CatalogEntry[] {

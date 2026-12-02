@@ -345,7 +345,7 @@ test("uses a custom branded boundary picker", async ({ page }) => {
   await page.getByRole("button", { name: "Boundaries", exact: true }).click();
 
   const drawer = page.getByRole("dialog", { name: "Boundaries", exact: true });
-  await expect(drawer.locator(".provider-tabs .provider-mark")).toHaveCount(5);
+  await expect(drawer.locator(".provider-tabs .provider-mark")).toHaveCount(6);
   await expect(drawer.locator(".category-picker select")).toHaveCount(0);
   await expect(drawer.locator(".category-picker")).toHaveCount(0);
   await expect(drawer.locator(".palette-card.is-group .provider-mark").first()).toBeVisible();
