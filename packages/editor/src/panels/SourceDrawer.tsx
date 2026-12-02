@@ -6,6 +6,7 @@ import { keymap } from "@codemirror/view";
 import { defaultKeymap } from "@codemirror/commands";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { IconBraces, IconCopy, IconReset } from "../ui/icons";
+import { dgmLanguage, dgmLightHighlighting } from "./dgm-language";
 
 export type SourceLocation = Readonly<{
   offset: number;
@@ -173,6 +174,8 @@ export function SourceDrawer({
             highlightActiveLine: true,
           }}
           extensions={[
+            dgmLanguage,
+            ...(resolvedTheme === "dark" ? [] : [dgmLightHighlighting]),
             sourceEditorAccessibilityExtension(diagnostics.length > 0),
             keymap.of([...defaultKeymap, ...searchKeymap]),
           ]}
