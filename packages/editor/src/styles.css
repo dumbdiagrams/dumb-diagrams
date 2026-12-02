@@ -5,6 +5,7 @@
 @import './styles/canvas.css';
 @import './styles/panels.css';
 @import './styles/dialogs.css';
+@import './styles/select.css';
 @import './styles/parity.css';
 @import './styles/layers-parity.css';
 @import './styles/export-parity.css';

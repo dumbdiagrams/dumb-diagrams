@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import { NOTE_DRAG_MIME } from "../catalog-dnd";
 import { IconCode, IconGroups, IconLayers, IconNote, IconResources, IconSelect, IconText } from "./icons";
 
 export type ToolId =
@@ -37,9 +38,20 @@ export function ToolDock({ active, onChange }: { active: ToolId; onChange: (tool
           type="button"
           className={active === tool.id ? "is-active" : ""}
           onClick={() => onChange(tool.id)}
-          title={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}`}
+          title={`${tool.label}${tool.shortcut ? ` (${tool.shortcut})` : ""}${tool.id === "text" ? " · Click, or drag onto the canvas" : ""}`}
           aria-label={tool.label}
           aria-pressed={active === tool.id}
+          // Text can be dragged straight onto the canvas as a ready-to-edit text item.
+          draggable={tool.id === "text"}
+          onDragStart={
+            tool.id === "text"
+              ? (event) => {
+                  event.dataTransfer.effectAllowed = "copy";
+                  event.dataTransfer.setData(NOTE_DRAG_MIME, "text");
+                  event.dataTransfer.setData("text/plain", "Text");
+                }
+              : undefined
+          }
         >
           <tool.Icon />
           {tool.shortcut && (

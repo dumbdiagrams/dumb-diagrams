@@ -3,10 +3,44 @@ import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { DIAGRAM_LIMITS, normalizeMultilineText } from "@dumb-diagrams/runtime/core";
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
-import { matchAnnotationTheme, themesForStyle } from "@dumb-diagrams/runtime/render";
+import { annotationTextLayout, matchAnnotationTheme, themesForStyle } from "@dumb-diagrams/runtime/render";
 import { ANNOTATION_STYLES } from "../editor-model";
 import { NOTE_DRAG_MIME } from "../catalog-dnd";
+import { Select } from "../ui/Select";
 import "../styles/annotation-controls.css";
+
+const FONT_LABELS: Record<TextFontFamily, string> = { sans: "Sans serif", serif: "Serif", mono: "Monospace" };
+
+/** The exact font stack the canvas uses for a text font, so samples match what gets placed. */
+export function fontStack(font: TextFontFamily): string {
+  return annotationTextLayout({ id: "sample", text: "", style: "text", font }, 100).fontFamily;
+}
+
+function TextSample({
+  value,
+  font,
+  fontSize,
+  align,
+}: {
+  value: string;
+  font: TextFontFamily;
+  fontSize: number;
+  align: TextAlign;
+}) {
+  const text = normalizeMultilineText(value) || "The quick brown fox jumps over the lazy dog";
+  return (
+    <div className="property-section text-sample">
+      <span className="property-control-label">Preview</span>
+      <div
+        className="text-sample-body"
+        data-testid="text-sample"
+        style={{ fontFamily: fontStack(font), fontSize: Math.min(fontSize, 40), textAlign: align }}
+      >
+        {text}
+      </div>
+    </div>
+  );
+}
 
 export function NoteComposer({
   style,
@@ -98,6 +132,7 @@ export function TextComposer({
             Press ⌘Enter or Ctrl+Enter to place. You can edit or drag it afterward.
           </p>
         </div>
+        <TextSample value={value} font={font} fontSize={fontSize} align={align} />
         <TextFormattingControls
           layout="composer"
           idPrefix="composer"
@@ -160,6 +195,7 @@ export function TextFormattingControls(props: {
                 type="button"
                 className={font === value ? "is-active" : ""}
                 aria-pressed={font === value}
+                style={{ fontFamily: fontStack(value) }}
                 onClick={() => onChange({ font: value })}
               >
                 {label}
@@ -204,15 +240,16 @@ export function TextFormattingControls(props: {
     <div className="property-section text-formatting">
       <div className="property-control-row">
         <label htmlFor={`${idPrefix}-text-font-family`}>Font</label>
-        <select
+        <Select<TextFontFamily>
           id={`${idPrefix}-text-font-family`}
           value={font}
-          onChange={(event) => onChange({ font: event.target.value as TextFontFamily })}
-        >
-          <option value="sans">Sans serif</option>
-          <option value="serif">Serif</option>
-          <option value="mono">Monospace</option>
-        </select>
+          onChange={(next) => onChange({ font: next })}
+          options={(["sans", "serif", "mono"] as const).map((value) => ({
+            value,
+            label: FONT_LABELS[value],
+            style: { fontFamily: fontStack(value) },
+          }))}
+        />
       </div>
       <div className="property-control-row">
         <label htmlFor={`${idPrefix}-text-font-size`}>Size</label>
@@ -526,7 +563,8 @@ export function NoteStyleOptions({
   showPreviews = false,
   includeText = true,
 }: {
-  selectedStyle: AnnotationStyle;
+  /** Undefined when several notes with different styles are selected. */
+  selectedStyle: AnnotationStyle | undefined;
   onStyleChange: (style: AnnotationStyle) => void;
   showPreviews?: boolean;
   includeText?: boolean;

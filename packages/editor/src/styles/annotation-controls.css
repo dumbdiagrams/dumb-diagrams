@@ -162,3 +162,23 @@
     transition: none;
   }
 }
+
+.text-sample {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.text-sample-body {
+  box-sizing: border-box;
+  min-height: 3.5rem;
+  max-height: 8rem;
+  padding: 0.7rem 0.8rem;
+  overflow: auto;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+  color: var(--annotation-ink, var(--ink));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

@@ -710,8 +710,9 @@ test("formats plain text from the composer and selection inspector", async ({ pa
   await expect(renderedText).toHaveAttribute("text-anchor", "middle");
 
   const inspector = page.locator(".inspector-sheet");
-  await expect(inspector.getByLabel("Font", { exact: true })).toHaveValue("serif");
-  await inspector.getByLabel("Font", { exact: true }).selectOption("mono");
+  await expect(inspector.getByLabel("Font", { exact: true })).toHaveAttribute("data-value", "serif");
+  await inspector.getByLabel("Font", { exact: true }).click();
+  await page.getByRole("option", { name: "Monospace" }).click();
   await expect(renderedText).toHaveAttribute("font-family", /ui-monospace/);
 });
 
@@ -822,4 +823,26 @@ test("supports boundary line style None, boundary number, and resource icon size
   await expect
     .poll(() => page.locator("#res-api image").first().evaluate((el) => Number(el.getAttribute("width"))))
     .toBeLessThan(iconBefore);
+});
+
+test("the Text rail icon can be dragged onto the canvas to place ready-made text", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
+  await waitForStudioReady(page);
+  const stage = page.getByTestId("canvas-stage");
+  const box = (await stage.boundingBox())!;
+  const before = await page.locator('.diagram-svg [data-annotation-style="text"]').count();
+  await page.getByRole("button", { name: "Text", exact: true }).dragTo(stage, {
+    targetPosition: { x: box.width * 0.6, y: box.height * 0.6 },
+  });
+  await expect(page.locator('.diagram-svg [data-annotation-style="text"]')).toHaveCount(before + 1);
+});
+
+test("catalog search understands service abbreviations", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
+  await waitForStudioReady(page);
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  await page.getByLabel("Search catalog").fill("SQS");
+  await expect(page.locator(".palette-label").first()).toHaveText("Simple Queue Service");
 });

@@ -40,7 +40,8 @@ test("edits annotations live on the canvas and in the inspector", async ({ page 
   await expect(textEditor).toBeFocused();
   await textEditor.fill("plain text edit");
   await textEditor.press("Control+Enter");
-  await page.locator("#inspector-text-font-family").selectOption("serif");
+  await page.locator("#inspector-text-font-family").click();
+  await page.getByRole("option", { name: "Serif", exact: true }).click();
   await page.locator("#inspector-text-font-size").fill("20");
   await page.locator("#inspector-text-font-size").press("Enter");
   await page.getByRole("button", { name: "Colour theme: Lavender" }).click();
