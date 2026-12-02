@@ -63,7 +63,8 @@ test("keeps the left drawers and tool rail usable in split-screen windows", asyn
     await page.setViewportSize(viewport);
     const navigatorTrigger = page.getByRole("button", { name: "Canvas items" });
     await navigatorTrigger.click();
-    await page.getByRole("option", { name: "resource aws.aws-lambda", exact: true }).click();
+    const navigator = page.getByRole("dialog", { name: "Canvas items", exact: true });
+    await navigator.getByRole("option", { name: "Request handler resource", exact: true }).click();
     await navigatorTrigger.click();
     await expect(inspector).toBeVisible();
 
