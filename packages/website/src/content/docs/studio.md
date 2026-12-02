@@ -42,6 +42,19 @@ A partially typed source edit may be temporarily invalid. Studio keeps the last 
 
 For a keyboard-friendly overview of the diagram, open **Canvas items**. It lists boundaries, resources, connectors, and annotations and lets you focus or safely delete the selected item.
 
+## Use your own icons
+
+Open **Resources → Custom**. **Import icons** takes SVG, PNG, JPEG, and WebP files; you can also drop them onto the tab. **Import folder** keeps the folder names. Make folders with **New folder**, and drag an icon or file onto a folder name to put it there. The pencil on an icon renames, moves, or deletes it.
+
+SVG is best: it stays sharp at any size. Aim for a square drawing on a transparent background, and at least 128 px for PNG, JPEG, or WebP. Studio tidies files as they arrive, all in your browser:
+
+- Styles and editor metadata in an SVG (up to 2 MiB) are rewritten into plain attributes. If a drawing cannot stay vector, for example because it uses text or filters, it becomes a PNG and Studio tells you.
+- Images (up to 5 MiB) are shrunk to at most 256 px, trimmed of transparent edges, and centred on a square. Small images are not enlarged, and a white background is kept.
+
+Click an icon to add it, or drag it onto the canvas. Image files dropped straight onto the canvas become icons where they land. A placed icon has no label until you write one; its file name (shortened to 80 characters in the library, if need be) only names it in the panels. The **In this diagram** list holds the icons the open file already uses, including ones someone else added, and **+** saves one to your library.
+
+The library lives in this browser, for this site address: hosted Studio and local Studio each keep their own, as does local Studio when it has to start on a different port, and clearing site data removes it. **Export .zip** downloads it as folders of SVG files; unzip it and use **Import folder** to restore it elsewhere. A placed icon is embedded in the `.dgm` file, so others see it without your library. A diagram holds up to 50 different custom icons, 256 KiB each and 2 MiB in total; deleting the last item that uses one removes it from the file.
+
 ## Fine-tune the details
 
 Select a boundary, resource, or connector to edit it on the right: line and fill, label position, icon size, step numbers, connector meaning, and route. The defaults work without changes, so these are optional refinements. Clicking a warning in the validation panel selects the item it refers to.

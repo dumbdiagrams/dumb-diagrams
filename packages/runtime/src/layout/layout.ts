@@ -1,5 +1,12 @@
 import { getCatalogEntry } from "../catalog/index.js";
-import { getDefaultView, getGroup, getResource, isPrimaryFlowEdge } from "../core/index.js";
+import {
+  CUSTOM_RESOURCE_NAME,
+  effectiveResourceLabel,
+  getDefaultView,
+  getGroup,
+  getResource,
+  isPrimaryFlowEdge,
+} from "../core/index.js";
 import type { DiagramDocument, Group, GroupGeom, ID, LayoutResult, NodeGeom, Rect, Resource } from "../core/index.js";
 import { GRAMMAR, GROUP_STYLES, snap } from "../grammar-aws/index.js";
 
@@ -1254,13 +1261,14 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
   const entry = getCatalogEntry(resource.type);
   const iconSize = resource.role === "secondary" ? GRAMMAR.iconSecondary : GRAMMAR.iconPrimary;
   const customIcon = Boolean(resource.props.iconAsset);
-  const serviceLabel =
-    resource.label.service ?? (customIcon ? (resource.label.role ?? "Custom") : (entry?.serviceName ?? resource.type));
-  const serviceHidden = Boolean(resource.label.hideService) && !customIcon;
+  const labels = effectiveResourceLabel(resource);
+  const serviceLabel = labels.service ?? (customIcon ? CUSTOM_RESOURCE_NAME : (entry?.serviceName ?? resource.type));
+  // A custom icon has no catalog name to fall back on, so without a main label nothing is drawn.
+  const serviceHidden = Boolean(labels.hideService) || (customIcon && labels.service === undefined);
+  // A custom icon is not the catalog type it borrows, so that type's aliases say nothing about its labels.
+  const aliases = customIcon ? undefined : entry?.aliases;
   const roleLabel =
-    customIcon || (!serviceHidden && isDuplicateCatalogLabel(resource.label.role, serviceLabel, entry?.aliases))
-      ? undefined
-      : resource.label.role;
+    !serviceHidden && isDuplicateCatalogLabel(labels.role, serviceLabel, aliases) ? undefined : labels.role;
   const hidden = state.hideResourceLabels;
   const serviceLines =
     hidden || serviceHidden ? [] : wrapResourceLabel(serviceLabel, GRAMMAR.serviceFontSize, RESOURCE_LABEL_MAX_WIDTH);

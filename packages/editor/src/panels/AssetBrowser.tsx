@@ -13,6 +13,8 @@ import {
 import { DIAGRAM_LIMITS, type GroupKind } from "@dumb-diagrams/runtime/core";
 
 import { CatalogAssetCard } from "./CatalogAssetCard";
+import { CustomIconsPanel, type EmbeddedIcon } from "./CustomIconsPanel";
+import type { PlaceableIcon } from "../model/custom-icon-placement";
 import { IconImport, IconPlus, IconSearch } from "../ui/icons";
 import { ProviderMark } from "./ProviderMark";
 
@@ -126,7 +128,14 @@ export function AssetBrowser({
   onAddGroup,
   onAddBoundary,
   onImportSvg,
+  custom,
 }: {
+  /** Supplied for the resources drawer, which gains a "Custom" library tab. */
+  custom?: {
+    embedded: EmbeddedIcon[];
+    onPlace: (icons: PlaceableIcon[]) => void;
+    onNotify: (message: string) => void;
+  };
   mode: "resources" | "groups";
   onAddService: (entry: CatalogEntry) => void;
   onAddGroup: (entry: CatalogEntry, kind: GroupKind) => void;
@@ -134,6 +143,8 @@ export function AssetBrowser({
   onImportSvg: (file: File) => void;
 }) {
   const [provider, setProvider] = useState<CatalogProviderFilter>("all");
+  const [showCustom, setShowCustom] = useState(false);
+  const customActive = showCustom && mode === "resources" && Boolean(custom);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("");
   const [filter, setFilter] = useState<"all" | "favorites" | "recent">("all");
@@ -306,7 +317,7 @@ export function AssetBrowser({
                 <span className="add-boundary-button__label">Add boundary</span>
               </button>
             )
-          ) : (
+          ) : customActive ? null : (
             <button
               type="button"
               className="drawer-header-action"
@@ -351,7 +362,13 @@ export function AssetBrowser({
               event.stopPropagation();
               if (event.key === "Escape") event.currentTarget.blur();
             }}
-            placeholder={mode === "groups" ? "Search boundaries" : "Search services across providers"}
+            placeholder={
+              mode === "groups"
+                ? "Search boundaries"
+                : customActive
+                  ? "Search your icons"
+                  : "Search services across providers"
+            }
             aria-label="Search catalog"
           />
           <span className="drawer-search-key" aria-hidden="true">
@@ -367,9 +384,10 @@ export function AssetBrowser({
               key={item}
               type="button"
               role="tab"
-              aria-selected={provider === item}
-              className={provider === item ? "is-active" : ""}
+              aria-selected={!customActive && provider === item}
+              className={!customActive && provider === item ? "is-active" : ""}
               onClick={() => {
+                setShowCustom(false);
                 setProvider(item);
                 setCategory("");
               }}
@@ -378,9 +396,23 @@ export function AssetBrowser({
               <span>{item === "cloud-agnostic" ? "Cloud" : PROVIDER_LABELS[item]}</span>
             </button>
           ))}
+          {mode === "resources" && custom && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={customActive}
+              className={customActive ? "is-active" : ""}
+              onClick={() => {
+                setShowCustom(true);
+                setCategoryOpen(false);
+              }}
+            >
+              <span>Custom</span>
+            </button>
+          )}
         </div>
 
-        {mode === "resources" && categories.length > 0 && (
+        {mode === "resources" && !customActive && categories.length > 0 && (
           <div className="category-picker" ref={categoryRef}>
             <button
               type="button"
@@ -449,7 +481,7 @@ export function AssetBrowser({
           </div>
         )}
 
-        {
+        {!customActive && (
           <div className="asset-filters" role="group" aria-label="Catalog filters">
             <button type="button" className={filter === "all" ? "is-active" : ""} onClick={() => setFilter("all")}>
               All
@@ -469,23 +501,29 @@ export function AssetBrowser({
               Recent
             </button>
           </div>
-        }
+        )}
       </div>
 
-      <div className="asset-browser-body">
-        <AssetGrid
-          leading={showBoundaryCard ? boundaryCard : undefined}
-          entries={visibleEntries}
-          favorites={favorites}
-          variant={mode === "groups" ? "group" : "service"}
-          onActivate={activate}
-          onToggleFavorite={(type) => setFavorites(toggleFavorite(type))}
-          onNearEnd={handleNearEnd}
-        />
-      </div>
-      <div className="asset-browser-footer" aria-live="polite">
-        {`Showing ${visibleEntries.length} of ${filteredEntries.length}${hasMore ? " · scroll for more" : ""}`}
-      </div>
+      {customActive && custom ? (
+        <CustomIconsPanel query={query} {...custom} />
+      ) : (
+        <>
+          <div className="asset-browser-body">
+            <AssetGrid
+              leading={showBoundaryCard ? boundaryCard : undefined}
+              entries={visibleEntries}
+              favorites={favorites}
+              variant={mode === "groups" ? "group" : "service"}
+              onActivate={activate}
+              onToggleFavorite={(type) => setFavorites(toggleFavorite(type))}
+              onNearEnd={handleNearEnd}
+            />
+          </div>
+          <div className="asset-browser-footer" aria-live="polite">
+            {`Showing ${visibleEntries.length} of ${filteredEntries.length}${hasMore ? " · scroll for more" : ""}`}
+          </div>
+        </>
+      )}
     </div>
   );
 }

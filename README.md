@@ -32,8 +32,6 @@ right-angle connections, and renders repeatable SVG. Studio lets you move
 resources, adjust routes, and save those visual decisions back into the same
 `.dgm` file.
 
-- AWS is the first-class provider. Azure, Google Cloud, and cloud-agnostic
-  diagrams are available, but remain experimental.
 - Studio runs either in the browser at [studio.dumbdiagrams.com](https://studio.dumbdiagrams.com)
   (diagrams stay in browser storage and are never uploaded) or locally via the
   CLI to open `.dgm` files directly from your machine. Google Chrome on desktop
@@ -41,6 +39,28 @@ resources, adjust routes, and save those visual decisions back into the same
 - No model or AI service is built in. Use the coding agent of your choice, or
   write and edit the source yourself.
 - Diagrams are architecture views, not live infrastructure inventories.
+
+## Supported providers
+
+| Provider | `grammar` | Service icons | Boundaries | Support |
+| --- | --- | ---: | ---: | --- |
+| Amazon Web Services | `aws` | 724 | 12 | First-class |
+| Microsoft Azure | `azure` | 714 | 6 | Experimental |
+| Google Cloud | `gcp` | 27 | 6 | Experimental |
+| SAP Business Technology Platform | `sap` | 208 | 10 | Experimental |
+| Cloud-agnostic | `cloud-agnostic`, or mixed into any of the above | 25 | 11 | Experimental |
+| Custom (your own icons) | any | yours | uses the above | Imported in Studio |
+
+A diagram uses one provider grammar. Cloud-agnostic items and custom icons work
+in all of them. SAP counts include its generic SAP and non-SAP icons.
+
+**Custom icons:** in Studio, open **Resources → Custom** to import SVG, PNG,
+JPEG, or WebP files (or a whole folder), group them into folders, and drag them
+onto the canvas. SVG is best; Studio tidies SVGs and shrinks large images as
+they arrive. Square, transparent artwork looks right. The library stays in your
+browser; an icon you place is embedded in the `.dgm` file, so the diagram stays
+portable. A diagram holds up to 50 different custom icons, 256 KiB each and
+2 MiB in total.
 
 ## Get started
 

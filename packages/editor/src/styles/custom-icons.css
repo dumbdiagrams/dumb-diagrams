@@ -1,0 +1,288 @@
+/* The "Custom" tab of the resources drawer: the personal icon library and the icons embedded in the diagram. */
+
+.custom-icon-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.app .custom-icon-toolbar button,
+.app .custom-icon-footer button,
+.app .custom-name-form button,
+.app .custom-icon-editor__actions button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app .custom-icon-toolbar button {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+.custom-icon-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app .custom-icon-toolbar button.is-primary,
+.app .custom-name-form button[type="submit"] {
+  border-color: var(--brand-navy);
+  background: var(--brand-navy);
+  color: #fff;
+}
+
+.app .custom-icon-toolbar button svg,
+.app .custom-icon-footer button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app .custom-icon-toolbar button:disabled,
+.app .custom-icon-footer button:disabled,
+.app .custom-name-form button:disabled {
+  opacity: 0.45;
+}
+
+.custom-icon-body {
+  display: block;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 0 2px;
+}
+
+.custom-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 4px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.custom-section h3 small {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app .floating-panel.asset-sheet .palette-grid.custom-icon-grid {
+  flex: none;
+  overflow: visible;
+  padding: 0 0 12px;
+}
+
+.custom-icon-card {
+  position: relative;
+}
+
+.app .palette-card.custom-icon-card .palette-item {
+  min-height: 96px;
+  grid-template-rows: 48px 32px;
+  width: 100%;
+}
+
+.app .palette-card.custom-icon-card .palette-label {
+  overflow-wrap: anywhere;
+}
+
+.app .custom-icon-action {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  opacity: 0;
+}
+
+.app .custom-icon-card:hover .custom-icon-action,
+.app .custom-icon-card:focus-within .custom-icon-action,
+.app .custom-icon-action[aria-pressed="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .app .custom-icon-action {
+    opacity: 1;
+  }
+}
+
+.app .custom-icon-action[aria-pressed="true"] {
+  border-color: var(--brand-navy);
+  color: var(--brand-navy);
+}
+
+.app .custom-icon-action svg {
+  width: 14px;
+  height: 14px;
+}
+
+.custom-icon-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px 16px;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.custom-folder__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  border: 1px dashed transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.custom-folder__header.is-drop-target {
+  border-color: var(--highlight);
+  background: var(--highlight-soft);
+}
+
+.app .custom-folder__header > button {
+  display: grid;
+  min-width: 28px;
+  min-height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.app .custom-folder__header > button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app .custom-folder__header > button.custom-folder__toggle,
+.custom-folder__title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.custom-folder__title {
+  min-height: 34px;
+  padding-left: 22px;
+}
+
+.custom-folder__toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-folder__toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.custom-folder__header small {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.custom-icon-formats {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.custom-folder__hint {
+  margin: 0 0 12px 22px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.custom-name-form {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.app .asset-browser > .custom-name-form {
+  flex: none;
+}
+
+.app .custom-name-form input,
+.app .custom-icon-editor input {
+  min-width: 0;
+  min-height: 32px;
+  flex: 1;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.custom-icon-editor {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.custom-icon-editor label,
+.custom-icon-editor__folder {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.custom-icon-editor__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app .custom-icon-editor__actions button.is-danger {
+  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+  color: var(--danger);
+}
+
+:root[data-theme="dark"] .app .custom-icon-card .palette-thumb {
+  background: #fff;
+}

@@ -13,7 +13,13 @@ import type {
   TextFontFamily,
   TextAlign,
 } from "@dumb-diagrams/runtime/core";
-import { DIAGRAM_LIMITS, characterLength, EDGE_COLOR_VALUES } from "@dumb-diagrams/runtime/core";
+import {
+  DIAGRAM_LIMITS,
+  characterLength,
+  EDGE_COLOR_VALUES,
+  effectiveResourceLabel,
+} from "@dumb-diagrams/runtime/core";
+import { customIconUrl, hasMainLabel, resourceName } from "../model/resource-display";
 import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
 import {
@@ -120,25 +126,19 @@ export function Inspector({
     ? layout.nodes.find((candidate) => candidate.id === resource.id)?.serviceLabel
     : undefined;
   const isCustomResource = Boolean(resource?.props.iconAsset);
+  const resourceLabel = resource ? effectiveResourceLabel(resource) : undefined;
+  const canHideMainLabel = Boolean(resource && hasMainLabel(resource));
   const title = resource
-    ? isCustomResource
-      ? (resource.label.service ?? resource.label.role ?? "Custom")
-      : (resource.label.role ?? resource.label.service ?? resourceServiceLabel ?? resource.id)
+    ? resourceName(resource, resourceServiceLabel ?? resource.id)
     : group
       ? group.label || "Group"
       : (edge?.label ?? annotation?.text ?? edge?.id ?? item?.id ?? `${selection.length} selected`);
 
-  const editableLabel = resource
-    ? isCustomResource
-      ? (resource.label.service ?? resource.label.role ?? "")
-      : (resource.label.role ?? "")
-    : group
-      ? group.label
-      : title;
+  const editableLabel = resource ? (resourceLabel?.role ?? "") : group ? group.label : title;
   const [labelDraft, setLabelDraft] = useState(editableLabel);
-  const [mainLabelDraft, setMainLabelDraft] = useState(resource?.label.service ?? "");
+  const [mainLabelDraft, setMainLabelDraft] = useState(resourceLabel?.service ?? "");
   const mainLabelTarget = resource?.id ?? "";
-  const mainLabelSaved = resource?.label.service ?? "";
+  const mainLabelSaved = resourceLabel?.service ?? "";
   useEffect(() => {
     setMainLabelDraft(mainLabelSaved);
   }, [mainLabelTarget, mainLabelSaved]);
@@ -175,8 +175,12 @@ export function Inspector({
   }, [group?.id, authoredGroupLabelPosition]);
 
   const catalogType = resource?.type ?? group?.type;
-  const catalogEntry = catalogType ? getCatalogEntry(catalogType) : undefined;
-  const headerIcon = catalogEntry ? (
+  // A custom icon only borrows a catalog type, so none of that type's name or picture applies.
+  const catalogEntry = catalogType && !isCustomResource ? getCatalogEntry(catalogType) : undefined;
+  const customIcon = resource && customIconUrl(doc, resource);
+  const headerIcon = customIcon ? (
+    <img src={customIcon} alt="" width={28} height={28} />
+  ) : catalogEntry ? (
     <img src={catalogIconUrl(catalogEntry.browserPath)} alt="" width={28} height={28} />
   ) : annotation ? (
     <IconNote aria-hidden="true" />
@@ -234,7 +238,7 @@ export function Inspector({
           </div>
         </div>
       )}
-      {resource && !isCustomResource && (
+      {resource && (
         <div className="property-section inspector-label-section">
           <div className="inspector-label-row">
             <label htmlFor="inspector-main-label">Main label</label>
@@ -245,46 +249,50 @@ export function Inspector({
           <input
             id="inspector-main-label"
             value={mainLabelDraft}
-            placeholder={catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name"}
+            placeholder={
+              isCustomResource ? "No label" : (catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name")
+            }
             maxLength={DIAGRAM_LIMITS.labelCharacters}
-            disabled={Boolean(resource.label.hideService)}
+            disabled={canHideMainLabel && Boolean(resource.label.hideService)}
             onChange={(event) => setMainLabelDraft(event.target.value)}
             onBlur={() => {
-              if (mainLabelDraft.trim() !== (resource.label.service ?? "")) onSetResourceMainLabel(mainLabelDraft);
+              if (mainLabelDraft.trim() !== mainLabelSaved) onSetResourceMainLabel(mainLabelDraft);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter") event.currentTarget.blur();
             }}
           />
-          <div className="button-pair" role="group" aria-label="Main label visibility">
-            <button
-              type="button"
-              className={resource.label.hideService ? "" : "is-active"}
-              aria-pressed={!resource.label.hideService}
-              onClick={() => onSetResourceMainLabelHidden(false)}
-            >
-              Show main label
-            </button>
-            <button
-              type="button"
-              className={resource.label.hideService ? "is-active" : ""}
-              aria-pressed={Boolean(resource.label.hideService)}
-              onClick={() => onSetResourceMainLabelHidden(true)}
-            >
-              Hide main label
-            </button>
-          </div>
+          {canHideMainLabel && (
+            <div className="button-pair" role="group" aria-label="Main label visibility">
+              <button
+                type="button"
+                className={resource.label.hideService ? "" : "is-active"}
+                aria-pressed={!resource.label.hideService}
+                onClick={() => onSetResourceMainLabelHidden(false)}
+              >
+                Show main label
+              </button>
+              <button
+                type="button"
+                className={resource.label.hideService ? "is-active" : ""}
+                aria-pressed={Boolean(resource.label.hideService)}
+                onClick={() => onSetResourceMainLabelHidden(true)}
+              >
+                Hide main label
+              </button>
+            </div>
+          )}
           <p className="property-hint">
-            Optional. Rename or hide the default service name; the secondary label below stays.
+            {isCustomResource
+              ? "Optional. Custom icons have no label until you write one."
+              : "Optional. Rename or hide the default service name; the secondary label below stays."}
           </p>
         </div>
       )}
       {(resource || group || edge || annotation) && (
         <div className="property-section inspector-label-section">
           <div className="inspector-label-row">
-            <label htmlFor="inspector-label">
-              {annotation ? "Content" : isCustomResource ? "Main title" : "Secondary label"}
-            </label>
+            <label htmlFor="inspector-label">{annotation ? "Content" : "Secondary label"}</label>
             <span id="inspector-label-limit" className="input-limit" aria-live="polite">
               {characterLength(labelDraft)} /{" "}
               {annotation ? DIAGRAM_LIMITS.annotationCharacters : DIAGRAM_LIMITS.labelCharacters}
@@ -327,7 +335,7 @@ export function Inspector({
             <input
               id="inspector-label"
               value={labelDraft}
-              placeholder={resource ? (isCustomResource ? "Custom" : "Optional label") : group ? "No label" : undefined}
+              placeholder={resource ? "Optional label" : group ? "No label" : undefined}
               maxLength={DIAGRAM_LIMITS.labelCharacters}
               onChange={(event) => setLabelDraft(event.target.value)}
               onPaste={(event) =>

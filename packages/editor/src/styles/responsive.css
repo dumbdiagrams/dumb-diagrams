@@ -504,10 +504,6 @@ body,
   .asset-browser-toolbar:not(.groups-toolbar) .drawer-search-input {
     flex: 1 1 150px;
   }
-
-  .provider-tabs {
-    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-  }
 }
 
 /* Two 420px drawers plus the 48px rail need 888px. Keep the selection,

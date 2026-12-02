@@ -1,3 +1,4 @@
+import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { describe, expect, it } from "vitest";
 
 import { getDefaultView } from "@dumb-diagrams/runtime/core";
@@ -272,18 +273,43 @@ describe("editor commands", () => {
     expect(next.resources.find((resource) => resource.id === "client")?.label.role).toBe("Browser");
   });
 
-  it("renames custom-icon resources through their service label and removes the fallback role", () => {
+  const customIconDoc = (label: DiagramDocument["resources"][number]["label"]) => {
     const doc = createAsyncDocsFixture();
     const resource = doc.resources.find((candidate) => candidate.id === "client")!;
     resource.props.iconAsset = "icon-1";
-    resource.label = { service: "Pasted image", role: "Pasted image" };
+    resource.label = label;
+    return doc;
+  };
+  const clientLabel = (doc: DiagramDocument) => doc.resources.find((candidate) => candidate.id === "client")!.label;
 
-    const next = renameResource(doc, "client", "Company logo");
+  it("gives custom icons a main and a secondary label of their own", () => {
+    const secondary = renameResource(customIconDoc({ service: "Billing" }), "client", "EU");
+    expect(clientLabel(secondary)).toEqual({ service: "Billing", role: "EU" });
+    const renamed = setResourceMainLabel(secondary, "client", "Invoicing");
+    expect(clientLabel(renamed)).toEqual({ service: "Invoicing", role: "EU" });
+    const hidden = setResourceMainLabelHidden(renamed, "client", true);
+    expect(clientLabel(hidden)).toEqual({ service: "Invoicing", role: "EU", hideService: true });
+  });
 
-    expect(next.resources.find((candidate) => candidate.id === "client")?.label).toMatchObject({
-      service: "Company logo",
-      role: undefined,
+  it("keeps a secondary label secondary on a custom icon without a main one", () => {
+    const cleared = setResourceMainLabel(customIconDoc({ service: "Billing", role: "EU" }), "client", "");
+    expect(clientLabel(cleared)).toEqual({ role: "EU", hideService: true });
+    expect(clientLabel(setResourceMainLabel(customIconDoc({ service: "Billing" }), "client", ""))).toEqual({});
+    const secondaryOnly = renameResource(customIconDoc({}), "client", "EU");
+    expect(clientLabel(secondaryOnly)).toEqual({ role: "EU", hideService: true });
+    expect(clientLabel(renameResource(secondaryOnly, "client", ""))).toEqual({});
+    expect(clientLabel(setResourceMainLabel(secondaryOnly, "client", "Billing"))).toEqual({
+      service: "Billing",
+      role: "EU",
     });
+    expect(clientLabel(setResourceMainLabelHidden(customIconDoc({}), "client", true))).toEqual({});
+  });
+
+  it("treats a lone quoted label on a custom icon as its name when editing", () => {
+    const secondary = renameResource(customIconDoc({ role: "Billing" }), "client", "EU");
+    expect(clientLabel(secondary)).toEqual({ service: "Billing", role: "EU" });
+    const hidden = setResourceMainLabelHidden(customIconDoc({ role: "Billing" }), "client", true);
+    expect(clientLabel(hidden)).toEqual({ service: "Billing", hideService: true });
   });
 
   it("persists resource and group display-label positions", () => {

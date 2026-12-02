@@ -1,12 +1,13 @@
 import { useState } from "react";
 
-import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { DIAGRAM_LIMITS, getDefaultView } from "@dumb-diagrams/runtime/core";
 
+import { customIconUrl, resourceName } from "../model/resource-display";
 import type { Selection, SelectionItem } from "../model/types";
 import { selectionModeForModifiers, type SelectionMode } from "../interactions/selection-targeting";
-import { IconCaret, IconEye, IconEyeOff, IconGroups, IconNote, IconSearch, IconUngroup } from "../ui/icons";
+import { IconCaret, IconEye, IconEyeOff, IconGroups, IconSearch, IconUngroup } from "../ui/icons";
+import { LayerIcon } from "../ui/LayerIcon";
 
 export function LayersPanel({
   doc,
@@ -40,7 +41,7 @@ export function LayersPanel({
 
   const labelOf = (id: string): string => {
     const resource = doc.resources.find((candidate) => candidate.id === id);
-    if (resource) return resource.label.role ?? resource.label.service ?? resource.id;
+    if (resource) return resourceName(resource, resource.id);
     const group = doc.groups.find((candidate) => candidate.id === id);
     return group ? group.label || "Unlabeled boundary" : id;
   };
@@ -51,6 +52,7 @@ export function LayersPanel({
     type: string;
     depth: number;
     iconType?: string;
+    iconSrc?: string;
     expandable: boolean;
   };
   const rows: Row[] = [];
@@ -70,13 +72,14 @@ export function LayersPanel({
     ...doc.resources
       .filter((resource) => resource.parent === parent)
       .map((resource): Row => {
-        const label = resource.label.role ?? resource.label.service ?? resource.id;
+        const label = resourceName(resource, resource.id);
         return {
           item: { kind: "resource", id: resource.id },
           label,
           type: resource.label.role && resource.label.service ? resource.label.service : "Resource",
           depth: 0,
           iconType: resource.type,
+          iconSrc: customIconUrl(doc, resource),
           expandable: false,
         };
       }),
@@ -216,7 +219,7 @@ export function LayersPanel({
                   className="layer-select"
                   onClick={(event) => onSelect(row.item, selectionModeForModifiers(event))}
                 >
-                  <LayerIcon type={row.iconType} kind={row.item.kind} />
+                  <LayerIcon type={row.iconType} src={row.iconSrc} kind={row.item.kind} />
                   <span className="layer-label">{row.label}</span>
                   <span className="layer-kind">{row.type}</span>
                 </button>
@@ -263,30 +266,6 @@ export function LayersPanel({
         )}
       </div>
     </div>
-  );
-}
-
-function LayerIcon({ type, kind }: { type?: string; kind: SelectionItem["kind"] }) {
-  const [failed, setFailed] = useState(false);
-  const entry = type ? getCatalogEntry(type) : undefined;
-  if (kind === "annotation") {
-    return (
-      <span className="layer-icon layer-icon-note" aria-hidden="true">
-        <IconNote />
-      </span>
-    );
-  }
-  if (!entry?.browserPath || failed) {
-    return <span className="layer-icon layer-icon-fallback" aria-hidden="true" />;
-  }
-  return (
-    <img
-      className="layer-icon"
-      src={catalogIconUrl(entry.browserPath)}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-    />
   );
 }
 

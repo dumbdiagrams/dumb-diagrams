@@ -43,7 +43,41 @@ describe("render assets", () => {
     ];
     const output = embedAssetsInSvg(original, doc);
     expect(output).toContain('id="asset-custom&amp;icon"');
-    expect(output).toContain('<symbol id="asset-custom&amp;icon" viewBox="0 0 16 16"><rect');
+    expect(output).toContain('<symbol id="asset-custom&amp;icon" viewBox="0 0 16 12"><rect');
+  });
+
+  const symbolOf = (content: string, id = "logo") => {
+    const doc = createEmptyDocument("assets");
+    doc.assets = [{ id, kind: "svg", content, intrinsicW: 64, intrinsicH: 64 }];
+    return embedAssetsInSvg("<svg><defs></defs></svg>", doc);
+  };
+
+  it("keeps the icon's own coordinate system", () => {
+    const circle = '<circle cx="0" cy="0" r="4"/>';
+    expect(symbolOf(`<svg width="32" height="32" viewBox="0 0 64 64">${circle}</svg>`)).toContain(
+      'viewBox="0 0 64 64"',
+    );
+    expect(symbolOf(`<svg viewBox="-32,-32,64,64">${circle}</svg>`)).toContain('viewBox="-32 -32 64 64"');
+    expect(symbolOf(`<svg viewBox="0 0 8 8">${circle}</svg>`)).toContain('viewBox="0 0 8 8"');
+    expect(symbolOf(`<svg width="12px" height="10">${circle}</svg>`)).toContain('viewBox="0 0 12 10"');
+  });
+
+  it("carries paint set on the root element into the symbol", () => {
+    const output = symbolOf(
+      '<svg viewBox="0 0 24 24" width="24" fill="none" stroke="#0b7285" stroke-width="2" preserveAspectRatio="xMinYMin"><path d="M1 1h9"/></svg>',
+    );
+    expect(output).toContain('viewBox="0 0 24 24" preserveAspectRatio="xMinYMin">');
+    expect(output).toContain('<g fill="none" stroke="#0b7285" stroke-width="2"><path d="M1 1h9"/></g></symbol>');
+  });
+
+  it("scopes ids so two icons cannot take each other's definitions", () => {
+    const content =
+      '<svg viewBox="0 0 4 4"><defs><linearGradient id="a"/><linearGradient id="b" href="#a"/></defs><rect fill="url(#b)" clip-path="url(#elsewhere)"/></svg>';
+    const output = symbolOf(content, "one");
+    expect(output).toContain('id="asset-one--a"');
+    expect(output).toContain('href="#asset-one--a"');
+    expect(output).toContain('fill="url(#asset-one--b)"');
+    expect(output).toContain('clip-path="url(#elsewhere)"');
   });
 
   it("inlines each known catalog icon once and skips data or unknown URLs", async () => {

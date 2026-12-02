@@ -40,6 +40,11 @@ import { readClipboardSelection, writeClipboardText } from "./state/clipboard-ac
 import { importDocumentFiles, importSvgFile, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
 import { createCatalogActions, insertionPoint } from "./state/catalog-actions";
+import { createCustomIconActions } from "./state/custom-icon-actions";
+import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
+import { documentIcons } from "./model/custom-icon-placement";
+import { shortName } from "./model/custom-library";
+import { customIconUrl, resourceName } from "./model/resource-display";
 import { useEditorSelection } from "./state/use-editor-selection";
 import { groupSelection, canGroupSelection, groupingBlocker, ungroupSelection, ungroupTargets } from "./model/grouping";
 import { useFileActions, type FilePickerWindow } from "./state/use-file-actions";
@@ -99,7 +104,14 @@ import {
 import { CanvasStage, clampZoom, defaultViewportForContent, type CanvasMarqueeGesture } from "./canvas/CanvasStage";
 import { InteractionOverlay } from "./interactions/InteractionOverlay";
 import { type SelectionMode } from "./interactions/selection-targeting";
-import { CATALOG_DRAG_MIME, NOTE_DRAG_MIME, parseCatalogDragPayload, parseNoteDragStyle } from "./catalog-dnd";
+import {
+  CATALOG_DRAG_MIME,
+  CUSTOM_ICON_DRAG_MIME,
+  NOTE_DRAG_MIME,
+  parseCatalogDragPayload,
+  parseCustomIconDragPayload,
+  parseNoteDragStyle,
+} from "./catalog-dnd";
 import { AssetBrowser } from "./panels/AssetBrowser";
 import { ContextMenu, type ContextMenuItem } from "./panels/ContextMenu";
 import { EdgePanel } from "./panels/EdgePanel";
@@ -165,13 +177,15 @@ const SOURCE_DRAWER_WIDTH = 540;
 
 function endpointLabel(doc: DiagramDocument, id: string): string {
   const resource = doc.resources.find((candidate) => candidate.id === id);
-  if (resource) return resource.label.role ?? resource.label.service ?? resource.type;
+  if (resource) return resourceName(resource, resource.type);
   return doc.groups.find((candidate) => candidate.id === id)?.label || id;
 }
 
 function endpointIcon(doc: DiagramDocument, id: string): string | undefined {
-  const type =
-    doc.resources.find((candidate) => candidate.id === id)?.type ?? doc.groups.find((c) => c.id === id)?.type;
+  const resource = doc.resources.find((candidate) => candidate.id === id);
+  const custom = resource && customIconUrl(doc, resource);
+  if (custom) return custom;
+  const type = resource?.type ?? doc.groups.find((c) => c.id === id)?.type;
   const entry = type ? getCatalogEntry(type) : undefined;
   return entry ? catalogIconUrl(entry.browserPath) : undefined;
 }
@@ -1240,11 +1254,14 @@ function App() {
         kind: "group" as const,
         id: group.id,
         label: group.label || "Unlabeled boundary",
+        iconType: group.type,
       })),
       ...compiled.doc.resources.map((resource) => ({
         kind: "resource" as const,
         id: resource.id,
-        label: resource.label.service ?? resource.type,
+        label: resourceName(resource, getCatalogEntry(resource.type)?.name ?? resource.type),
+        iconType: resource.type,
+        iconSrc: customIconUrl(compiled.doc, resource),
       })),
       ...compiled.doc.edges.map((edge) => ({
         kind: "edge" as const,
@@ -1318,10 +1335,44 @@ function App() {
     notify: setToast,
   });
   const { addCatalogResource, addCatalogGroup, addBoundary } = catalogActions;
+  const placeIcons = createCustomIconActions({
+    context: compiled.ok ? { doc: compiled.doc, layout: compiled.layout, selection, snapToGrid } : null,
+    commit: updateDocument,
+    selectInserted: (items, { dropped }) => {
+      setSelection(items);
+      if (!dropped) setTool("select");
+    },
+    notify: setToast,
+  });
+
+  /** Images dropped on the canvas become custom icons where they landed; other files open as diagrams. */
+  const handleCanvasFileDrop = async (files: FileList, point: Point) => {
+    const dropped = Array.from(files);
+    const images = dropped.filter(isIconFile);
+    const others = dropped.filter((file) => !isIconFile(file));
+    if (!images.length) {
+      await openFileEntries(others.map((file) => ({ file })));
+      return;
+    }
+    if (!compiled.ok) {
+      setToast("Fix the source errors before adding icons.");
+      return;
+    }
+    const tabId = activeTabId;
+    const originalSource = sourceRef.current;
+    const read = await readIconFiles(images);
+    if (activeTabRef.current !== tabId || sourceRef.current !== originalSource) return;
+    placeIcons(read.icons, point);
+    const notes = [...describeChanges(read), read.rejected.length ? `skipped ${describeRejected(read.rejected)}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    if (notes) setToast(notes[0]!.toUpperCase() + notes.slice(1));
+    if (others.length) await openFileEntries(others.map((file) => ({ file })));
+  };
 
   const handleCatalogDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
     const types = Array.from(event.dataTransfer.types);
-    if (!types.includes(CATALOG_DRAG_MIME) && !types.includes(NOTE_DRAG_MIME)) return;
+    if (![CATALOG_DRAG_MIME, NOTE_DRAG_MIME, CUSTOM_ICON_DRAG_MIME].some((type) => types.includes(type))) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
   };
@@ -1331,6 +1382,12 @@ function App() {
     if (noteStyle && ANNOTATION_STYLES.some((candidate) => candidate.id === noteStyle)) {
       event.preventDefault();
       createNote(noteStyle as AnnotationStyle, point);
+      return;
+    }
+    const customIcon = parseCustomIconDragPayload(event.dataTransfer.getData(CUSTOM_ICON_DRAG_MIME));
+    if (customIcon) {
+      event.preventDefault();
+      placeIcons([customIcon], point);
       return;
     }
     const payload = event.dataTransfer.getData(CATALOG_DRAG_MIME);
@@ -1983,8 +2040,8 @@ function App() {
           onFitRequest={handleFitRequest}
           onCatalogDragOver={handleCatalogDragOver}
           onCatalogDrop={handleCatalogDrop}
-          onFileDrop={(files) => {
-            void handleOpenFiles(files);
+          onFileDrop={(files, point) => {
+            void handleCanvasFileDrop(files, point);
           }}
           onContextMenu={(clientX, clientY, point) => {
             const layout = compiled.ok ? compiled.layout : displayCompiled?.layout;
@@ -2416,6 +2473,11 @@ function App() {
               mode="resources"
               onAddService={addCatalogResource}
               onAddGroup={() => {}}
+              custom={{
+                embedded: compiled.ok ? documentIcons(compiled.doc) : [],
+                onPlace: placeIcons,
+                onNotify: setToast,
+              }}
               onImportSvg={async (file) => {
                 if (!compiled.ok) return;
                 const tabId = activeTabId;
@@ -2437,7 +2499,7 @@ function App() {
                 }
                 if (!updateDocument(result.value.doc)) return;
                 setSelection([{ kind: "resource", id: result.value.id }]);
-                setToast(`Imported ${file.name}`);
+                setToast(`Imported ${shortName(file.name)}${result.value.convertedToPng ? " · converted to PNG" : ""}`);
               }}
             />
           </FloatingPanel>

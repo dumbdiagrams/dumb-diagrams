@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
+import type { Point } from "@dumb-diagrams/runtime/core";
 import type { Viewport } from "../model/types";
 import { IconFolderOpen } from "../ui/icons";
 import { WheelResampler, isSteppedWheel, wheelEventTime } from "./wheel-resampler";
@@ -125,7 +126,7 @@ export function CanvasStage({
   onFitRequest?: (fit: () => void) => void;
   onCatalogDragOver?: (event: DragEvent<HTMLDivElement>) => void;
   onCatalogDrop?: (event: DragEvent<HTMLDivElement>, point: { x: number; y: number }) => void;
-  onFileDrop?: (files: FileList) => void;
+  onFileDrop?: (files: FileList, point: Point) => void;
   onContextMenu?: (clientX: number, clientY: number, point: { x: number; y: number }) => void;
   marqueeEnabled?: boolean;
   onMarqueePreview?: (gesture: CanvasMarqueeGesture | null) => void;
@@ -384,18 +385,18 @@ export function CanvasStage({
       }}
       onDrop={(event) => {
         setFileDropActive(false);
-        if (isFileDrag(event.dataTransfer)) {
-          event.preventDefault();
-          onFileDrop?.(event.dataTransfer.files);
-          return;
-        }
-        if (!onCatalogDrop) return;
         const rect = event.currentTarget.getBoundingClientRect();
         const current = viewportRef.current;
-        onCatalogDrop(event, {
+        const point = {
           x: (event.clientX - rect.left - current.panX) / current.zoom,
           y: (event.clientY - rect.top - current.panY) / current.zoom,
-        });
+        };
+        if (isFileDrag(event.dataTransfer)) {
+          event.preventDefault();
+          onFileDrop?.(event.dataTransfer.files, point);
+          return;
+        }
+        onCatalogDrop?.(event, point);
       }}
       onClick={(event) => {
         if (interactivePointerRef.current) {

@@ -24,6 +24,19 @@ export function insertionPoint(layout: LayoutResult, parent?: string): Point {
     : { x: Math.max(48, layout.width / 2 - 40), y: Math.max(48, layout.height / 2 - 40) };
 }
 
+/** The innermost boundary whose content area holds the point. */
+export function groupAt(layout: LayoutResult, point: Point): string | undefined {
+  return layout.groups
+    .filter(
+      ({ content }) =>
+        point.x >= content.x &&
+        point.x <= content.x + content.w &&
+        point.y >= content.y &&
+        point.y <= content.y + content.h,
+    )
+    .sort((a, b) => a.content.w * a.content.h - b.content.w * b.content.h)[0]?.id;
+}
+
 function documentForCatalogEntry(doc: DiagramDocument, entry: CatalogEntry): DiagramDocument {
   if (entry.provider === "cloud-agnostic") return doc;
 
@@ -88,15 +101,7 @@ export function createCatalogActions({ context, commit, selectInserted, notify }
       notify("That catalog item is no longer available.");
       return;
     }
-    const parent = [...context.layout.groups]
-      .filter(
-        ({ content }) =>
-          point.x >= content.x &&
-          point.x <= content.x + content.w &&
-          point.y >= content.y &&
-          point.y <= content.y + content.h,
-      )
-      .sort((a, b) => a.content.w * a.content.h - b.content.w * b.content.h)[0]?.id;
+    const parent = groupAt(context.layout, point);
     insert(entry, entry.assetKind === "group" ? ((entry.groupKind as GroupKind) ?? "logical") : undefined, {
       parent,
       at: snapPoint(point, context.snapToGrid),

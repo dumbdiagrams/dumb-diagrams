@@ -18,7 +18,7 @@ import type {
   TextAlign,
   TextFontFamily,
 } from "@dumb-diagrams/runtime/core";
-import { getDefaultView, normalizePortOffset } from "@dumb-diagrams/runtime/core";
+import { effectiveResourceLabel, getDefaultView, normalizePortOffset } from "@dumb-diagrams/runtime/core";
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
 import {
   ANNOTATION_AUTO_HEIGHT_SNAP,
@@ -31,7 +31,7 @@ import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
 import { isEmptyRootBoundary, layoutDocument } from "@dumb-diagrams/runtime/layout";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 
-import { snapCoordinate } from "./grid.js";
+import { releaseAssets } from "./model/asset-import";
 import { cloneDocument, collectChildren, uniqueId } from "./model/document-structure";
 import { ungroup } from "./model/grouping";
 import { type Selection, type SelectionItem, type SelectionKind } from "./model/types";
@@ -190,30 +190,56 @@ function freezeSurroundings(next: DiagramDocument, id: string, layout?: LayoutRe
  * Apply a label change (text, visibility) that resizes the node while the icon, the surrounding nodes and the
  * attached connectors stay exactly where they were.
  */
-function changeLabelKeepingIcon(
+/** Label edits for any resource, keeping a custom icon's main and secondary labels in their own places. */
+function changeResourceLabel(
   doc: DiagramDocument,
-  id: string,
+  ids: readonly string[],
+  layout: LayoutResult | undefined,
+  change: (resource: DiagramDocument["resources"][number]) => void,
+): DiagramDocument {
+  return changeLabelsKeepingIcons(doc, ids, layout, (resource) => {
+    resource.label = { ...effectiveResourceLabel(resource) };
+    change(resource);
+    const { service, hideService, role } = resource.label;
+    if (!resource.props.iconAsset || service !== undefined || (!hideService && role === undefined)) return;
+    // Without a main label, a custom icon would read its secondary label as the main one; `hide-service`
+    // keeps it secondary. With neither label there is nothing to hide.
+    const { hideService: _implicit, ...rest } = resource.label;
+    resource.label = role === undefined ? rest : { ...rest, hideService: true };
+  });
+}
+
+function changeLabelsKeepingIcons(
+  doc: DiagramDocument,
+  ids: readonly string[],
   layout: LayoutResult | undefined,
   change: (resource: DiagramDocument["resources"][number]) => void,
 ): DiagramDocument {
   const next = cloneDocument(doc);
-  const resource = next.resources.find((candidate) => candidate.id === id);
-  if (!resource) return doc;
-  change(resource);
-  const before = layout?.nodes.find((candidate) => candidate.id === id);
+  const targets = next.resources.filter((candidate) => ids.includes(candidate.id));
+  if (!targets.length) return doc;
+  targets.forEach(change);
+  if (!layout) return next;
   const view = getDefaultView(next);
-  const place = view.places[id] ?? {};
-  if (!layout || !before || place.locked) return next;
-  const after = layoutDocument(next).nodes.find((candidate) => candidate.id === id);
-  if (!after) return next;
-  view.places[id] = {
-    ...place,
-    x: Math.round(before.icon.x - (after.icon.x - after.obstacle.x)),
-    y: Math.round(before.icon.y - (after.icon.y - after.obstacle.y)),
-    pin: true,
-    manual: true,
-  };
-  freezeSurroundings(next, id, layout);
+  const movable = targets.filter((resource) => !view.places[resource.id]?.locked);
+  if (!movable.length) return next;
+  // One layout measures every changed node, however many were edited.
+  const nodes = layoutDocument(next).nodes;
+  const pinned: string[] = [];
+  for (const { id } of movable) {
+    const before = layout.nodes.find((candidate) => candidate.id === id);
+    const after = nodes.find((candidate) => candidate.id === id);
+    if (!before || !after) continue;
+    view.places[id] = {
+      ...view.places[id],
+      x: Math.round(before.icon.x - (after.icon.x - after.obstacle.x)),
+      y: Math.round(before.icon.y - (after.icon.y - after.obstacle.y)),
+      pin: true,
+      manual: true,
+    };
+    pinned.push(id);
+  }
+  for (const id of pinned) freezeSurroundings(next, id, layout);
   return next;
 }
 
@@ -784,24 +810,23 @@ export function renameResource(
   label: string,
   layout?: LayoutResult,
 ): DiagramDocument {
-  return changeLabelKeepingIcon(doc, id, layout, (resource) => {
-    if (resource.props.iconAsset) resource.label = { ...resource.label, service: label || undefined, role: undefined };
-    else resource.label = { ...resource.label, role: label || undefined };
+  return changeResourceLabel(doc, [id], layout, (resource) => {
+    resource.label = { ...resource.label, role: label || undefined };
   });
 }
 
-/** Authored main (service) label of a catalog resource; an empty value restores the catalog name. */
+/** Authored main (service) label; an empty value restores the catalog name, or leaves a custom icon without one. */
 export function setResourceMainLabel(
   doc: DiagramDocument,
   id: string,
   label: string,
   layout?: LayoutResult,
 ): DiagramDocument {
-  const target = doc.resources.find((candidate) => candidate.id === id);
-  if (!target || target.props.iconAsset) return doc;
   const trimmed = label.trim();
-  return changeLabelKeepingIcon(doc, id, layout, (resource) => {
-    const { service: _previous, ...rest } = resource.label;
+  return changeResourceLabel(doc, [id], layout, (resource) => {
+    const { service: previous, ...rest } = resource.label;
+    // A custom icon without a main label was only "hidden" to protect its secondary one; naming it shows it.
+    if (resource.props.iconAsset && previous === undefined && trimmed) delete rest.hideService;
     resource.label = trimmed ? { ...rest, service: trimmed } : rest;
   });
 }
@@ -812,9 +837,16 @@ export function setResourceMainLabelHidden(
   hidden: boolean,
   layout?: LayoutResult,
 ): DiagramDocument {
-  const target = doc.resources.find((candidate) => candidate.id === id);
-  if (!target || target.props.iconAsset) return doc;
-  return changeLabelKeepingIcon(doc, id, layout, (resource) => {
+  return setResourcesMainLabelHidden(doc, [id], hidden, layout);
+}
+
+export function setResourcesMainLabelHidden(
+  doc: DiagramDocument,
+  ids: readonly string[],
+  hidden: boolean,
+  layout?: LayoutResult,
+): DiagramDocument {
+  return changeResourceLabel(doc, ids, layout, (resource) => {
     const { hideService: _previous, ...rest } = resource.label;
     resource.label = hidden ? { ...rest, hideService: true } : rest;
   });
@@ -1172,7 +1204,9 @@ function deleteOne(doc: DiagramDocument, selection: SelectionItem): DiagramDocum
 
   const ids = new Set([selection.id]);
   if (selection.kind === "group") collectChildren(next, selection.id, ids);
+  const removed = next.resources.filter((resource) => ids.has(resource.id));
   next.resources = next.resources.filter((resource) => !ids.has(resource.id));
+  releaseAssets(next, removed);
   next.groups = next.groups
     .filter((group) => !ids.has(group.id))
     .map((group) => ({

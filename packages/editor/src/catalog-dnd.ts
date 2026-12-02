@@ -31,6 +31,25 @@ export function parseCatalogDragPayload(value: string): CatalogDragPayload | nul
   }
 }
 
+export const CUSTOM_ICON_DRAG_MIME = "application/x-dumb-diagrams-custom-icon";
+
+/** A custom icon being dragged: either a library icon (its SVG) or one already embedded in the diagram. */
+export type CustomIconDragPayload = { id?: string; name: string } & ({ svg: string } | { assetId: string });
+
+export function parseCustomIconDragPayload(value: string): CustomIconDragPayload | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object") return null;
+    const { id, name, svg, assetId } = parsed as Record<string, unknown>;
+    if (typeof name !== "string") return null;
+    const base = typeof id === "string" ? { id, name } : { name };
+    if (typeof svg === "string") return { ...base, svg };
+    return typeof assetId === "string" ? { ...base, assetId } : null;
+  } catch {
+    return null;
+  }
+}
+
 export const NOTE_DRAG_MIME = "application/x-dumb-diagrams-note";
 
 export function parseNoteDragStyle(value: string): string | null {

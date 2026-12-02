@@ -116,7 +116,12 @@ export function sanitizeSvgResult(input: string): Result<SanitizedSvg, SvgSaniti
   if (!root || root.nodeName.toLowerCase() !== "svg") return err(invalidSvg("Invalid SVG: root element must be <svg>"));
   if (doc.querySelector("parsererror")) return err(invalidSvg("Invalid SVG markup"));
   walkAndSanitize(root);
-  const viewBox = root.getAttribute("viewBox")?.split(/\s+/).map(Number) ?? [];
+  const viewBox =
+    root
+      .getAttribute("viewBox")
+      ?.trim()
+      .split(/[\s,]+/)
+      .map(Number) ?? [];
   const width = boundedDimension(Number(root.getAttribute("width")) || viewBox[2] || 64, "width");
   if (width.isErr()) return err(width.error);
   const height = boundedDimension(Number(root.getAttribute("height")) || viewBox[3] || 64, "height");
@@ -155,7 +160,8 @@ function sanitizeSvgNode(input: string): Result<SanitizedSvg, SvgSanitizeError> 
   const viewBox =
     input
       .match(/viewBox=["']([^"']+)["']/i)?.[1]
-      ?.split(/\s+/)
+      ?.trim()
+      .split(/[\s,]+/)
       .map(Number) ?? [];
   const width = boundedDimension(Number(input.match(/\bwidth=["']([^"']+)["']/i)?.[1]) || viewBox[2] || 64, "width");
   if (width.isErr()) return err(width.error);

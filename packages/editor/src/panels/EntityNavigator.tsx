@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { SelectionItem } from "../model/types";
+import { LayerIcon } from "../ui/LayerIcon";
 
-export type NavigableEntity = SelectionItem & { label: string };
+export type NavigableEntity = SelectionItem & { label: string; iconType?: string; iconSrc?: string };
 
 export function EntityNavigator({
   entities,
@@ -102,8 +103,9 @@ export function EntityNavigator({
                       focusItem(nextIndex);
                     }}
                   >
-                    <span className="entity-navigator-kind">{item.kind}</span>
+                    <LayerIcon type={item.iconType} src={item.iconSrc} kind={item.kind} />
                     <span>{item.label}</span>
+                    <span className="entity-navigator-kind">{item.kind}</span>
                   </button>
                 );
               })
