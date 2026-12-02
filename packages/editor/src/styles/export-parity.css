@@ -248,6 +248,24 @@
   font-size: 13px;
 }
 
+.export-footer-info {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.export-support-link {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
+.export-support-link:hover,
+.export-support-link:focus-visible {
+  color: var(--ink);
+}
+
 @media (max-width: 760px) {
   .export-dialog-body {
     grid-template-columns: 1fr;

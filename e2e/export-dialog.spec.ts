@@ -43,10 +43,12 @@ test("expanded advanced options restore laptop-height scrolling", async ({ page 
 test("oversized DPI-scaled raster exports fail visibly without closing the dialog", async ({ page }) => {
   const dialog = await openExport(page);
   await dialog.getByText("Advanced", { exact: true }).click();
-  await dialog.getByRole("combobox", { name: "Size" }).selectOption("custom");
+  await dialog.getByRole("combobox", { name: "Size" }).click();
+  await page.getByRole("option", { name: "Custom dimensions" }).click();
   await dialog.getByRole("spinbutton", { name: "Width px", exact: true }).fill("8192");
   await dialog.getByRole("spinbutton", { name: "Height px", exact: true }).fill("8192");
-  await dialog.getByRole("combobox", { name: "DPI" }).selectOption("300");
+  await dialog.getByRole("combobox", { name: "DPI" }).click();
+  await page.getByRole("option", { name: "300 dpi" }).click();
 
   await dialog.getByRole("button", { name: "Export PNG", exact: true }).click();
 

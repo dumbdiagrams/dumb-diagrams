@@ -26,6 +26,14 @@ function renderExport(format: "xml" | "svg" | "png") {
 }
 
 describe("export capability controls", () => {
+  it("offers a support link that opens outside Studio for every format", () => {
+    for (const format of ["xml", "svg", "png"] as const) {
+      expect(renderExport(format)).toContain(
+        'href="https://ko-fi.com/P5P31WH7UZ" target="_blank" rel="noopener noreferrer">Support Dumb Diagrams',
+      );
+    }
+  });
+
   it("hides visual controls for source/data formats", () => {
     const html = renderExport("xml");
 
@@ -54,7 +62,8 @@ describe("export capability controls", () => {
     expect(html).toContain('noValidate=""');
     expect(html).toContain('max="15728"');
     expect(html).toContain("raster limit 15728px/axis at 100 dpi");
-    expect(html).toContain('<option value="selection" disabled="">Selection</option>');
+    expect(html).toContain('class="export-choice-card " disabled=""');
+    expect(html).toContain('role="combobox"');
     expect(html).toContain("Select items on the canvas first");
   });
 });

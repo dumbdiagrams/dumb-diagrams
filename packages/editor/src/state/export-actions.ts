@@ -1,7 +1,7 @@
 import type { DiagramDocument, LayoutResult, Rect } from "@dumb-diagrams/runtime/core";
-import { DIAGRAM_LIMITS, getDefaultView, normalizeSingleLineText } from "@dumb-diagrams/runtime/core";
+import { DIAGRAM_LIMITS, normalizeSingleLineText } from "@dumb-diagrams/runtime/core";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
-import type { PortableSvgError } from "@dumb-diagrams/runtime/render";
+import { resolveAnnotationBounds, type PortableSvgError } from "@dumb-diagrams/runtime/render";
 import { err, ok, ResultAsync, type Result } from "neverthrow";
 
 export type ExportFormat = "png" | "jpeg" | "webp" | "gif" | "svg" | "pdf" | "html" | "xml" | "json" | "dgm";
@@ -260,17 +260,10 @@ export function getExportBounds(
       h: Math.max(...ys) - Math.min(...ys),
     });
   }
-  const view = getDefaultView(doc);
+  const notes = resolveAnnotationBounds(doc, layout);
   for (const annotation of doc.annotations) {
-    if (!included.annotations.has(annotation.id)) continue;
-    const place = view.annotations?.[annotation.id];
-    const dimensions = exportAnnotationDimensions(annotation.style);
-    rects.push({
-      x: place?.x ?? 48,
-      y: place?.y ?? 48,
-      w: place?.w ?? dimensions.w,
-      h: place?.h ?? dimensions.h,
-    });
+    const rect = notes[annotation.id];
+    if (included.annotations.has(annotation.id) && rect) rects.push(rect);
   }
 
   if (!rects.length) {
@@ -287,21 +280,6 @@ export function getExportBounds(
     w: Math.max(1, right - left),
     h: Math.max(1, bottom - top),
   };
-}
-
-function exportAnnotationDimensions(style: string | undefined): { w: number; h: number } {
-  switch (style) {
-    case "text":
-      return { w: 240, h: 48 };
-    case "code":
-      return { w: 300, h: 160 };
-    case "callout":
-      return { w: 280, h: 104 };
-    case "checklist":
-      return { w: 260, h: 152 };
-    default:
-      return { w: 220, h: 96 };
-  }
 }
 
 export function prepareExportSvg(

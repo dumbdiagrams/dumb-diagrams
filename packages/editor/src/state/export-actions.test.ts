@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyDocument, type LayoutResult } from "@dumb-diagrams/runtime/core";
+import { resolveAnnotationBounds } from "@dumb-diagrams/runtime/render";
 import type { PortableSvgError } from "@dumb-diagrams/runtime/render";
 import { errAsync, okAsync } from "neverthrow";
 
@@ -473,11 +474,13 @@ describe("pure export encoders and selection bounds", () => {
       nodes: [],
       edges: [],
     };
+    // A note without a saved position is framed where the renderer draws it, with the export padding.
+    const note = resolveAnnotationBounds(doc, layout).n1!;
     expect(getExportBounds(doc, layout, [{ kind: "annotation", id: "n1" }], "selection")).toEqual({
-      x: 24,
-      y: 24,
-      w: 328,
-      h: 152,
+      x: note.x - 24,
+      y: note.y - 24,
+      w: note.w + 48,
+      h: note.h + 48,
     });
   });
 });

@@ -319,7 +319,8 @@ test("opens the format picker and export studio with auto-filled canvas options"
   await expect(dialog.getByText(/Auto-filled from the full canvas/)).toBeVisible();
   await expect(dialog.getByText(/Advanced/)).toBeVisible();
 
-  await dialog.locator("select").first().selectOption("svg");
+  await dialog.getByRole("combobox", { name: "Format" }).click();
+  await page.getByRole("option", { name: /^SVG/ }).click();
   const svgDialog = page.getByRole("dialog", { name: "Export SVG" });
   await expect(svgDialog).toBeVisible();
   const downloadPromise = page.waitForEvent("download");

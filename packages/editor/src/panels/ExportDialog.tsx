@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import type { DiagramDocument, LayoutResult } from "@dumb-diagrams/runtime/core";
 import type { PortableSvgError } from "@dumb-diagrams/runtime/render";
@@ -13,6 +13,7 @@ import {
   exportFormat,
   getExportBounds,
   isRasterExportFormat,
+  prepareExportSvg,
   RASTER_EXPORT_LIMITS,
   type ExportAppearance,
   type ExportFormat,
@@ -21,6 +22,9 @@ import {
   type ExportSize,
 } from "../state/export-actions";
 import { Modal } from "../ui/Modal";
+import { Select } from "../ui/Select";
+
+const SUPPORT_URL = "https://ko-fi.com/P5P31WH7UZ";
 
 export function ExportDialog({
   open,
@@ -61,6 +65,9 @@ export function ExportDialog({
   const [borderWidth, setBorderWidth] = useState(0);
   const [grid, setGrid] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const formatSelectId = useId();
+  const sizeSelectId = useId();
+  const dpiSelectId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -79,24 +86,44 @@ export function ExportDialog({
     setGrid(false);
   }, [canvasHeight, canvasWidth, initialFormat, open, selection.length]);
 
-  const [previewHref, setPreviewHref] = useState<string | null>(null);
+  const [portableSvg, setPortableSvg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setPreviewHref(null);
+    setPortableSvg(null);
     void getPortableSvg().match(
       (svg) => {
-        if (!cancelled) setPreviewHref(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+        if (!cancelled) setPortableSvg(svg);
       },
       () => {
-        if (!cancelled) setPreviewHref(null);
+        if (!cancelled) setPortableSvg(null);
       },
     );
     return () => {
       cancelled = true;
     };
   }, [open, getPortableSvg]);
+
+  // The preview goes through the same preparation as the file, so it shows what will be included.
+  const previewHref = useMemo(() => {
+    if (!portableSvg) return null;
+    const svg = prepareExportSvg(portableSvg, doc, layout, selection, {
+      format: "svg",
+      scope: hasSelection ? scope : "all",
+      size: "diagram",
+      appearance,
+      transparentBackground,
+      includeSource: false,
+      zoom: 100,
+      width: 0,
+      height: 0,
+      dpi: 96,
+      borderWidth,
+      grid,
+    });
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }, [portableSvg, doc, layout, selection, hasSelection, scope, appearance, transparentBackground, borderWidth, grid]);
 
   const bounds = useMemo(() => getExportBounds(doc, layout, selection, scope), [doc, layout, scope, selection]);
   const automaticWidth = Math.max(1, Math.round((bounds.w * zoom) / 100));
@@ -196,15 +223,22 @@ export function ExportDialog({
                 </div>
                 <span className="export-file-extension">.{formatDetails.extension}</span>
               </div>
-              <label className="export-select-label">
-                <span>Format</span>
-                <select value={format} onChange={(event) => setFormat(event.target.value as ExportFormat)}>
-                  {EXPORT_FORMATS.filter((candidate) => isExportFormatSupported(candidate.value)).map((candidate) => (
-                    <option key={candidate.value} value={candidate.value}>
-                      {candidate.label} — {candidate.description}
-                    </option>
-                  ))}
-                </select>
+              <label className="export-select-label" htmlFor={formatSelectId}>
+                <span id={`${formatSelectId}-label`}>Format</span>
+                <Select
+                  id={formatSelectId}
+                  aria-labelledby={`${formatSelectId}-label`}
+                  className="export-select"
+                  value={format}
+                  onChange={setFormat}
+                  options={EXPORT_FORMATS.filter((candidate) => isExportFormatSupported(candidate.value)).map(
+                    (candidate) => ({
+                      value: candidate.value,
+                      label: candidate.label,
+                      description: candidate.description,
+                    }),
+                  )}
+                />
               </label>
             </section>
 
@@ -321,23 +355,23 @@ export function ExportDialog({
                       <b>%</b>
                     </div>
                   </label>
-                  <label className="export-input-label">
+                  <label className="export-input-label" htmlFor={sizeSelectId}>
                     <span>Size</span>
-                    <select
+                    <Select<ExportSize>
+                      id={sizeSelectId}
+                      className="export-select"
                       value={size}
-                      onChange={(event) => {
-                        const next = event.target.value as ExportSize;
+                      onChange={(next) => {
                         setSize(next);
                         if (next === "diagram") setScope("all");
                         if (next === "selection" && hasSelection) setScope("selection");
                       }}
-                    >
-                      <option value="diagram">Entire diagram</option>
-                      <option value="selection" disabled={!hasSelection}>
-                        Selection
-                      </option>
-                      <option value="custom">Custom dimensions</option>
-                    </select>
+                      options={[
+                        { value: "diagram", label: "Entire diagram" },
+                        { value: "selection", label: "Selection", disabled: !hasSelection },
+                        { value: "custom", label: "Custom dimensions" },
+                      ]}
+                    />
                   </label>
                   <label className="export-input-label">
                     <span>Width</span>
@@ -373,14 +407,15 @@ export function ExportDialog({
                       <b>px</b>
                     </div>
                   </label>
-                  <label className="export-input-label">
+                  <label className="export-input-label" htmlFor={dpiSelectId}>
                     <span>DPI</span>
-                    <select value={dpi} onChange={(event) => setNumeric(setDpi, event.target.value, 36)}>
-                      <option value={72}>72 dpi</option>
-                      <option value={100}>100 dpi</option>
-                      <option value={150}>150 dpi</option>
-                      <option value={300}>300 dpi</option>
-                    </select>
+                    <Select
+                      id={dpiSelectId}
+                      className="export-select"
+                      value={String(dpi)}
+                      onChange={(next) => setNumeric(setDpi, next, 36)}
+                      options={[72, 100, 150, 300].map((value) => ({ value: String(value), label: `${value} dpi` }))}
+                    />
                   </label>
                   <label className="export-input-label">
                     <span>Border width</span>
@@ -407,18 +442,23 @@ export function ExportDialog({
         </div>
 
         <div className="export-dialog-footer">
-          <div className="export-dimension-note">
-            <span className="export-status-dot" />
-            Auto-filled from {scope === "selection" ? "your selection" : "the full canvas"}:{" "}
-            <strong>
-              {width} × {height}px
-            </strong>
-            {rasterFormat && (
-              <>
-                {" "}
-                · raster limit {rasterLogicalAxisLimit}px/axis at {dpi} dpi
-              </>
-            )}
+          <div className="export-footer-info">
+            <div className="export-dimension-note">
+              <span className="export-status-dot" />
+              Auto-filled from {scope === "selection" ? "your selection" : "the full canvas"}:{" "}
+              <strong>
+                {width} × {height}px
+              </strong>
+              {rasterFormat && (
+                <>
+                  {" "}
+                  · raster limit {rasterLogicalAxisLimit}px/axis at {dpi} dpi
+                </>
+              )}
+            </div>
+            <a className="export-support-link" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+              Support Dumb Diagrams <span aria-hidden="true">↗</span>
+            </a>
           </div>
           <div className="modal-actions">
             <button type="button" className="text-button" onClick={onClose} disabled={exporting}>
