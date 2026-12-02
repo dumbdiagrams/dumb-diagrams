@@ -64,8 +64,8 @@
   body .footer-top .footer-motto { font-size: 17px; line-height: 1.35; letter-spacing: -.03em; }
   body .footer-motto strong { font-weight: 700; }
   body .footer-motto strong + br + strong { font-weight: 450; }
-  body .footer-links { gap: 24px; font-size: 14px; font-weight: 650; }
-  body .footer-links a { text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+  body .footer-links { gap: 12px 24px; flex-wrap: wrap; font-size: 14px; font-weight: 650; }
+  body .footer-links a { white-space: nowrap; text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
   body .footer-bottom { gap: 16px 28px; padding-top: 24px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--text-soft); }
   body .footer-bottom > div { gap: 12px 22px; }
   body .footer-bottom > div a { color: var(--ink); font-weight: 600; }

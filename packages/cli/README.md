@@ -92,6 +92,11 @@ The website documents the source format, layout, routing, Studio, and exports.
 The repository's `CONTRIBUTING.md` covers building and testing this package
 from source.
 
+## Support
+
+If Dumb Diagrams is useful to you, you can
+[support development with a tip on Ko-fi](https://ko-fi.com/P5P31WH7UZ).
+
 ## License and Corresponding Source (AGPL-3.0 §6(d))
 
 Licensed under the [GNU Affero General Public License v3.0 only](./LICENSE).

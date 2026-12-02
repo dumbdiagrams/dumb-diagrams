@@ -245,6 +245,11 @@ const HelpModal = lazy(() =>
     default: module.HelpModal,
   })),
 );
+const SupportModal = lazy(() =>
+  import("./panels/SupportModal").then((module) => ({
+    default: module.SupportModal,
+  })),
+);
 const RecycleBinModal = lazy(() =>
   import("./panels/RecycleBinModal").then((module) => ({
     default: module.RecycleBinModal,
@@ -433,6 +438,7 @@ function App() {
   const internalClipboardRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [hostedWelcomeOpen, setHostedWelcomeOpen] = useState(false);
   const [hostedPrivacyOpen, setHostedPrivacyOpen] = useState(false);
   const [hostedSettingsOpen, setHostedSettingsOpen] = useState(false);
@@ -1636,6 +1642,7 @@ function App() {
     { id: "examples", label: "Browse examples", onSelect: () => setExamplesOpen(true) },
     { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => setHelpOpen(true) },
     { id: "help-guide", label: "Source and LLM workflow", onSelect: () => setHelpOpen(true) },
+    { id: "support", label: "Support Dumb Diagrams", onSelect: () => setSupportOpen(true) },
     { id: "help-divider", label: "", separator: true },
     ...(HOSTED_STUDIO
       ? [{ id: "hosted-settings", label: "Settings", onSelect: () => setHostedSettingsOpen(true) }]
@@ -1725,6 +1732,7 @@ function App() {
       onSelect: () => setRecycleBinOpen(true),
     },
     { id: "command-examples", label: "Browse examples", section: "Help", onSelect: () => setExamplesOpen(true) },
+    { id: "command-support", label: "Support Dumb Diagrams", section: "Help", onSelect: () => setSupportOpen(true) },
     { id: "command-help", label: "Open help", section: "Help", onSelect: () => setHelpOpen(true) },
     { id: "command-undo", label: "Undo", section: "Edit", shortcut: "⌘Z", disabled: !canUndo, onSelect: undo },
     { id: "command-redo", label: "Redo", section: "Edit", shortcut: "⌘⇧Z", disabled: !canRedo, onSelect: redo },
@@ -2846,6 +2854,12 @@ function App() {
                 setExamplesOpen(true);
               }}
             />
+          </Suspense>
+        )}
+
+        {supportOpen && (
+          <Suspense fallback={null}>
+            <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
           </Suspense>
         )}
 
