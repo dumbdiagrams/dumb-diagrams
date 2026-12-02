@@ -1486,7 +1486,7 @@ function App() {
   const copySelection = async (items: Selection = selection, showToast = true): Promise<boolean> => {
     if (!compiled.ok || !items.length) return false;
     try {
-      const payload = serializeClipboardResult(compiled.doc, items);
+      const payload = serializeClipboardResult(compiled.doc, items, compiled.layout);
       if (payload.isErr()) {
         setToast(payload.error.message);
         return false;
@@ -1552,7 +1552,7 @@ function App() {
 
   const duplicateCurrentSelection = (items: Selection = selection) => {
     if (!compiled.ok || items.length === 0) return;
-    const result = duplicateSelectionResult(compiled.doc, items);
+    const result = duplicateSelectionResult(compiled.doc, items, compiled.layout);
     if (result.isErr()) {
       setToast(result.error.message);
       return;

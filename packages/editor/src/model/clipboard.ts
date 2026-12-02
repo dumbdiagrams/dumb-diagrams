@@ -1,4 +1,11 @@
-import type { DiagramAsset, DiagramDocument, PlaceOverride, Point, Side } from "@dumb-diagrams/runtime/core";
+import type {
+  DiagramAsset,
+  DiagramDocument,
+  LayoutResult,
+  PlaceOverride,
+  Point,
+  Side,
+} from "@dumb-diagrams/runtime/core";
 import {
   DIAGRAM_LIMITS,
   EDGE_COLOR_VALUES,
@@ -9,7 +16,7 @@ import {
 } from "@dumb-diagrams/runtime/core";
 import { getCatalogMap } from "@dumb-diagrams/runtime/catalog";
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
-import { sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
+import { resolveAnnotationBounds, sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
 import { err, ok, type Result } from "neverthrow";
 
 import { collectChildren, cloneDocument, shiftedPlace, uniqueId } from "./document-structure";
@@ -43,7 +50,15 @@ type ClipboardResult<T> = Result<T, ClipboardError>;
 
 const clipboardError = (code: ClipboardErrorCode, message: string): ClipboardError => ({ code, message });
 
-export function serializeClipboardResult(doc: DiagramDocument, selection: Selection): ClipboardResult<string> {
+/**
+ * `layout` records where every copied item is currently drawn. Without it, items that have no saved position
+ * carry none, and all of their copies land on the same spot.
+ */
+export function serializeClipboardResult(
+  doc: DiagramDocument,
+  selection: Selection,
+  layout?: LayoutResult,
+): ClipboardResult<string> {
   const included = new Set<string>();
   const selectedEdges = new Set<string>();
   const selectedAnnotations = new Set<string>();
@@ -99,16 +114,14 @@ export function serializeClipboardResult(doc: DiagramDocument, selection: Select
       .map((resource) => resource.props.iconAsset)
       .filter((value): value is string => typeof value === "string"),
   );
+  const placeOf = renderedPlaces(doc, layout);
   const payload = {
     type: "dumb-diagrams/clipboard",
-    groups: copiedGroups.map((group) => ({ group, place: getDefaultView(doc).places[group.id] })),
+    groups: copiedGroups.map((group) => ({ group, place: placeOf.entity(group.id) })),
     ancestorGroups: [...copiedGroupIds].filter((id) => !included.has(id)),
-    resources: copiedResources.map((resource) => ({ resource, place: getDefaultView(doc).places[resource.id] })),
+    resources: copiedResources.map((resource) => ({ resource, place: placeOf.entity(resource.id) })),
     edges: copiedEdges,
-    annotations: copiedAnnotations.map((annotation) => ({
-      annotation,
-      place: getDefaultView(doc).annotations?.[annotation.id],
-    })),
+    annotations: copiedAnnotations.map((annotation) => ({ annotation, place: placeOf.annotation(annotation.id) })),
     assets: (doc.assets ?? []).filter((asset) => assetIds.has(asset.id)),
     items: selection,
   };
@@ -119,23 +132,45 @@ export function serializeClipboardResult(doc: DiagramDocument, selection: Select
   return ok(serialized);
 }
 
-export function duplicateSelectionResult(doc: DiagramDocument, selection: Selection) {
+/** Saved places, completed with the geometry on screen. Other settings of a saved place are kept. */
+function renderedPlaces(doc: DiagramDocument, layout: LayoutResult | undefined) {
   const view = getDefaultView(doc);
-  const first = selection
-    .map((item) => (item.kind === "annotation" ? view.annotations?.[item.id] : view.places[item.id]))
-    .find(Boolean);
-  return serializeClipboardResult(doc, selection).andThen((payload) =>
-    pasteClipboardResult(doc, payload, {
-      x: (first?.x ?? 0) + 24,
-      y: (first?.y ?? 0) + 24,
-    }),
+  const nodes = new Map(layout?.nodes.map((node) => [node.id, node.obstacle]));
+  const groups = new Map(layout?.groups.map((group) => [group.id, group.bounds]));
+  const notes = layout ? resolveAnnotationBounds(doc, layout) : {};
+  const at = (place: PlaceOverride | undefined, rect: Point | undefined) =>
+    rect ? { ...place, x: rect.x, y: rect.y } : place;
+  return {
+    entity: (id: string) => {
+      const bounds = groups.get(id);
+      return bounds ? { ...view.places[id], ...bounds } : at(view.places[id], nodes.get(id));
+    },
+    annotation: (id: string) => at(view.annotations?.[id], notes[id]),
+  };
+}
+
+const DUPLICATE_OFFSET = 24;
+
+/** Copies sit just beside their originals, inside the same boundaries. */
+export function duplicateSelectionResult(doc: DiagramDocument, selection: Selection, layout: LayoutResult) {
+  return serializeClipboardResult(doc, selection, layout).andThen((payload) =>
+    insertClipboard(doc, payload, { offset: DUPLICATE_OFFSET }),
   );
 }
 
+/** Pastes with the top-left corner of the copied items at `at`. */
 export function pasteClipboardResult(
   doc: DiagramDocument,
   payload: string,
   at: Point,
+): ClipboardResult<ClipboardPasteResult> {
+  return insertClipboard(doc, payload, { at });
+}
+
+function insertClipboard(
+  doc: DiagramDocument,
+  payload: string,
+  target: { at: Point } | { offset: number },
 ): ClipboardResult<ClipboardPasteResult> {
   if (utf8ByteLength(payload) > DIAGRAM_LIMITS.clipboardBytes) {
     return err(clipboardError("clipboard-too-large", "Clipboard payload exceeds the 512 KiB limit"));
@@ -151,8 +186,11 @@ export function pasteClipboardResult(
   const data = decoded.value;
   let next = cloneDocument(doc);
   const view = getDefaultView(next);
-  const groups = data.groups ?? legacyClipboardGroups(data.items ?? []);
+  const copiedGroups = data.groups ?? legacyClipboardGroups(data.items ?? []);
   const ancestorGroups = new Set(data.ancestorGroups ?? []);
+  // A duplicate stays in the boundaries it came from; a paste brings copies of them along.
+  const reusedGroups = "offset" in target ? ancestorGroups : new Set<string>();
+  const groups = copiedGroups.filter((item) => !reusedGroups.has(item.group.id));
   const resources = data.resources ?? legacyClipboardResources(data.items ?? []);
   const edges = data.edges ?? legacyClipboardEdges(data.items ?? []);
   const annotations = data.annotations ?? legacyClipboardAnnotations(data.items ?? []);
@@ -169,19 +207,24 @@ export function pasteClipboardResult(
   const idMap = new Map<string, string>();
   const assetMap = new Map<string, string>();
   const created: Selection = [];
-  const sourcePlaces = [
-    ...groups.map((item) => item.place),
-    ...resources.map((item) => item.place),
-    ...annotations.map((item) => item.place),
-  ];
-  const origin = sourcePlaces.find((place) => place?.x !== undefined && place?.y !== undefined);
-  const dx = at.x - (origin?.x ?? 0);
-  const dy = at.y - (origin?.y ?? 0);
+  const { dx, dy } =
+    "offset" in target
+      ? { dx: target.offset, dy: target.offset }
+      : offsetTo(
+          target.at,
+          [...groups, ...resources, ...annotations].map((item) => item.place),
+        );
 
   for (const asset of assets) {
     const sanitized = sanitizeSvgResult(asset.content);
     if (sanitized.isErr()) {
       return err(clipboardError("clipboard-invalid-asset", `Clipboard asset ${asset.id}: ${sanitized.error.message}`));
+    }
+    // Copying within a diagram (or pasting twice) reuses the icon that is already embedded.
+    const existing = next.assets?.find((candidate) => candidate.content === sanitized.value.content);
+    if (existing) {
+      assetMap.set(asset.id, existing.id);
+      continue;
     }
     const id = uniqueId(next, asset.id);
     assetMap.set(asset.id, id);
@@ -197,6 +240,7 @@ export function pasteClipboardResult(
       },
     ];
   }
+  for (const id of reusedGroups) idMap.set(id, id);
   for (const item of groups) idMap.set(item.group.id, uniqueId(next, item.group.id));
   for (const item of resources) idMap.set(item.resource.id, uniqueId(next, item.resource.id));
   for (const item of annotations) idMap.set(item.annotation.id, uniqueId(next, item.annotation.id));
@@ -214,6 +258,7 @@ export function pasteClipboardResult(
       ?.map((target) => idMap.get(target))
       .filter((target): target is string => Boolean(target));
     next.groups.push(group);
+    if (group.parent && reusedGroups.has(group.parent)) joinBoundary(next, group.parent, item.group.id, id);
     view.places[id] = shiftedPlace(item.place, dx, dy);
     if (!ancestorGroups.has(item.group.id)) created.push({ kind: "group", id });
   }
@@ -226,10 +271,7 @@ export function pasteClipboardResult(
       resource.props.iconAsset = assetMap.get(resource.props.iconAsset) ?? resource.props.iconAsset;
     }
     next.resources.push(resource);
-    if (resource.parent) {
-      const parent = next.groups.find((group) => group.id === resource.parent);
-      if (parent && !parent.children.includes(id)) parent.children.push(id);
-    }
+    if (resource.parent) joinBoundary(next, resource.parent, item.resource.id, id);
     view.places[id] = shiftedPlace(item.place, dx, dy);
     created.push({ kind: "resource", id });
   }
@@ -256,6 +298,22 @@ export function pasteClipboardResult(
     return err(clipboardError("clipboard-document-invalid", issues[0]?.message ?? "Clipboard payload is invalid"));
   }
   return ok({ doc: next, selection: created });
+}
+
+/** The copies' shared top-left corner, whatever order they were selected in, moves to `at`. */
+function offsetTo(at: Point, places: Array<PlaceOverride | undefined>) {
+  const xs = places.flatMap((place) => (place?.x === undefined ? [] : [place.x]));
+  const ys = places.flatMap((place) => (place?.y === undefined ? [] : [place.y]));
+  return { dx: at.x - (xs.length ? Math.min(...xs) : 0), dy: at.y - (ys.length ? Math.min(...ys) : 0) };
+}
+
+/** Lists a copy in its boundary the way the original is listed: on the edge or inside. */
+function joinBoundary(doc: DiagramDocument, groupId: string, originalId: string, copyId: string): void {
+  const group = doc.groups.find((candidate) => candidate.id === groupId);
+  if (!group || group.children.includes(copyId)) return;
+  const onEdge = group.borderChildren?.find((child) => child.id === originalId);
+  if (onEdge) group.borderChildren?.push({ id: copyId, side: onEdge.side });
+  if (!onEdge || group.children.includes(originalId)) group.children.push(copyId);
 }
 
 type ClipboardData = {
