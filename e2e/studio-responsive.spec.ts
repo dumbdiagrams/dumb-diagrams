@@ -32,7 +32,7 @@ diagram responsive-test {
 }
 `;
   await page.locator('input[type="file"]').setInputFiles({
-    name: "long-code-note.dgm",
+    name: "production-service-networking-and-data-storage-architecture-with-operational-notes.dgm",
     mimeType: "text/plain",
     buffer: Buffer.from(source),
   });

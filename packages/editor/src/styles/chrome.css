@@ -1742,10 +1742,10 @@
 /* refresh: toolbar */
 .app .floating-topbar {
   display: flex;
-  height: 52px;
+  min-height: 52px;
   align-items: center;
   gap: 4px;
-  padding: 0 10px 0 14px;
+  padding: 5px 10px 5px 14px;
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -1773,6 +1773,7 @@
 
 .app .topbar-right {
   flex: 1 1 auto;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
