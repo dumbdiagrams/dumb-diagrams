@@ -40,7 +40,6 @@ diagram responsive-test {
 
   await page.getByRole("button", { name: "Canvas items" }).click();
   await page.getByRole("option").filter({ hasText: "A long code note title" }).click();
-  await page.getByRole("button", { name: "Canvas items" }).click();
   const inspector = page.getByRole("dialog").filter({ has: page.locator("#inspector-label") });
   await expect(inspector).toBeVisible();
 

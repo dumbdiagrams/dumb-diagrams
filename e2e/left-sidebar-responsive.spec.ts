@@ -65,7 +65,8 @@ test("keeps the left drawers and tool rail usable in split-screen windows", asyn
     await navigatorTrigger.click();
     const navigator = page.getByRole("dialog", { name: "Canvas items", exact: true });
     await navigator.getByRole("option", { name: "Request handler resource", exact: true }).click();
-    await navigatorTrigger.click();
+    // Picking an item closes the list.
+    await expect(navigator).toBeHidden();
     await expect(inspector).toBeVisible();
 
     await page.getByRole("button", { name: "Resources", exact: true }).click();

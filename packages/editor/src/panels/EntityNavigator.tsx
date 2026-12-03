@@ -123,7 +123,11 @@ export function EntityNavigator({
                     aria-selected={selected}
                     data-entity-kind={item.kind}
                     className="entity-navigator-item"
-                    onClick={() => onSelect(item)}
+                    onClick={() => {
+                      onSelect(item);
+                      setOpen(false);
+                      onFocusCanvas();
+                    }}
                     onKeyDown={(event) => {
                       if (event.key === "Delete" || event.key === "Backspace") {
                         event.preventDefault();
