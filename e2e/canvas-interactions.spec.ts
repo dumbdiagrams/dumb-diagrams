@@ -1165,7 +1165,7 @@ test("keeps the canvas zoom controls ordered and padded", async ({ page }) => {
 
   const controls = page.getByRole("toolbar", { name: "Canvas view controls", exact: true });
   await expect(controls).toHaveCount(1);
-  await expect(controls.getByRole("button")).toHaveText(["", "100%", "−", "+"]);
+  await expect(controls.getByRole("button")).toHaveText(["", "−", /^\d+%$/, "+"]);
   await expect(controls.getByRole("button", { name: "Zoom out", exact: true })).toHaveCount(1);
   await expect(controls.getByRole("button", { name: "Zoom in", exact: true })).toHaveCount(1);
   const initialZoom = Number((await controls.locator(".status-capsule-readout").textContent())?.replace("%", ""));

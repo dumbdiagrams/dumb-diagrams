@@ -168,7 +168,7 @@ import { initTheme } from "./ui/theme";
 import { useDiagramCompilation } from "./use-diagram-compilation";
 import { getCachedDiagramCompilation, type DiagramCompilation } from "./diagram-compiler";
 import { GRID_SIZE, snapPoint } from "./grid.js";
-import { visibleCanvasRect } from "./interactions/visible-canvas";
+import { viewportAtFullSize, visibleCanvasRect } from "./interactions/visible-canvas";
 import { useUndoOffer } from "./state/use-undo-offer";
 import { insideStart, rootInsertionPoint, settleItems } from "./state/insertion-point";
 import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
@@ -1719,6 +1719,8 @@ function App() {
     mutateCurrent((doc) => (direction === "front" ? sendToFront(doc, item.id) : sendToBack(doc, item.id)));
   };
 
+  const resetZoom = () => updateViewport(viewportAtFullSize(viewport));
+
   const fileMenuItems: TopMenuItem[] = [
     { id: "new", label: "New diagram", shortcut: "⌘N / Ctrl+N", onSelect: handleNewTab },
     { id: "open", label: "Open .dgm", shortcut: "⌘O / Ctrl+O", onSelect: () => void openFromDisk() },
@@ -1986,7 +1988,7 @@ function App() {
       id: "command-reset-zoom",
       label: "Reset zoom",
       section: "View",
-      onSelect: () => updateViewport({ ...viewport, zoom: 1 }),
+      onSelect: resetZoom,
     },
     {
       id: "command-grid",
@@ -2898,14 +2900,6 @@ function App() {
           >
             <IconFit />
           </button>
-          <button
-            type="button"
-            className="status-capsule-button status-capsule-reset"
-            onClick={() => updateViewport({ ...viewport, zoom: 1 })}
-            aria-label="Reset zoom"
-          >
-            100%
-          </button>
           <div className="status-capsule-zoom" role="group" aria-label="Zoom controls">
             <button
               type="button"
@@ -2917,6 +2911,15 @@ function App() {
             </button>
             <button
               type="button"
+              className="status-capsule-button status-capsule-reset"
+              onClick={resetZoom}
+              aria-label="Reset zoom"
+              title="Reset zoom to 100%"
+            >
+              <span className="status-capsule-readout">{Math.round(viewport.zoom * 100)}%</span>
+            </button>
+            <button
+              type="button"
               className="status-capsule-button status-capsule-step"
               onClick={() => updateViewport({ ...viewport, zoom: clampZoom(viewport.zoom + 0.1) })}
               aria-label="Zoom in"
@@ -2924,7 +2927,6 @@ function App() {
               +
             </button>
           </div>
-          <span className="status-capsule-readout">{Math.round(viewport.zoom * 100)}%</span>
         </div>
 
         <footer
