@@ -239,6 +239,9 @@
 }
 
 .export-dialog-footer {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
   padding: 16px 24px;
   border-top: 1px solid var(--line);
   background: var(--surface);
