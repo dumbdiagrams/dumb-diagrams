@@ -656,3 +656,47 @@ body,
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
+
+/* A fade and a button mark the tabs scrolled out of view. */
+.app .workspace-tabs {
+  position: relative;
+  /* An older floating-tabs rule still sets an offset, which would apply once positioned. */
+  top: auto;
+}
+
+/* Revealing a tab leaves room for the buttons, so they never cover its name or close button. */
+.app .workspace-tab-scroll {
+  scroll-padding-inline: 30px;
+}
+
+.app .workspace-tab-number {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.app .workspace-tab-more {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  border: 0;
+  background: linear-gradient(to right, var(--tab-ground) 55%, transparent);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.app .workspace-tab-more.is-end {
+  background: linear-gradient(to left, var(--tab-ground) 55%, transparent);
+}
+
+/* The number follows the name directly; the spare width goes after it. */
+.app .workspace-tab-label:has(+ .workspace-tab-number) {
+  flex: 0 1 auto;
+}
+
+.app .workspace-tab-number {
+  margin-right: auto;
+}
