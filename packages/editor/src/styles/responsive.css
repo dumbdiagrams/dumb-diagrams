@@ -692,6 +692,147 @@ body,
   background: linear-gradient(to left, var(--tab-ground) 55%, transparent);
 }
 
+/* Narrow windows have room for the toolbar labels again once the toolbar wraps to its own row. */
+@media (min-width: 701px) and (max-width: 900px) {
+  .app .auto-fix-button span:not(.loading-spinner),
+  .app .snap-toggle span {
+    display: inline;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Keep the zoom controls clear of the footer line. */
+  .app .status-capsule {
+    bottom: 40px;
+  }
+
+  body .app .toast {
+    bottom: 104px;
+  }
+}
+
+/* Phones: two toolbar rows. Name, history and Export; then tools, items and status. */
+@media (max-width: 520px) {
+  .app .floating-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: flex-start;
+    gap: 4px 2px;
+    padding: 4px 8px;
+  }
+
+  .app .floating-topbar :is(.topbar-left, .topbar-center, .topbar-right) {
+    display: contents;
+  }
+
+  .app .floating-topbar .topbar-left > * {
+    order: 1;
+    min-width: 0;
+  }
+
+  .app .floating-topbar .topbar-left > .document-name-field {
+    flex: 1 1 0;
+  }
+
+  .app .floating-topbar .topbar-left > :is(.file-name, .file-sync-control) {
+    order: 8;
+  }
+
+  .app .floating-topbar .topbar-left > .file-name {
+    display: none;
+  }
+
+  .app .floating-topbar .topbar-right > .history-controls {
+    order: 2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .app .floating-topbar .topbar-right > .topbar-group {
+    order: 3;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .app .floating-topbar::after {
+    order: 4;
+    flex-basis: 100%;
+    content: "";
+  }
+
+  .app .floating-topbar .topbar-center > * {
+    order: 5;
+  }
+
+  .app .floating-topbar .topbar-right > * {
+    order: 7;
+  }
+
+  .app .floating-topbar .entity-navigator {
+    order: 6;
+  }
+
+  .app .floating-topbar .entity-navigator-trigger > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app .floating-topbar .entity-navigator-trigger::before {
+    content: "Items";
+  }
+
+  .app .floating-topbar :is(.diagram-context-pill, .dirty-pill) {
+    display: none;
+  }
+
+  .app .floating-topbar .export-primary span {
+    display: inline;
+  }
+
+  /* A drawer takes the whole width beside the rail, so its title and search stay readable. */
+  .app .floating-panel.drawer-sheet:not(.edge-sheet),
+  .app .floating-panel.drawer-sheet.edge-sheet,
+  .app .floating-panel.inspector-sheet,
+  .app .floating-panel.edge-sheet {
+    right: auto !important;
+    left: calc(var(--tool-rail-width) + 4px) !important;
+    width: calc(100vw - var(--tool-rail-width) - 8px) !important;
+    max-width: calc(100vw - var(--tool-rail-width) - 8px);
+    /* Stop above the zoom controls. */
+    bottom: 92px !important;
+  }
+
+  /* Status has to share the second row. A plain "Valid" shrinks to its tick; problems keep their words. */
+  .app .floating-topbar .topbar-right > span.status-pill {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+    overflow: hidden;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .app .floating-topbar .entity-navigator-trigger {
+    padding-inline: 6px;
+  }
+
+  /* Only the open tab can be closed here, so no stray close button sits beside the scroll arrows. */
+  .app .workspace-tab:not(.is-active) .workspace-tab-close {
+    display: none;
+  }
+
+  .app .privacy-footer-message {
+    display: none;
+  }
+}
+
 /* The number follows the name directly; the spare width goes after it. */
 .app .workspace-tab-label:has(+ .workspace-tab-number) {
   flex: 0 1 auto;
