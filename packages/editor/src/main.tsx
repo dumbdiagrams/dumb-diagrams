@@ -1741,6 +1741,7 @@ function App() {
     {
       id: "auto-save",
       label: "Auto-save",
+      hint: activeFileSync ? undefined : "Starts once this diagram is saved to a file",
       checked: autoSaveEnabled,
       onSelect: () => setAutoSaveEnabled(!autoSaveEnabled),
     },
@@ -2438,7 +2439,14 @@ function App() {
                 Download source
               </button>
             )}
-            {isTabDirty(activeTab) && <span className="dirty-pill">Unsaved</span>}
+            {isTabDirty(activeTab) && (
+              <span
+                className="dirty-pill"
+                title={activeFileSync ? "Changes not yet in the file" : "Not in a file yet. Save to keep a .dgm copy."}
+              >
+                Unsaved
+              </span>
+            )}
             <div className="history-controls">
               <button
                 type="button"

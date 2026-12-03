@@ -678,6 +678,13 @@ body,
   line-height: 1.45;
 }
 
+.app .top-menu-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .app .recycle-bin-summary {
   display: -webkit-box;
   overflow: hidden;
