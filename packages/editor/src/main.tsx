@@ -47,6 +47,7 @@ import { documentIcons } from "./model/custom-icon-placement";
 import { shortName } from "./model/custom-library";
 import { displayNames } from "./model/display-names";
 import { pruneSelection } from "./model/prune-selection";
+import { readableIssue } from "./model/readable-issue";
 import { customIconUrl } from "./model/resource-display";
 import { useEditorSelection } from "./state/use-editor-selection";
 import { groupSelection, canGroupSelection, groupingBlocker, ungroupSelection, ungroupTargets } from "./model/grouping";
@@ -1289,6 +1290,7 @@ function App() {
       ];
     }
     const active = compiled;
+    const names = displayNames(active.doc);
     return [
       ...persistenceIssues,
       ...active.issues.map((issue) => ({
@@ -1298,7 +1300,7 @@ function App() {
       })),
       ...active.invariantFailures.map((failure) => ({
         severity: "warning" as const,
-        message: failure.message,
+        message: readableIssue(failure.message, names),
         elementIds: "elementIds" in failure && Array.isArray(failure.elementIds) ? failure.elementIds : undefined,
       })),
     ];
