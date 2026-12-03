@@ -30,7 +30,7 @@
   padding: 0 4px;
   border: 0;
   background: transparent;
-  color: var(--brand-navy);
+  color: var(--accent);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -189,7 +189,7 @@
 
 .app .asset-filters button.is-active {
   background: transparent;
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 .app .asset-filters button.is-active::after {

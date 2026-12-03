@@ -3,7 +3,7 @@
 .app .confirm-dialog .modal-header h2,
 .app .save-as-dialog .modal-header h2,
 .app .modal-header h2 {
-  color: var(--brand-navy);
+  color: var(--accent);
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.015em;

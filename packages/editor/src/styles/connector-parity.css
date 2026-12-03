@@ -207,7 +207,7 @@
 }
 
 .app .edge-style-option.is-active strong {
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 /* Colour: circles, with Default as a pill. */
@@ -287,7 +287,7 @@
 .app .edge-inline-action {
   border: 0;
   background: transparent;
-  color: var(--brand-navy);
+  color: var(--accent);
   font-size: 13px;
   font-weight: 700;
 }

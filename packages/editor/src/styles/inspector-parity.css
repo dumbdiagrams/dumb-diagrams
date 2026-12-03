@@ -9,7 +9,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-muted);
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 .app .floating-panel-icon img,
@@ -84,7 +84,7 @@
 .app .inspector-sheet .button-pair button.is-active {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 /* Advanced details: chevron disclosure and a quiet table. */

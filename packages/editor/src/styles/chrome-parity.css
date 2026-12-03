@@ -41,7 +41,7 @@
 }
 
 .app .workspace-tab.is-active .workspace-tab-icon {
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 /* Warm ground; the artboard is a card. The precise line grid stays: dots lose accuracy and contrast. */
@@ -82,7 +82,7 @@
 }
 
 .app .entity-navigator-focus {
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 .app .entity-navigator-item:hover,

@@ -131,7 +131,7 @@
 
 .app .custom-icon-action[aria-pressed="true"] {
   border-color: var(--brand-navy);
-  color: var(--brand-navy);
+  color: var(--accent);
 }
 
 .app .custom-icon-action svg {
