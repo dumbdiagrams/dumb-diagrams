@@ -27,6 +27,7 @@ import {
   characterLength,
   DIAGRAM_LIMITS,
   normalizeMultilineText,
+  effectiveResourceLabel,
   normalizeSingleLineText,
 } from "@dumb-diagrams/runtime/core";
 import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
@@ -52,6 +53,7 @@ import { useFileActions, type FilePickerWindow } from "./state/use-file-actions"
 import { FileSyncIndicator } from "./ui/FileSyncIndicator";
 import { useStudioShortcuts } from "./interactions/use-studio-shortcuts";
 import { AnnotationInlineEditor } from "./canvas/AnnotationInlineEditor";
+import { ResourceInlineEditor } from "./canvas/ResourceInlineEditor";
 import { Inspector } from "./panels/Inspector";
 import { SelectionPanel } from "./panels/SelectionPanel";
 import { NoteComposer, TextComposer } from "./panels/AnnotationControls";
@@ -375,6 +377,7 @@ function App() {
     tabId: string;
   } | null>(null);
   const editingAnnotationIdRef = useRef<string | null>(null);
+  const [editingResource, setEditingResource] = useState<{ id: string; initial: string; tabId: string } | null>(null);
   const fileSyncPointerDownRef = useRef(false);
   const fileSyncEditingElementRef = useRef<Element | null>(null);
   useEffect(() => {
@@ -550,6 +553,7 @@ function App() {
         return (
           !fileSyncPointerDownRef.current &&
           !editingAnnotationIdRef.current &&
+          !document.activeElement?.matches(".resource-inline-editor") &&
           fileSyncEditingElementRef.current !== document.activeElement
         );
       },
@@ -561,6 +565,7 @@ function App() {
           editingAnnotationIdRef.current = null;
           fileSyncEditingElementRef.current = null;
           setEditingAnnotation(null);
+          setEditingResource(null);
           setTextEditRequest(null);
           setPendingPort(null);
           setContextMenu(null);
@@ -611,6 +616,7 @@ function App() {
 
   const resetTransientState = () => {
     editorSelection.resetSelection();
+    setEditingResource(null);
     setPendingPort(null);
     setContextMenu(null);
     setTabContextMenu(null);
@@ -1125,12 +1131,48 @@ function App() {
           tabId: activeTabId,
         });
       }
-    } else setTextEditRequest(item);
+    } else if (item.kind === "resource") startResourceEdit(item);
+    else setTextEditRequest(item);
+  };
+
+  /** Edit a resource's main label where it is drawn; when that label is not drawn, go to the field for what is. */
+  const startResourceEdit = (item: SelectionItem) => {
+    if (!compiled.ok || compiled.doc.views[0]?.places[item.id]?.locked) return;
+    const resource = compiled.doc.resources.find((candidate) => candidate.id === item.id);
+    const node = compiled.layout.nodes.find((candidate) => candidate.id === item.id);
+    if (!resource || !node) return;
+    const label = effectiveResourceLabel(resource);
+    if (label.hideService || compiled.doc.hideResourceLabels) {
+      setTextEditRequest(item);
+      return;
+    }
+    setEditingResource({
+      id: item.id,
+      initial: label.service ?? (node.serviceHidden ? "" : node.serviceLabel),
+      tabId: activeTabId,
+    });
+  };
+
+  const finishResourceEdit = (value: string) => {
+    setEditingResource(null);
+    if (!editingResource || editingResource.tabId !== activeTabId || !compiled.ok) return;
+    const label = normalizeSingleLineText(value);
+    if (label === editingResource.initial) return;
+    mutateCurrent((doc) => setResourceMainLabel(doc, editingResource.id, label, compiled.layout));
   };
 
   useEffect(() => {
     if (!textEditRequest) return;
-    const fieldId = textEditRequest.kind === "edge" ? "edge-panel-label" : null;
+    const hidden =
+      compiled.ok && compiled.doc.resources.find((item) => item.id === textEditRequest.id)?.label.hideService;
+    const fieldId =
+      textEditRequest.kind === "edge"
+        ? "edge-panel-label"
+        : textEditRequest.kind === "resource"
+          ? hidden
+            ? "inspector-label"
+            : "inspector-main-label"
+          : null;
     if (!fieldId) return;
 
     const frame = window.requestAnimationFrame(() => {
@@ -2120,6 +2162,26 @@ function App() {
                   }}
                 />
               )}
+              {compiled.ok &&
+                editingResource &&
+                (() => {
+                  const resource = compiled.doc.resources.find((candidate) => candidate.id === editingResource.id);
+                  const node = compiled.layout.nodes.find((candidate) => candidate.id === editingResource.id);
+                  if (!resource || !node) return null;
+                  return (
+                    <ResourceInlineEditor
+                      key={editingResource.id}
+                      node={node}
+                      canvasOrigin={{ x: displayCanvas?.x ?? 0, y: displayCanvas?.y ?? 0 }}
+                      initial={editingResource.initial}
+                      placeholder={
+                        resource.props.iconAsset ? "No label" : (getCatalogEntry(resource.type)?.serviceName ?? "Label")
+                      }
+                      onFinish={finishResourceEdit}
+                      onCancel={() => setEditingResource(null)}
+                    />
+                  );
+                })()}
               {compiled.ok &&
                 editingAnnotation?.mode === "inline" &&
                 (() => {

@@ -1136,6 +1136,29 @@
 }
 
 
+.resource-inline-editor {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface-solid);
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  user-select: text;
+  touch-action: auto;
+}
+
+/* One ring, drawn tight so it does not crowd the icon. */
+.resource-inline-editor:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
 .annotation-inline-editor,
 .annotation-inline-editor:focus-visible {
   position: absolute;

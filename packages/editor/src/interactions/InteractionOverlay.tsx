@@ -957,6 +957,12 @@ function InteractionOverlayComponent({
             onPointerLeave={() => clearHover("resource", node.id)}
             onPointerDown={onNodePointerDown}
             onContextMenu={onNodeContextMenu}
+            onDoubleClick={(event) => {
+              if (tool !== "select" || event.shiftKey || event.metaKey || event.ctrlKey) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (!view.places[node.id]?.locked) onEditText({ kind: "resource", id: node.id });
+            }}
           />
         ));
       })}

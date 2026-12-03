@@ -60,6 +60,7 @@ export function AnnotationInlineEditor({
       onBlur={(event) => onFinish(event.currentTarget.value)}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.stopPropagation()}
     />
   );
 }
