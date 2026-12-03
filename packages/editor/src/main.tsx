@@ -169,6 +169,7 @@ import { useDiagramCompilation } from "./use-diagram-compilation";
 import { getCachedDiagramCompilation, type DiagramCompilation } from "./diagram-compiler";
 import { GRID_SIZE, snapPoint } from "./grid.js";
 import { visibleCanvasRect } from "./interactions/visible-canvas";
+import { useUndoOffer } from "./state/use-undo-offer";
 import { insideStart, rootInsertionPoint, settleItems } from "./state/insertion-point";
 import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
 import "./styles.css";
@@ -508,7 +509,9 @@ function App() {
     };
   }, []);
 
+  const { undoAvailable, offerUndo, clearUndo } = useUndoOffer(activeTabId, source);
   const setToast = (message: string | null) => {
+    clearUndo();
     if (message !== null) setToastNonce((current) => current + 1);
     setToastMessage(message);
   };
@@ -1123,9 +1126,10 @@ function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2400);
+    // A message that offers Undo stays long enough to reach for it.
+    const timer = window.setTimeout(() => setToast(null), undoAvailable ? 6000 : 2400);
     return () => window.clearTimeout(timer);
-  }, [toast, toastNonce]);
+  }, [toast, toastNonce, undoAvailable]);
 
   // Read the parsed source so the name follows a tab switch before its diagram is rendered.
   useEffect(() => {
@@ -1592,6 +1596,7 @@ function App() {
     );
     setContextMenu(null);
     setToast("Cut selection");
+    offerUndo();
   };
 
   const pasteSelection = async (requestedPoint?: Point) => {
@@ -1644,6 +1649,7 @@ function App() {
     );
     setContextMenu(null);
     setToast("Deleted selection");
+    offerUndo();
   };
 
   const fitCurrentGroup = (items: Selection = selection) => {
@@ -1688,6 +1694,7 @@ function App() {
     setSelection([]);
     setContextMenu(null);
     setToast("Deleted group and contents");
+    offerUndo();
   };
 
   const toggleSelectedLocked = () => {
@@ -2948,8 +2955,21 @@ function App() {
         </footer>
 
         {toast && (
-          <div key={`${toast}-${toastNonce}`} className="toast" role="status">
+          <div key={`${toast}-${toastNonce}`} className={`toast${undoAvailable ? " has-action" : ""}`} role="status">
             {toast}
+            {undoAvailable && (
+              <button
+                type="button"
+                className="toast-action"
+                aria-label="Undo that change"
+                onClick={() => {
+                  setToast(null);
+                  undo();
+                }}
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
         {operation && !operation.blocking && (

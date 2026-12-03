@@ -249,3 +249,29 @@ body .workspace-loading > span:last-child { font-size: 13px; color: #5b6b80; }
 @media (prefers-reduced-motion: reduce) {
   body .workspace-loading .loading-spinner { animation-duration: 2s; }
 }
+
+/* A message can answer an action taken inside a dialog, such as opening an example at the tab limit. */
+body .app .toast {
+  z-index: 120;
+}
+
+body .app .toast.has-action {
+  gap: 14px;
+  padding-right: 8px;
+  animation-duration: 6000ms;
+}
+
+body .app .toast-action {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, #fff 45%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+body .app .toast-action:hover {
+  background: color-mix(in srgb, #fff 14%, transparent);
+}
