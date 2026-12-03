@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { DIAGRAM_LIMITS, getDefaultView } from "@dumb-diagrams/runtime/core";
 
-import { customIconUrl, resourceName } from "../model/resource-display";
+import { displayNames } from "../model/display-names";
+import { customIconUrl } from "../model/resource-display";
 import type { Selection, SelectionItem } from "../model/types";
 import { selectionModeForModifiers, type SelectionMode } from "../interactions/selection-targeting";
 import { IconCaret, IconEye, IconEyeOff, IconGroups, IconSearch, IconUngroup } from "../ui/icons";
@@ -39,12 +40,8 @@ export function LayersPanel({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const matches = (label: string, id: string) => !needle || label.toLowerCase().includes(needle) || id.includes(needle);
 
-  const labelOf = (id: string): string => {
-    const resource = doc.resources.find((candidate) => candidate.id === id);
-    if (resource) return resourceName(resource, resource.id);
-    const group = doc.groups.find((candidate) => candidate.id === id);
-    return group ? group.label || "Unlabeled boundary" : id;
-  };
+  const names = displayNames(doc);
+  const labelOf = (id: string): string => names.get(id) ?? id;
 
   type Row = {
     item: SelectionItem;
@@ -62,7 +59,7 @@ export function LayersPanel({
       .map(
         (group): Row => ({
           item: { kind: "group", id: group.id },
-          label: group.label || "Unlabeled boundary",
+          label: labelOf(group.id),
           type: "Group",
           depth: 0,
           iconType: group.type,
@@ -72,10 +69,9 @@ export function LayersPanel({
     ...doc.resources
       .filter((resource) => resource.parent === parent)
       .map((resource): Row => {
-        const label = resourceName(resource, resource.id);
         return {
           item: { kind: "resource", id: resource.id },
-          label,
+          label: labelOf(resource.id),
           type: resource.label.role && resource.label.service ? resource.label.service : "Resource",
           depth: 0,
           iconType: resource.type,
@@ -93,10 +89,10 @@ export function LayersPanel({
   };
   walk(undefined, 0);
   for (const annotation of doc.annotations) {
-    if (!matches(annotation.text, annotation.id)) continue;
+    if (!matches(labelOf(annotation.id), annotation.id)) continue;
     rows.push({
       item: { kind: "annotation", id: annotation.id },
-      label: annotation.text,
+      label: labelOf(annotation.id),
       type: "Note",
       depth: 0,
       expandable: false,
@@ -105,7 +101,7 @@ export function LayersPanel({
   const canvasCount = doc.groups.length + doc.resources.length + doc.annotations.length;
   const edgeRows = doc.edges
     .map((edge, index) => ({ edge, step: edge.step ?? index + 1 }))
-    .filter(({ edge }) => matches(edge.label ?? edge.id, edge.id));
+    .filter(({ edge }) => matches(labelOf(edge.id), edge.id));
 
   const toggleCollapsed = (id: string) =>
     setCollapsed((current) => {
@@ -252,9 +248,9 @@ export function LayersPanel({
                       <span className="layer-step" aria-hidden="true">
                         {step}
                       </span>
-                      <span className="layer-label">{edge.label ?? edge.id}</span>
+                      <span className="layer-label">{labelOf(edge.id)}</span>
                       <span className="layer-kind">
-                        {labelOf(edge.source)} → {labelOf(edge.target)}
+                        {edge.label ? `${labelOf(edge.source)} → ${labelOf(edge.target)}` : "Connector"}
                       </span>
                     </button>
                     {renderActions(item)}

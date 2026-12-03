@@ -44,7 +44,8 @@ import { createCustomIconActions } from "./state/custom-icon-actions";
 import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
 import { documentIcons } from "./model/custom-icon-placement";
 import { shortName } from "./model/custom-library";
-import { customIconUrl, resourceName } from "./model/resource-display";
+import { displayNames } from "./model/display-names";
+import { customIconUrl } from "./model/resource-display";
 import { useEditorSelection } from "./state/use-editor-selection";
 import { groupSelection, canGroupSelection, groupingBlocker, ungroupSelection, ungroupTargets } from "./model/grouping";
 import { useFileActions, type FilePickerWindow } from "./state/use-file-actions";
@@ -178,9 +179,7 @@ const LEFT_DRAWER_WIDTH = 420;
 const SOURCE_DRAWER_WIDTH = 540;
 
 function endpointLabel(doc: DiagramDocument, id: string): string {
-  const resource = doc.resources.find((candidate) => candidate.id === id);
-  if (resource) return resourceName(resource, resource.type);
-  return doc.groups.find((candidate) => candidate.id === id)?.label || id;
+  return displayNames(doc).get(id) ?? id;
 }
 
 function endpointIcon(doc: DiagramDocument, id: string): string | undefined {
@@ -1259,29 +1258,27 @@ function App() {
 
   const navigableEntities = useMemo<NavigableEntity[]>(() => {
     if (!compiled.ok) return [];
+    const names = displayNames(compiled.doc);
+    const labelOf = (id: string) => names.get(id) ?? id;
     return [
       ...compiled.doc.groups.map((group) => ({
         kind: "group" as const,
         id: group.id,
-        label: group.label || "Unlabeled boundary",
+        label: labelOf(group.id),
         iconType: group.type,
       })),
       ...compiled.doc.resources.map((resource) => ({
         kind: "resource" as const,
         id: resource.id,
-        label: resourceName(resource, getCatalogEntry(resource.type)?.name ?? resource.type),
+        label: labelOf(resource.id),
         iconType: resource.type,
         iconSrc: customIconUrl(compiled.doc, resource),
       })),
-      ...compiled.doc.edges.map((edge) => ({
-        kind: "edge" as const,
-        id: edge.id,
-        label: edge.label || `Connector ${edge.id}`,
-      })),
+      ...compiled.doc.edges.map((edge) => ({ kind: "edge" as const, id: edge.id, label: labelOf(edge.id) })),
       ...compiled.doc.annotations.map((annotation) => ({
         kind: "annotation" as const,
         id: annotation.id,
-        label: annotation.text || "Untitled note",
+        label: labelOf(annotation.id),
       })),
     ];
   }, [compiled]);
@@ -2546,7 +2543,10 @@ function App() {
             closing={closingLeftDrawer === "connector"}
             width={LEFT_DRAWER_WIDTH}
           >
-            <ConnectorDrawer pendingPort={pendingPort} />
+            <ConnectorDrawer
+              pendingName={pendingPort && compiled.ok ? endpointLabel(compiled.doc, pendingPort.nodeId) : undefined}
+              pendingPort={pendingPort}
+            />
           </FloatingPanel>
         )}
 
@@ -3184,12 +3184,12 @@ function App() {
   );
 }
 
-function ConnectorDrawer({ pendingPort }: { pendingPort: PendingPort }) {
+function ConnectorDrawer({ pendingPort, pendingName }: { pendingPort: PendingPort; pendingName?: string }) {
   return (
     <div className="callout">
       {pendingPort ? (
         <>
-          Starting at <strong>{pendingPort.nodeId}</strong> · {pendingPort.side.toUpperCase()}{" "}
+          Starting at <strong>{pendingName ?? pendingPort.nodeId}</strong> · {pendingPort.side.toUpperCase()}{" "}
           {Math.round(pendingPort.offset * 100)}%. Pick a target port.
         </>
       ) : (

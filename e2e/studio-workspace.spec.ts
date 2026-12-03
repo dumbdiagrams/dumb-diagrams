@@ -604,7 +604,7 @@ test("saves a Studio-edited curated example as canonical, valid source that keep
 
   await page.getByRole("button", { name: "Layers", exact: true }).click();
   const layers = page.getByRole("dialog", { name: "Layers", exact: true });
-  await layers.locator(".layer-select").filter({ hasText: "api_to_handler" }).click();
+  await layers.locator(".layer-select").filter({ hasText: "Public API → Request handler" }).click();
   const segment = page.locator('[data-segment-handle^="api_to_handler:"]').first();
   const segmentBox = (await segment.boundingBox())!;
   const horizontal = (await segment.getAttribute("class"))?.includes("is-horizontal");
