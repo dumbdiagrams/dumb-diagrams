@@ -648,3 +648,11 @@ body,
 .app .palette-card.is-unavailable .palette-item {
   cursor: not-allowed;
 }
+
+.app .recycle-bin-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

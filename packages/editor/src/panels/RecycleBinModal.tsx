@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { diagramSummary } from "../model/diagram-summary";
+import { numberDuplicates } from "../model/number-duplicates";
 import { Modal } from "../ui/Modal";
 import { isTabDirty, type WorkspaceTab } from "../state/workspace";
+import { useMissingPreviews } from "./use-missing-previews";
+
+const NO_TABS: WorkspaceTab[] = [];
 
 export function closedAgo(closedAt: number | undefined, now: number): string | null {
   if (closedAt === undefined) return null;
@@ -32,6 +37,9 @@ export function RecycleBinModal({
   onClear: () => void;
 }) {
   const [contentReady, setContentReady] = useState(false);
+  const previews = useMissingPreviews(contentReady ? tabs : NO_TABS);
+  const labels = useMemo(() => numberDuplicates(tabs.map((tab) => [getLabel(tab), ""])), [getLabel, tabs]);
+  const summaries = useMemo(() => new Map(tabs.map((tab) => [tab.id, diagramSummary(tab.source)])), [tabs]);
 
   useEffect(() => {
     if (!open) {
@@ -72,16 +80,17 @@ export function RecycleBinModal({
             </button>
           </div>
           <div className="recycle-bin-list" role="list" aria-label="Recoverable diagrams">
-            {tabs.map((tab) => {
-              const label = getLabel(tab);
+            {tabs.map((tab, index) => {
+              const label = labels[index]!;
+              const previewSvg = tab.previewSvg ?? previews.get(tab.id);
               return (
                 <div key={tab.id} className="recycle-bin-item" role="listitem">
-                  {tab.previewSvg ? (
+                  {previewSvg ? (
                     <div
                       className="recycle-bin-preview"
                       role="img"
                       aria-label={`Preview of ${label}`}
-                      dangerouslySetInnerHTML={{ __html: tab.previewSvg }}
+                      dangerouslySetInnerHTML={{ __html: previewSvg }}
                     />
                   ) : (
                     <div className="recycle-bin-preview recycle-bin-preview-empty" aria-hidden="true">
@@ -94,6 +103,7 @@ export function RecycleBinModal({
                       {closedAgo(tab.closedAt, Date.now()) ?? tab.filename ?? "Untitled diagram"}
                       {isTabDirty(tab) ? " · Unsaved changes" : ""}
                     </span>
+                    <span className="recycle-bin-summary">{summaries.get(tab.id)}</span>
                   </div>
                   <button type="button" className="primary-button" onClick={() => onRestore(tab.id)}>
                     Restore
