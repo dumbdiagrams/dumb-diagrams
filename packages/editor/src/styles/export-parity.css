@@ -335,18 +335,18 @@
 }
 
 /* Export chevron menu: one column, extension badge + name + description */
-.app .export-dropdown .export-format-list {
+.export-dropdown .export-format-list {
   grid-template-columns: 1fr;
   gap: 2px;
 }
-.app .export-dropdown button.export-format-option {
+.export-dropdown button.export-format-option {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 8px 10px;
   border-radius: 9px;
 }
-.export-format-badge {
+.export-dropdown .export-format-badge {
   flex: none;
   min-width: 46px;
   padding: 4px 0;
@@ -358,18 +358,18 @@
   font-size: 12px;
   text-align: center;
 }
-.export-format-text {
+.export-dropdown .export-format-text {
   display: grid;
   min-width: 0;
   gap: 2px;
 }
-.app .export-format-name {
+.export-dropdown .export-format-name {
   font-size: 13px;
   font-weight: 600;
 }
-.app .export-format-description {
+.export-dropdown .export-format-description {
   font-size: 12px;
 }
-.app .export-dropdown-footer {
+.export-dropdown .export-dropdown-footer {
   font-size: 12px;
 }

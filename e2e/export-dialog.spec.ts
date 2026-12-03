@@ -8,6 +8,43 @@ async function openExport(page: Page) {
   return page.getByRole("dialog", { name: "Export PNG" });
 }
 
+test("export format picker stays reachable in short viewports", async ({ page }) => {
+  for (const viewport of [{ width: 640, height: 360 }, { width: 1024, height: 600 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+
+    const trigger = page.getByRole("button", { name: "More export formats", exact: true });
+    await trigger.click();
+    const picker = page.getByRole("menu", { name: "Export as", exact: true });
+    await expect(picker).toBeVisible();
+
+    const box = await picker.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+    const list = picker.locator(".export-format-list");
+    await expect.poll(() => list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+
+    // End reaches the final format even though it starts below the fold.
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("End");
+    await expect(picker.getByRole("menuitem").last()).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Export DGM source" })).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+
+    await trigger.click();
+    await expect(picker).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  }
+});
+
 test("collapsed export studio fits common laptop heights without body scrolling", async ({ page }) => {
   for (const viewport of [{ width: 1280, height: 720 }, { width: 1728, height: 960 }]) {
     await page.setViewportSize(viewport);
