@@ -714,9 +714,14 @@ function InteractionOverlayComponent({
       viewBox={`${canvas.x} ${canvas.y} ${canvas.w} ${canvas.h}`}
       aria-label="Diagram editing layer"
       onContextMenu={(event) => {
-        if ((event.target as Element).closest("[data-interactive]")) return;
         // CanvasStage owns empty-space menus so right-click also works beyond
         // the artboard and retains the exact clicked world coordinate.
+        const handle = (event.target as Element).closest("[data-interactive]");
+        if (!handle) return;
+        // A port or handle stands for the item it edits.
+        event.preventDefault();
+        event.stopPropagation();
+        onContextMenu(event.clientX, event.clientY, handleOwner(handle, doc));
       }}
     >
       <defs>
@@ -2015,4 +2020,20 @@ function pointFromClient(svg: SVGSVGElement | null, clientX: number, clientY: nu
     x: (viewBox?.x ?? 0) + ((clientX - rect.left) / rect.width) * width,
     y: (viewBox?.y ?? 0) + ((clientY - rect.top) / rect.height) * height,
   };
+}
+
+/** The item whose port, handle, or badge this is. */
+function handleOwner(handle: Element, doc: DiagramDocument): SelectionItem | null {
+  const edge = handle.getAttribute("data-edge-id");
+  if (edge) return { kind: "edge", id: edge };
+  const resized = handle.closest("[data-drag-overlay-id]");
+  if (resized) {
+    return {
+      kind: resized.getAttribute("data-drag-overlay-kind") as SelectionItem["kind"],
+      id: resized.getAttribute("data-drag-overlay-id")!,
+    };
+  }
+  const node = handle.getAttribute("data-node-id");
+  if (!node) return null;
+  return { kind: doc.groups.some((group) => group.id === node) ? "group" : "resource", id: node };
 }

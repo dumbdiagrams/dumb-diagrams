@@ -1,3 +1,4 @@
+import { isTypingField } from "../interactions/use-studio-shortcuts";
 import { IconClose } from "./icons";
 
 export function FloatingPanel({
@@ -30,6 +31,14 @@ export function FloatingPanel({
       style={{ width }}
       role="dialog"
       aria-label={title}
+      onKeyDown={(event) => {
+        // In a left panel, Escape first leaves the field being typed in; the next press closes the panel.
+        if (!isLeftDrawer || event.key !== "Escape" || event.defaultPrevented) return;
+        const field = event.target as HTMLElement;
+        if (!isTypingField(field)) return;
+        event.preventDefault();
+        field.blur();
+      }}
       onAnimationEnd={(event) => {
         if (
           !closing ||

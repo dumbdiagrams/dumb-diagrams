@@ -110,14 +110,30 @@ export function TextComposer({
   onCreate: () => void;
   onCancel: () => void;
 }) {
+  const contentRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    // Ready to type: the placeholder text is replaced by the first keystroke.
+    contentRef.current?.focus({ preventScroll: true });
+    contentRef.current?.select();
+  }, []);
+
   return (
-    <div className="text-composer">
+    <div
+      className="text-composer"
+      onKeyDown={(event) => {
+        // Open menus (such as the size picker) handle their own Escape first.
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onCancel();
+      }}
+    >
       <div className="note-composer-scroll">
         <div className="property-section">
           <label htmlFor="text-composer-content">Text content</label>
           <textarea
             id="text-composer-content"
-            data-autofocus
+            ref={contentRef}
             value={value}
             maxLength={DIAGRAM_LIMITS.annotationCharacters}
             rows={5}

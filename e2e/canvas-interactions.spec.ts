@@ -1558,7 +1558,9 @@ test("replaces selection on right-click of an unselected entity and clears on em
 
   const artboardBox = await page.locator(".canvas-artboard").boundingBox();
   expect(artboardBox).not.toBeNull();
-  await page.mouse.click(artboardBox!.x - 32, artboardBox!.y - 32);
+  // Closing the menu leaves the selection; the click on bare canvas beside the artboard clears it.
+  await expect(client).toHaveAttribute("aria-selected", "true");
+  await page.mouse.click(artboardBox!.x - 32, artboardBox!.y + 32);
   await expect(page.locator('[data-entity-kind="resource"][aria-selected="true"]')).toHaveCount(0);
 });
 

@@ -197,6 +197,10 @@ const HOSTED_STUDIO = typeof __DUMB_DIAGRAMS_HOSTED__ !== "undefined" && __DUMB_
 
 const LEFT_DRAWER_TOOLS = new Set<ToolId>(["note", "text", "resources", "groups", "connector", "code", "layers"]);
 
+/** Menus and lists that close themselves on Escape. */
+const OPEN_POPUP =
+  '[role="menu"], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"], .font-size-menu';
+
 function isLeftDrawerTool(tool: ToolId): boolean {
   return LEFT_DRAWER_TOOLS.has(tool);
 }
@@ -1970,10 +1974,14 @@ function App() {
     ready: workspaceReady && !operation?.blocking,
     commands,
     onOpenPalette: () => setCommandPaletteOpen(true),
+    // One press closes one thing: an open menu, a half-made connection, the left panel, then the selection.
     onEscape: () => {
-      setPendingPort(null);
-      setSelection([]);
+      const popupOpen = Boolean(document.querySelector(OPEN_POPUP));
       setContextMenu(null);
+      if (popupOpen) return;
+      if (pendingPort) setPendingPort(null);
+      else if (isLeftDrawerTool(tool)) requestLeftDrawerClose(tool);
+      else setSelection([]);
     },
     onNudge: (dx, dy) => {
       if (!selection.length || !compiled.ok) return;
@@ -2065,10 +2073,12 @@ function App() {
               Number.isFinite(point.x) && Number.isFinite(point.y)
                 ? snapPoint(point, snapToGrid)
                 : snapPoint(insertionPoint(layout), snapToGrid);
+            // Nothing was under the pointer, so the menu is about the canvas, not what was selected before.
+            setSelection([]);
             setContextMenu({
               x: clientX,
               y: clientY,
-              selection,
+              selection: [],
               canvasPoint,
             });
           }}
