@@ -137,7 +137,7 @@ export function ExportMenu({
         type="button"
         className="primary-button export-primary"
         aria-label={selectionCount > 0 ? "Export selection" : "Export"}
-        title={selectionCount > 0 ? "Export selection" : "Export"}
+        title={selectionCount > 0 ? `Export (${selectionCount} selected, you can export just those)` : "Export"}
         onClick={() => choose("svg")}
       >
         <IconExport />
