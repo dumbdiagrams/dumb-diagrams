@@ -553,3 +553,98 @@ body,
     padding: 5px 10px;
   }
 }
+
+/* Narrow windows: give the document tabs the room taken by branding and labels. */
+@media (max-width: 700px) {
+  .app .studio-brand .dd-wordmark {
+    display: none;
+  }
+
+  .app .studio-tabbar-actions {
+    gap: 2px;
+    padding: 0 4px;
+  }
+
+  .app .hosted-privacy-trigger {
+    width: 30px;
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .app .studio-tabbar-actions .top-menu-trigger > span:not(.sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app .workspace-tabs {
+    padding-left: 4px;
+  }
+
+  .app .workspace-tab {
+    --workspace-tab-min-width: 108px;
+  }
+
+  .app .workspace-tab-filename {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .app .studio-brand {
+    display: none;
+  }
+}
+
+/* Toasts sit above the zoom controls once the two would collide. */
+@media (max-width: 900px) {
+  body .app .toast {
+    bottom: 80px;
+  }
+}
+
+.app .export-primary {
+  position: relative;
+}
+
+.app .export-primary .export-selection-count {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--surface-solid);
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+  color: var(--surface-solid);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 16px;
+}
+
+/* On wide windows the toolbar stays on one row; names truncate instead. */
+@media (min-width: 1120px) {
+  .app .floating-topbar .topbar-right {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .app .floating-topbar .topbar-left {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+}
+
+.app .palette-card.is-unavailable {
+  opacity: 0.4;
+}
+
+.app .palette-card.is-unavailable .palette-item {
+  cursor: not-allowed;
+}

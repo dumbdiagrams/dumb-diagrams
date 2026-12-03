@@ -79,7 +79,13 @@ export function WorkspaceTabs({
     if (!tab) return;
     // A smooth scroll here competes with the tab's own layout animation and is
     // especially visible as a hitch on high-refresh-rate displays.
-    tab.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+    const reveal = () => tab.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+    reveal();
+    // The tab and the strip both change width (new-tab animation, window resize).
+    const observer = new ResizeObserver(reveal);
+    observer.observe(tab);
+    if (tab.parentElement) observer.observe(tab.parentElement);
+    return () => observer.disconnect();
   }, [activeTabId, tabs.length]);
 
   useLayoutEffect(() => {
