@@ -5,7 +5,7 @@ import { insideStart, rootInsertionPoint, settleItems } from "./insertion-point"
 import { placeCustomIcons, type PlaceableIcon } from "../model/custom-icon-placement";
 import { shortName } from "../model/custom-library";
 import type { Selection } from "../model/types";
-import { groupAt, selectedBoundary } from "./catalog-actions";
+import { groupAt, selectedBoundary, SOURCE_BLOCKED } from "./catalog-actions";
 import { growToHold } from "../model/grouping";
 import { drawnSize } from "../model/placement";
 
@@ -42,7 +42,11 @@ export function createCustomIconActions({
   notify,
 }: CustomIconActionsOptions) {
   return (icons: readonly PlaceableIcon[], point?: Point) => {
-    if (!context || !icons.length) return;
+    if (!icons.length) return;
+    if (!context) {
+      notify(SOURCE_BLOCKED);
+      return;
+    }
     const parent = point ? groupAt(context.layout, point) : selectedBoundary(context.doc, context.selection);
     const size = { w: 96, h: 96 };
     const start =

@@ -13,6 +13,8 @@ export interface Command {
   shortcut?: string;
   disabled?: boolean;
   onSelect: () => void;
+  /** Runs instead when the shortcut of a disabled command is pressed, to say why nothing happened. */
+  onBlocked?: () => void;
 }
 
 export function CommandPalette({

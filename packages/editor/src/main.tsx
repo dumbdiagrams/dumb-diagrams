@@ -40,7 +40,13 @@ import type { Selection, SelectionItem } from "./model/types";
 import { readClipboardSelection, writeClipboardText } from "./state/clipboard-actions";
 import { importDocumentFiles, importSvgFile, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
-import { createCatalogActions, lockedProvider, insertionPoint, selectedBoundary } from "./state/catalog-actions";
+import {
+  createCatalogActions,
+  lockedProvider,
+  insertionPoint,
+  selectedBoundary,
+  SOURCE_BLOCKED,
+} from "./state/catalog-actions";
 import { createCustomIconActions } from "./state/custom-icon-actions";
 import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
 import { documentIcons } from "./model/custom-icon-placement";
@@ -1315,31 +1321,33 @@ function App() {
   );
 
   const navigableEntities = useMemo<NavigableEntity[]>(() => {
-    if (!compiled.ok) return [];
-    const names = displayNames(compiled.doc);
+    // While the source has an error the canvas keeps the last valid diagram, and so does this list.
+    const doc = compiled.ok ? compiled.doc : displayCompiled?.doc;
+    if (!doc) return [];
+    const names = displayNames(doc);
     const labelOf = (id: string) => names.get(id) ?? id;
     return [
-      ...compiled.doc.groups.map((group) => ({
+      ...doc.groups.map((group) => ({
         kind: "group" as const,
         id: group.id,
         label: labelOf(group.id),
         iconType: group.type,
       })),
-      ...compiled.doc.resources.map((resource) => ({
+      ...doc.resources.map((resource) => ({
         kind: "resource" as const,
         id: resource.id,
         label: labelOf(resource.id),
         iconType: resource.type,
-        iconSrc: customIconUrl(compiled.doc, resource),
+        iconSrc: customIconUrl(doc, resource),
       })),
-      ...compiled.doc.edges.map((edge) => ({ kind: "edge" as const, id: edge.id, label: labelOf(edge.id) })),
-      ...compiled.doc.annotations.map((annotation) => ({
+      ...doc.edges.map((edge) => ({ kind: "edge" as const, id: edge.id, label: labelOf(edge.id) })),
+      ...doc.annotations.map((annotation) => ({
         kind: "annotation" as const,
         id: annotation.id,
         label: labelOf(annotation.id),
       })),
     ];
-  }, [compiled]);
+  }, [compiled, displayCompiled]);
 
   const selectNavigatedEntity = (item: SelectionItem) => {
     setSelection([item]);
@@ -1466,7 +1474,7 @@ function App() {
   };
 
   const createNote = (style: AnnotationStyle, dropPoint?: Point) => {
-    if (!compiled.ok) return;
+    if (!compiled.ok) return setToast(SOURCE_BLOCKED);
     const size = annotationSize(style);
     const at = dropPoint
       ? snapPoint({ x: dropPoint.x - size.w / 2, y: dropPoint.y - size.h / 2 }, snapToGrid)
@@ -1494,7 +1502,7 @@ function App() {
   };
 
   const createText = () => {
-    if (!compiled.ok) return;
+    if (!compiled.ok) return setToast(SOURCE_BLOCKED);
     const text = normalizeMultilineText(textDraft);
     if (!text) {
       setToast("Enter some text before placing it");
@@ -1833,6 +1841,7 @@ function App() {
       section: "File",
       shortcut: "⌘S",
       disabled: !currentSourceValid,
+      onBlocked: () => setToast("Fix the source error before saving"),
       onSelect: saveActive,
     },
     {
@@ -1841,6 +1850,7 @@ function App() {
       section: "File",
       shortcut: "⌘⇧S",
       disabled: !currentSourceValid,
+      onBlocked: () => setToast("Fix the source error before saving"),
       onSelect: openSaveAs,
     },
     { id: "command-duplicate-tab", label: "Duplicate tab", section: "Workspace", onSelect: duplicateActiveTab },
@@ -2430,7 +2440,7 @@ function App() {
               {currentSourceValid ? (
                 <ExportMenu selectionCount={selection.length} onOpenExport={setExportDialogFormat} />
               ) : (
-                <button type="button" className="primary-button" disabled>
+                <button type="button" className="primary-button" disabled title="Fix the source error to export">
                   Export
                 </button>
               )}

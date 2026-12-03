@@ -296,3 +296,19 @@ test.describe("adding from the catalog", () => {
     await expect.poll(async () => (await resourceBoxes(page)).length).toBe(1);
   });
 });
+
+test("says why nothing can be added or exported while the source has an error", async ({ page }) => {
+  await openBlank(page);
+  await addResource(page, "aws.aws-lambda", "Lambda");
+  await dock(page, "Source").click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("broken");
+  await expect(page.getByText(/Source error/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Canvas items" })).toContainText("1");
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toHaveAttribute("title", /source error/i);
+  await addResource(page, "aws.aws-lambda", "Lambda");
+  await expect(page.locator(".toast")).toContainText("Fix the source error");
+  await page.keyboard.press(`${MOD}+s`);
+  await expect(page.locator(".toast")).toContainText("Fix the source error before saving");
+});

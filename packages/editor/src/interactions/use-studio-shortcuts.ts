@@ -161,6 +161,7 @@ export function useStudioShortcuts(options: ShortcutOptions): void {
         event.preventDefault();
         const command = commands.find((candidate) => candidate.id === action.id);
         if (command && !command.disabled) command.onSelect();
+        else command?.onBlocked?.();
         return;
       }
       if (action.kind === "escape") {

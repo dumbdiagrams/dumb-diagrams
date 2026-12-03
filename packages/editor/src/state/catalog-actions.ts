@@ -64,6 +64,8 @@ export function providerConflict(
 }
 
 /** The boundary a resource added without dropping goes into: the selected one, or the one holding the selected resource. */
+export const SOURCE_BLOCKED = "Fix the source error before editing the diagram";
+
 export function selectedBoundary(doc: DiagramDocument, selection: Selection): string | undefined {
   const primary = selection[0];
   if (primary?.kind === "group") return primary.id;
@@ -104,7 +106,10 @@ export function createCatalogActions({ context, commit, selectInserted, visibleA
     return alone ? added : settleItems(doc, layout, added, [id], parent, beside ? visibleArea?.() : undefined);
   };
   const insert = (entry: CatalogEntry, kind?: GroupKind, requested?: CatalogPlacement) => {
-    if (!context) return;
+    if (!context) {
+      notify(SOURCE_BLOCKED);
+      return;
+    }
     try {
       const conflict = providerConflict(lockedProvider(context.doc), entry.provider);
       if (conflict) {
@@ -146,7 +151,10 @@ export function createCatalogActions({ context, commit, selectInserted, visibleA
     insert({ ...entry, name: "Boundary" }, "logical");
   };
   const drop = (payloadText: string, point: Point) => {
-    if (!context) return;
+    if (!context) {
+      notify(SOURCE_BLOCKED);
+      return;
+    }
     const payload = parseCatalogDragPayload(payloadText);
     if (!payload) return;
     const entry = getCatalogEntry(payload.type);
