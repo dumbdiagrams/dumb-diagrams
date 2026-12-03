@@ -1,13 +1,18 @@
 import { err, errAsync, ok, ResultAsync, type Result } from "neverthrow";
 
-import type { WorkspaceState } from "./workspace-model";
+import {
+  deserializeWorkspace,
+  normalizeWorkspaceState,
+  validateRestoredWorkspace,
+  type WorkspaceState,
+} from "./workspace-model";
 
 const DB_NAME = "dumb-diagrams-studio";
 const DB_VERSION = 1;
 const STORE_NAME = "workspace";
 const WORKSPACE_KEY = "current";
 const FALLBACK_KEY = "dumb-diagrams:workspace";
-const PENDING_WORKSPACE_KEY = "dumb-diagrams:workspace-pending";
+export const PENDING_WORKSPACE_KEY = "dumb-diagrams:workspace-pending";
 
 export type WorkspacePersistenceOutcome = {
   status: "ok" | "degraded";
@@ -51,6 +56,14 @@ export interface WorkspaceRestoreCodec {
   deserialize(raw: string): WorkspaceState | null;
   normalize(value: unknown): WorkspaceState | null;
   validate(workspace: WorkspaceState): WorkspaceState | null;
+}
+
+export function loadWorkspace(platform = createDefaultPersistencePlatform()) {
+  return loadPersistedWorkspace(platform, {
+    deserialize: deserializeWorkspace,
+    normalize: normalizeWorkspaceState,
+    validate: validateRestoredWorkspace,
+  });
 }
 
 export function loadPersistedWorkspace(
@@ -191,6 +204,22 @@ async function persistWorkspaceValue(
         warning: storageWarning(clear.error),
         errors: journalError ? [journalError, clear.error] : [clear.error],
       });
+    }
+    const previousFallback = readStorage(platform.fallback, FALLBACK_KEY, "fallback");
+    if (previousFallback.isOk() && previousFallback.value !== undefined && previousFallback.value !== serialized) {
+      const refresh = writeStorage(platform.fallback, FALLBACK_KEY, serialized, "fallback");
+      if (refresh.isErr()) {
+        // A known older fallback must not undo the committed revision during a later outage.
+        try {
+          platform.fallback.removeItem(FALLBACK_KEY);
+        } catch {
+          return ok({
+            status: "degraded",
+            warning: "Browser recovery storage could not be updated. Save your diagrams to disk.",
+            errors: journalError ? [journalError, refresh.error] : [refresh.error],
+          });
+        }
+      }
     }
     return ok(
       journalError

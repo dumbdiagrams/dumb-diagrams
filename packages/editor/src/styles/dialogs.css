@@ -1087,6 +1087,10 @@
   margin-top: 20px;
 }
 
+.workspace-conflict-dialog .modal-actions-spread {
+  flex-wrap: wrap;
+}
+
 .confirm-dialog .modal-actions-spread button {
   width: auto;
   min-height: 36px;

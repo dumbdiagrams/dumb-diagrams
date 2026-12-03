@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { DIAGRAM_LIMITS, utf8ByteLength } from "@dumb-diagrams/runtime/core";
 
@@ -22,27 +22,16 @@ import {
   closeWorkspaceTabs,
   createWorkspaceState,
   createWorkspaceTab,
-  deserializeWorkspace,
   duplicateFilename,
-  isTabDirty,
   MAX_WORKSPACE_TABS,
-  normalizeWorkspaceState,
   restoreWorkspaceTab,
-  serializeWorkspace,
-  validateRestoredWorkspace,
   type WorkspaceModelOptions,
   type WorkspacePreviewMap,
   type WorkspaceState,
   type WorkspaceTab,
 } from "./workspace-model";
-import {
-  createDefaultPersistencePlatform,
-  loadPersistedWorkspace as loadPersistedWorkspaceWithCodec,
-  persistWorkspace,
-  persistWorkspaceJournal,
-  storageWarning,
-} from "./workspace-persistence";
-import type { WorkspaceLoadOutcome, WorkspacePersistencePlatform } from "./workspace-persistence";
+import { useWorkspacePersistence } from "./use-workspace-persistence";
+import type { WorkspacePersistencePlatform } from "./workspace-persistence";
 
 export type {
   StorageError,
@@ -70,7 +59,11 @@ export {
   restoreWorkspaceTab,
   serializeWorkspace,
 } from "./workspace-model";
-export { persistWorkspace, persistWorkspaceJournal } from "./workspace-persistence";
+export {
+  loadWorkspace as loadPersistedWorkspace,
+  persistWorkspace,
+  persistWorkspaceJournal,
+} from "./workspace-persistence";
 export type {
   DocumentOrigin,
   WorkspacePreviewMap,
@@ -83,34 +76,25 @@ export interface WorkspaceOptions extends WorkspaceModelOptions {
   persistencePlatform?: WorkspacePersistencePlatform;
 }
 
-const WORKSPACE_PERSIST_DEBOUNCE_MS = 350;
-
-type PendingPersistence = {
-  workspace: WorkspaceState;
-  serialized?: string;
-  journal?: ReturnType<typeof persistWorkspaceJournal>;
-};
-
 export function useWorkspace(options: WorkspaceOptions) {
   const [initialState] = useState(() => createWorkspaceState(options));
   const [workspace, setWorkspace] = useState<WorkspaceState>(initialState);
   const workspaceRef = useRef(workspace);
   workspaceRef.current = workspace;
-  const persistencePlatformRef = useRef(options.persistencePlatform ?? createDefaultPersistencePlatform());
   const historiesRef = useRef(new Map<string, DocumentHistory>());
-  const persistenceAtRiskRef = useRef(false);
-  const persistTimerRef = useRef<number | null>(null);
-  const pendingPersistRef = useRef<PendingPersistence | null>(null);
-  const persistInFlightRef = useRef(false);
-  const persistenceStoppedRef = useRef(false);
   const [historyVersion, setHistoryVersion] = useState(0);
-  const [ready, setReady] = useState(false);
-  const [persistenceWarning, setPersistenceWarning] = useState<string | null>(null);
-
-  const reportPersistenceWarning = useCallback((warning: string | undefined) => {
-    if (!warning || persistenceStoppedRef.current) return;
-    setPersistenceWarning((current) => current ?? warning);
+  const restore = useCallback((next: WorkspaceState) => {
+    historiesRef.current = new Map(next.tabs.map((tab) => [tab.id, createHistory()]));
+    workspaceRef.current = next;
+    setWorkspace(next);
   }, []);
+  const persistence = useWorkspacePersistence(
+    initialState,
+    workspace,
+    workspaceRef,
+    restore,
+    options.persistencePlatform,
+  );
 
   const touchHistory = useCallback(() => {
     setHistoryVersion((current) => current + 1);
@@ -124,79 +108,6 @@ export function useWorkspace(options: WorkspaceOptions) {
     return next;
   }, []);
 
-  const flushPendingPersist = useCallback(() => {
-    if (persistTimerRef.current !== null) {
-      window.clearTimeout(persistTimerRef.current);
-      persistTimerRef.current = null;
-    }
-    const pending = pendingPersistRef.current;
-    pendingPersistRef.current = null;
-    if (!pending) return;
-    const serialized = pending.serialized ?? serializeWorkspace(pending.workspace);
-    if (utf8ByteLength(serialized) > DIAGRAM_LIMITS.workspaceBytes) {
-      persistenceAtRiskRef.current = true;
-      reportPersistenceWarning("Workspace is too large to persist; edits remain local and may not survive reload.");
-      return;
-    }
-    // Keep a synchronous write-ahead snapshot so an immediate reload cannot
-    // outrun the debounced IndexedDB transaction (notably in WebKit).
-    const journal = pending.journal ?? persistWorkspaceJournal(serialized, persistencePlatformRef.current);
-    if (journal.isErr()) {
-      persistenceAtRiskRef.current = true;
-      reportPersistenceWarning(storageWarning(journal.error));
-    }
-
-    const next: PendingPersistence = { workspace: pending.workspace, serialized, journal };
-    if (persistInFlightRef.current) {
-      // Keep only the newest completed journal snapshot while IndexedDB is
-      // stalled. The older write will not clear it because persistence compares
-      // the journal contents before removing the key.
-      pendingPersistRef.current = next;
-      return;
-    }
-
-    const run = (item: PendingPersistence) => {
-      if (persistenceStoppedRef.current) return;
-      persistInFlightRef.current = true;
-      void persistWorkspace(item.workspace, item.serialized!, persistencePlatformRef.current, item.journal!)
-        .match(
-          (outcome) => {
-            if (persistenceStoppedRef.current) return;
-            // A journal failure was already surfaced synchronously above;
-            // keep the queued result for diagnostics without duplicating it.
-            const isCurrent = workspaceRef.current === item.workspace && !pendingPersistRef.current;
-            if (isCurrent) {
-              persistenceAtRiskRef.current = outcome.status !== "ok";
-            }
-            if (isCurrent && item.journal!.isOk()) reportPersistenceWarning(outcome.warning);
-          },
-          (error) => {
-            if (persistenceStoppedRef.current || workspaceRef.current !== item.workspace) return;
-            persistenceAtRiskRef.current = true;
-            reportPersistenceWarning(storageWarning(error));
-          },
-        )
-        .catch((cause: unknown) => {
-          if (persistenceStoppedRef.current || workspaceRef.current !== item.workspace) return;
-          console.error("Workspace persistence failed unexpectedly", cause);
-          persistenceAtRiskRef.current = true;
-          reportPersistenceWarning(
-            "Workspace persistence failed unexpectedly; edits may not survive reload. Save your diagrams to disk.",
-          );
-        })
-        .finally(() => {
-          persistInFlightRef.current = false;
-          if (persistenceStoppedRef.current) return;
-          const queued = pendingPersistRef.current;
-          if (!queued?.serialized || !queued.journal) return;
-          pendingPersistRef.current = null;
-          run(queued);
-        });
-    };
-
-    run(next);
-  }, [reportPersistenceWarning]);
-
   const updateWorkspace = useCallback((change: (current: WorkspaceState) => WorkspaceState) => {
     // Keep the ref in lockstep with queued updates. Pointer gestures can
     // commit a preview and finish their transaction in the same event; a
@@ -206,84 +117,6 @@ export function useWorkspace(options: WorkspaceOptions) {
     workspaceRef.current = next;
     setWorkspace(next);
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    void (async () => {
-      const result = await loadPersistedWorkspace(persistencePlatformRef.current);
-      if (cancelled) return;
-      let outcome: WorkspaceLoadOutcome | undefined;
-      if (result.isOk()) {
-        outcome = result.value;
-        reportPersistenceWarning(outcome.warning);
-      } else {
-        persistenceAtRiskRef.current = true;
-        reportPersistenceWarning(storageWarning(result.error));
-      }
-      if (outcome?.status === "degraded" && outcome.workspace === null) {
-        persistenceAtRiskRef.current = true;
-      }
-      const next = outcome?.workspace ?? initialState;
-      historiesRef.current = new Map(next.tabs.map((tab) => [tab.id, createHistory()]));
-      workspaceRef.current = next;
-      setWorkspace(next);
-      setReady(true);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [initialState, reportPersistenceWarning]);
-
-  useEffect(() => {
-    if (!ready) return;
-    pendingPersistRef.current = { workspace };
-    if (persistTimerRef.current !== null) {
-      window.clearTimeout(persistTimerRef.current);
-    }
-    persistTimerRef.current = window.setTimeout(flushPendingPersist, WORKSPACE_PERSIST_DEBOUNCE_MS);
-
-    return () => {
-      if (persistTimerRef.current !== null) {
-        window.clearTimeout(persistTimerRef.current);
-        persistTimerRef.current = null;
-      }
-    };
-  }, [flushPendingPersist, ready, workspace]);
-
-  useEffect(() => {
-    persistenceStoppedRef.current = false;
-    const flushWhenHidden = () => {
-      if (document.visibilityState === "hidden") flushPendingPersist();
-    };
-    window.addEventListener("pagehide", flushPendingPersist);
-    document.addEventListener("visibilitychange", flushWhenHidden);
-    return () => {
-      window.removeEventListener("pagehide", flushPendingPersist);
-      document.removeEventListener("visibilitychange", flushWhenHidden);
-      if (persistTimerRef.current !== null) {
-        window.clearTimeout(persistTimerRef.current);
-        persistTimerRef.current = null;
-      }
-      pendingPersistRef.current = null;
-      persistenceStoppedRef.current = true;
-    };
-  }, [flushPendingPersist]);
-
-  useEffect(() => {
-    const warnAboutAtRiskDrafts = (event: BeforeUnloadEvent) => {
-      if (!workspaceRef.current.tabs.some((tab) => isTabDirty(tab))) return;
-      // Capture the latest source draft in the synchronous journal before
-      // deciding whether an exit warning is needed.
-      flushPendingPersist();
-      if (!persistenceAtRiskRef.current) return;
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warnAboutAtRiskDrafts);
-    return () => window.removeEventListener("beforeunload", warnAboutAtRiskDrafts);
-  }, [flushPendingPersist]);
 
   const activeTab = workspace.tabs.find((tab) => tab.id === workspace.activeTabId) ?? workspace.tabs[0]!;
 
@@ -711,7 +544,7 @@ export function useWorkspace(options: WorkspaceOptions) {
   const canRedo = historyVersion >= 0 && canRedoHistory(activeHistory, activeTab.source);
 
   return {
-    ready,
+    ...persistence,
     tabs: workspace.tabs,
     activeTab,
     activeTabId: workspace.activeTabId,
@@ -748,14 +581,5 @@ export function useWorkspace(options: WorkspaceOptions) {
     markSaved,
     markTabSaved,
     setTabFilename,
-    persistenceWarning,
   };
-}
-
-export function loadPersistedWorkspace(platform = createDefaultPersistencePlatform()) {
-  return loadPersistedWorkspaceWithCodec(platform, {
-    deserialize: deserializeWorkspace,
-    normalize: normalizeWorkspaceState,
-    validate: validateRestoredWorkspace,
-  });
 }

@@ -72,3 +72,5 @@ Changes from your agent or another editor appear automatically after about 1.5 s
 Wait for **Live** before closing. If the status stays **Unsaved**, use **Save** to grant access and write pending changes.
 
 **Browser only** means the tab is a snapshot. Use **Save As** to link a writable file; browsers without file linking download changes instead. Recovered tabs need linking again after a browser restart. Browser recovery can be lost when site data is cleared, so keep important work in `.dgm` files.
+
+If another browser tab saves a newer workspace, Studio asks which workspace to open. **Keep editing here** keeps your drafts in the current browser tab. Use **Review workspace** to reopen the prompt. Download any drafts you want to keep before you choose **Open newer workspace** or close the tab.

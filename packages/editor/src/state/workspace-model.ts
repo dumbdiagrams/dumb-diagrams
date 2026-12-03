@@ -24,6 +24,7 @@ export interface WorkspaceTab {
 
 export interface WorkspaceState {
   version: 1;
+  revision?: string;
   tabs: WorkspaceTab[];
   activeTabId: string;
   recentlyClosed: WorkspaceTab[];
@@ -222,7 +223,26 @@ export function normalizeWorkspaceState(input: unknown): WorkspaceState | null {
         .filter((tab): tab is WorkspaceTab => Boolean(tab))
     : [];
 
-  return { version: 1, tabs, activeTabId, recentlyClosed };
+  const revision = typeof raw.revision === "string" && raw.revision.length <= 128 ? raw.revision : undefined;
+  return { version: 1, ...(revision ? { revision } : {}), tabs, activeTabId, recentlyClosed };
+}
+
+export function sameWorkspaceDocuments(a: WorkspaceState, b: WorkspaceState): boolean {
+  const sameTabs = (left: WorkspaceTab[], right: WorkspaceTab[]) =>
+    left.length === right.length &&
+    left.every((tab, index) => {
+      const other = right[index]!;
+      return (
+        tab.id === other.id &&
+        tab.source === other.source &&
+        tab.savedSource === other.savedSource &&
+        tab.initialSource === other.initialSource &&
+        tab.filename === other.filename &&
+        tab.origin === other.origin &&
+        tab.closedAt === other.closedAt
+      );
+    });
+  return sameTabs(a.tabs, b.tabs) && sameTabs(a.recentlyClosed, b.recentlyClosed);
 }
 
 export function serializeWorkspace(state: WorkspaceState): string {

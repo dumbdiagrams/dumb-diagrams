@@ -31,6 +31,7 @@ type FileActionsOptions = {
   onExternalReload: (tabId: string, source: string, filename: string) => void;
   canAutoReloadTab?: (tabId: string) => boolean;
   canAutoSaveTab?: (tabId: string) => boolean;
+  isSwitchingWorkspace?: () => boolean;
 };
 
 const AUTOSAVE_PREFERENCE_KEY = "dumb-diagrams:auto-save:v1";
@@ -83,6 +84,7 @@ export function useFileActions({
   onExternalReload,
   canAutoReloadTab,
   canAutoSaveTab,
+  isSwitchingWorkspace,
 }: FileActionsOptions) {
   const handles = useRef(new Map<string, FileSystemHandleLike>());
   const tabsRef = useRef(tabs);
@@ -97,6 +99,7 @@ export function useFileActions({
     onExternalReload,
     canAutoReloadTab,
     canAutoSaveTab,
+    isSwitchingWorkspace,
   });
   callbacksRef.current = {
     sourceIsValid,
@@ -106,6 +109,7 @@ export function useFileActions({
     onExternalReload,
     canAutoReloadTab,
     canAutoSaveTab,
+    isSwitchingWorkspace,
   };
   const [autoSaveEnabled, setAutoSaveEnabledState] = useState(readAutoSavePreference);
   const [publishedSyncByTab, setFileSyncByTab] = useState<FileSyncByTab>({});
@@ -155,7 +159,11 @@ export function useFileActions({
               const result = await saveExistingFileHandle(handle, source, latestTab.savedSource, {
                 isCurrent: () => {
                   const current = tabsRef.current.find((candidate) => candidate.id === tabId);
-                  return handles.current.get(tabId) === handle && current?.source === source;
+                  return (
+                    !callbacksRef.current.isSwitchingWorkspace?.() &&
+                    handles.current.get(tabId) === handle &&
+                    current?.source === source
+                  );
                 },
               });
               if (result.status === "saved" || (result.status === "error" && result.committed)) {
@@ -256,8 +264,11 @@ export function useFileActions({
   useEffect(() => {
     const controller = autosaveRef.current!;
     if (typeof window === "undefined") return;
-    const flush = () => controller.flush();
+    const flush = () => {
+      if (!callbacksRef.current.isSwitchingWorkspace?.()) controller.flush();
+    };
     const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (callbacksRef.current.isSwitchingWorkspace?.()) return;
       const hasLinkedDirty = tabsRef.current.some(
         (tab) => handles.current.has(tab.id) && tab.source !== tab.savedSource,
       );

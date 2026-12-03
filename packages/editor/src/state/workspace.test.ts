@@ -280,6 +280,18 @@ describe("workspace state", () => {
     expect(fallback.values.get("dumb-diagrams:workspace")).toBe(serializeWorkspace(workspace));
   });
 
+  it("refreshes the existing fallback once IndexedDB commits a newer workspace", async () => {
+    const old = sampleWorkspace();
+    const fallback = createStorage({ "dumb-diagrams:workspace": serializeWorkspace(old) });
+    const platform = createPersistencePlatform({ fallback: fallback.storage });
+    const workspace = { ...old, revision: "newer" };
+
+    const saved = await persistWorkspace(workspace, serializeWorkspace(workspace), platform);
+    expect(saved.isOk()).toBe(true);
+    const restored = await loadPersistedWorkspace(platform);
+    expect(restored._unsafeUnwrap().workspace?.revision).toBe("newer");
+  });
+
   it("does not clear a newer journal when an older IndexedDB write finishes", async () => {
     const oldWorkspace = sampleWorkspace();
     const journal = createStorage({ "dumb-diagrams:workspace-pending": "old" });

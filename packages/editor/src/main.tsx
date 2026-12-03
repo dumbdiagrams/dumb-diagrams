@@ -348,6 +348,11 @@ function App() {
     markTabSaved,
     setTabFilename,
     persistenceWarning,
+    workspaceConflict,
+    dismissWorkspaceConflict,
+    reviewWorkspaceConflict,
+    isSwitchingWorkspace,
+    openNewerWorkspace,
   } = useWorkspace({
     initialSource: BLANK_SOURCE,
     initialSavedSource: BLANK_SOURCE,
@@ -530,12 +535,14 @@ function App() {
       tabs,
       tabLabel,
       sourceIsValid,
+      isSwitchingWorkspace,
       onMessage: setToast,
       onSaved: (tabId, savedSource, filename, options) => {
         markTabSaved(tabId, savedSource, filename, { commitDraft: !options?.automatic });
       },
       onConflict: setFileConflictRequest,
-      canAutoSaveTab: (tabId) => tabId !== activeTabRef.current || !fileSyncPointerDownRef.current,
+      canAutoSaveTab: (tabId) =>
+        !isSwitchingWorkspace() && (tabId !== activeTabRef.current || !fileSyncPointerDownRef.current),
       canAutoReloadTab: (tabId) => {
         if (tabId !== activeTabRef.current) return true;
         return (
@@ -2285,6 +2292,11 @@ function App() {
                 )}
               </>
             )}
+            {workspaceConflict === "dismissed" && (
+              <button type="button" className="text-button" onClick={reviewWorkspaceConflict}>
+                Review workspace
+              </button>
+            )}
             {persistenceWarning && (
               <button
                 type="button"
@@ -2956,6 +2968,38 @@ function App() {
         )}
 
         <SaveAsDialog ref={saveAsDialogRef} onSave={saveAs} onLimitExceeded={notifySaveAsLimit} />
+
+        <Modal
+          open={workspaceConflict === "open"}
+          title="Workspace changed in another tab"
+          onClose={dismissWorkspaceConflict}
+          className="confirm-dialog workspace-conflict-dialog"
+          width={500}
+        >
+          <div className="confirm-modal">
+            <p>
+              Another browser tab saved a newer workspace. You can continue with the drafts in this tab or replace them
+              with the newer workspace. Download any drafts you want to keep before switching or closing this tab.
+            </p>
+            <div className="modal-actions modal-actions-spread">
+              <button type="button" className="text-button" onClick={exportCurrentSource}>
+                Download current diagram
+              </button>
+              <button type="button" className="secondary-button" data-autofocus onClick={dismissWorkspaceConflict}>
+                Keep editing here
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  if (!openNewerWorkspace()) setToast("Could not clear this tab’s recovery copy.");
+                }}
+              >
+                Open newer workspace
+              </button>
+            </div>
+          </div>
+        </Modal>
 
         <Modal
           open={Boolean(requestedCloseTab)}
