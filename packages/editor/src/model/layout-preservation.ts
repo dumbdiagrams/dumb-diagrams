@@ -45,12 +45,13 @@ export function reconcileManualRouteMoves(beforeDoc: DiagramDocument, afterDoc: 
   const nodeDelta = (id: string) =>
     labelOnlyMoves.has(id) ? { dx: 0, dy: 0 } : placeDelta(beforePlaces[id], afterView.places[id]);
   const next = cloneDocument(afterDoc);
+  dropOrphanedRoutes(beforeDoc, next);
   const routes = getDefaultView(next).routes;
 
   for (const edge of afterDoc.edges) {
     const beforeEdge = beforeEdges.get(edge.id);
     const beforeRoute = beforeView.routes[edge.id];
-    const afterRoute = afterView.routes[edge.id];
+    const afterRoute = routes[edge.id];
     if (!beforeEdge || !beforeRoute?.pin || !afterRoute?.pin) continue;
     if (!sameEdgeRelationship(beforeEdge, edge)) continue;
     if (!sameRouteGeometry(beforeRoute, afterRoute)) continue;
@@ -72,6 +73,24 @@ export function reconcileManualRouteMoves(beforeDoc: DiagramDocument, afterDoc: 
     routes[edge.id] = shifted;
   }
   return next;
+}
+
+/**
+ * Edge ids are reused, so a deleted connector must take its path with it. A new connector that finds
+ * a path already waiting under its id, left behind by an earlier one, starts without it.
+ */
+function dropOrphanedRoutes(beforeDoc: DiagramDocument, next: DiagramDocument): void {
+  const beforeIds = new Set(beforeDoc.edges.map((edge) => edge.id));
+  const nextIds = new Set(next.edges.map((edge) => edge.id));
+  for (const view of next.views) {
+    for (const id of beforeIds) if (!nextIds.has(id)) delete view.routes[id];
+    const earlier = beforeDoc.views.find((candidate) => candidate.id === view.id);
+    for (const id of nextIds) {
+      const waiting = earlier?.routes[id];
+      const route = view.routes[id];
+      if (!beforeIds.has(id) && waiting && route && sameRouteGeometry(waiting, route)) delete view.routes[id];
+    }
+  }
 }
 
 function sameDeltaWithinRounding(a: { dx: number; dy: number }, b: { dx: number; dy: number }): boolean {

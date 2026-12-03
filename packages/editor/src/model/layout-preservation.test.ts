@@ -7,6 +7,7 @@ import {
 } from "@dumb-diagrams/runtime/core";
 
 import { getAnnotationBounds } from "@dumb-diagrams/runtime/render";
+import { parseDgmResult } from "@dumb-diagrams/runtime/dsl";
 import { compileDocument } from "../diagram-compiler";
 import { preserveManualLayout, preserveUnplacedManualLayout, reconcileManualRouteMoves } from "./layout-preservation";
 
@@ -341,5 +342,43 @@ describe("annotation layout preservation", () => {
       expect(getAnnotationBounds(preserved, compilation.layout, annotation.id)).toEqual(bounds);
     }
     expect(getDefaultView(doc).annotations?.callout).toBeUndefined();
+  });
+});
+
+describe("a reused connector id", () => {
+  const SOURCE = `dgm 1
+diagram routes {
+  grammar aws
+  aws.aws-lambda a
+  aws.dynamodb b
+
+  a -> b
+}
+
+view default {
+  place a { x 0 y 0 pin manual }
+  place b { x 240 y 0 pin manual }
+  route a-b { point 48 24 point 120 200 point 240 24 mode manual pin }
+}
+`;
+  const original = () => parseDgmResult(SOURCE)._unsafeUnwrap();
+  const without = (doc: ReturnType<typeof original>) => ({ ...structuredClone(doc), edges: [] });
+
+  it("takes a deleted connector's path with it", () => {
+    const before = original();
+    expect(before.views[0]!.routes["a-b"]).toBeDefined();
+    expect(reconcileManualRouteMoves(before, without(before)).views[0]!.routes["a-b"]).toBeUndefined();
+  });
+
+  it("starts a new connector without a path left behind by an earlier one", () => {
+    const leftover = without(original());
+    const added = { ...structuredClone(leftover), edges: original().edges };
+    expect(reconcileManualRouteMoves(leftover, added).views[0]!.routes["a-b"]).toBeUndefined();
+  });
+
+  it("keeps a path that arrives together with a new connector", () => {
+    const before = without(original());
+    before.views[0]!.routes = {};
+    expect(reconcileManualRouteMoves(before, original()).views[0]!.routes["a-b"]?.points).toHaveLength(3);
   });
 });
