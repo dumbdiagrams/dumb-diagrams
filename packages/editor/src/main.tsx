@@ -162,7 +162,7 @@ import {
   IconRedo,
   IconUndo,
 } from "./ui/icons";
-import { ThemeControl } from "./ui/ThemeControl";
+import { ThemeControl, useTheme } from "./ui/ThemeControl";
 import { ToolDock, type ToolId } from "./ui/ToolDock";
 import { initTheme } from "./ui/theme";
 import { useDiagramCompilation } from "./use-diagram-compilation";
@@ -463,6 +463,7 @@ function App() {
   const [textAlign, setTextAlign] = useState<TextAlign>("left");
   const [toast, setToastMessage] = useState<string | null>(null);
   const [toastNonce, setToastNonce] = useState(0);
+  const themeControl = useTheme();
   const lastGoodRef = useRef<{
     tabId: string;
     compilation: { doc: DiagramDocument; layout: LayoutResult; svg: string };
@@ -1835,8 +1836,14 @@ function App() {
         ]);
       },
     },
-    { id: "command-new", label: "New diagram", section: "File", shortcut: "⌘N", onSelect: handleNewTab },
-    { id: "command-open", label: "Open .dgm", section: "File", shortcut: "⌘O", onSelect: () => void openFromDisk() },
+    { id: "command-new", label: "New diagram", section: "File", shortcut: "⌘N / Ctrl+N", onSelect: handleNewTab },
+    {
+      id: "command-open",
+      label: "Open .dgm",
+      section: "File",
+      shortcut: "⌘O / Ctrl+O",
+      onSelect: () => void openFromDisk(),
+    },
     {
       id: "command-reload-from-disk",
       label: "Reload from disk",
@@ -1848,7 +1855,7 @@ function App() {
       id: "command-save",
       label: "Save",
       section: "File",
-      shortcut: "⌘S",
+      shortcut: "⌘S / Ctrl+S",
       disabled: !currentSourceValid,
       onBlocked: () => setToast("Fix the source error before saving"),
       onSelect: saveActive,
@@ -1857,7 +1864,7 @@ function App() {
       id: "command-save-as",
       label: "Save As",
       section: "File",
-      shortcut: "⌘⇧S",
+      shortcut: "⌘⇧S / Ctrl+Shift+S",
       disabled: !currentSourceValid,
       onBlocked: () => setToast("Fix the source error before saving"),
       onSelect: openSaveAs,
@@ -1867,7 +1874,7 @@ function App() {
       id: "command-close-tab",
       label: "Close tab",
       section: "Workspace",
-      shortcut: "⌘W",
+      shortcut: "⌘W / Ctrl+W",
       disabled: isProtectedDefaultTab(tabs, BLANK_SOURCE, activeTab.id),
       onSelect: () => handleCloseTab(activeTab.id),
     },
@@ -1884,16 +1891,31 @@ function App() {
       section: "Workspace",
       onSelect: () => setRecycleBinOpen(true),
     },
+    {
+      id: "command-export",
+      label: "Export…",
+      section: "File",
+      disabled: !currentSourceValid,
+      onSelect: () => setExportDialogFormat("svg"),
+    },
     { id: "command-examples", label: "Browse examples", section: "Help", onSelect: () => setExamplesOpen(true) },
+    { id: "command-shortcuts", label: "Keyboard shortcuts", section: "Help", onSelect: () => setHelpOpen(true) },
     { id: "command-support", label: "Support Dumb Diagrams", section: "Help", onSelect: () => setSupportOpen(true) },
     { id: "command-help", label: "Open help", section: "Help", onSelect: () => setHelpOpen(true) },
-    { id: "command-undo", label: "Undo", section: "Edit", shortcut: "⌘Z", disabled: !canUndo, onSelect: undo },
-    { id: "command-redo", label: "Redo", section: "Edit", shortcut: "⌘⇧Z", disabled: !canRedo, onSelect: redo },
+    { id: "command-undo", label: "Undo", section: "Edit", shortcut: "⌘Z / Ctrl+Z", disabled: !canUndo, onSelect: undo },
+    {
+      id: "command-redo",
+      label: "Redo",
+      section: "Edit",
+      shortcut: "⌘⇧Z / Ctrl+Shift+Z",
+      disabled: !canRedo,
+      onSelect: redo,
+    },
     {
       id: "command-copy",
       label: "Copy selection",
       section: "Edit",
-      shortcut: "⌘C",
+      shortcut: "⌘C / Ctrl+C",
       disabled: selection.length === 0,
       onSelect: () => void copySelection(),
     },
@@ -1901,7 +1923,7 @@ function App() {
       id: "command-cut",
       label: "Cut selection",
       section: "Edit",
-      shortcut: "⌘X",
+      shortcut: "⌘X / Ctrl+X",
       disabled: selection.length === 0,
       onSelect: () => void cutSelection(),
     },
@@ -1909,7 +1931,7 @@ function App() {
       id: "command-paste",
       label: "Paste selection",
       section: "Edit",
-      shortcut: "⌘V",
+      shortcut: "⌘V / Ctrl+V",
       disabled: !compiled.ok,
       onSelect: () => void pasteSelection(),
     },
@@ -1917,7 +1939,7 @@ function App() {
       id: "command-duplicate-selection",
       label: "Duplicate selection",
       section: "Edit",
-      shortcut: "⌘D",
+      shortcut: "⌘D / Ctrl+D",
       disabled: selection.length === 0,
       onSelect: () => duplicateCurrentSelection(),
     },
@@ -1970,6 +1992,12 @@ function App() {
       section: "View",
       disabled: documentCommands.autoFixing,
       onSelect: autoFix,
+    },
+    {
+      id: "command-theme",
+      label: `Switch to ${themeControl.nextTheme} theme`,
+      section: "View",
+      onSelect: themeControl.toggleTheme,
     },
     { id: "command-fit", label: "Fit to screen", section: "View", onSelect: () => fitRef.current?.() },
     {
@@ -2490,7 +2518,7 @@ function App() {
             canCloseTab={(tab) => !isProtectedDefaultTab(tabs, BLANK_SOURCE, tab.id)}
           />
           <nav className="studio-tabbar-actions" aria-label="Studio menu">
-            <ThemeControl />
+            <ThemeControl {...themeControl} />
             {HOSTED_STUDIO && <HostedPrivacyTrigger onOpen={() => setHostedPrivacyOpen(true)} />}
             <TopMenu label="Help" Icon={IconHelp} items={helpMenuItems} />
           </nav>
