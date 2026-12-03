@@ -264,4 +264,31 @@
   .welcome-title {
     font-size: 30px;
   }
+
+  /* One column is taller than short windows, so the actions stick to the bottom of the dialog. */
+  .welcome-side {
+    display: contents;
+  }
+
+  .welcome-side > * {
+    margin: 16px 20px 0;
+  }
+
+  .welcome-side > :first-child {
+    margin-top: 0;
+  }
+
+  .welcome-side > .welcome-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 16px 0 0;
+    padding: 14px 20px;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    background: var(--surface-solid);
+  }
+
+  .welcome-side > .welcome-actions > * {
+    white-space: nowrap;
+  }
 }
