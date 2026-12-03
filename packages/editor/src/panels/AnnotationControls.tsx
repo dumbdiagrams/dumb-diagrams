@@ -87,6 +87,9 @@ export function NoteComposer({
   );
 }
 
+/** What the text composer starts with; typing replaces it. */
+export const DEFAULT_TEXT = "Text";
+
 export function TextComposer({
   value,
   font,
@@ -139,6 +142,15 @@ export function TextComposer({
             rows={5}
             placeholder="Type something…"
             onChange={(event) => onChange(event.target.value)}
+            // The ready-made word is selected on every visit, so a click cannot leave typing appended to it.
+            onFocus={(event) => {
+              if (event.currentTarget.value === DEFAULT_TEXT) event.currentTarget.select();
+            }}
+            onMouseUp={(event) => {
+              if (event.currentTarget.value !== DEFAULT_TEXT) return;
+              event.preventDefault();
+              event.currentTarget.select();
+            }}
             onKeyDown={(event) => {
               if ((event.metaKey || event.ctrlKey) && event.key === "Enter") onCreate();
             }}

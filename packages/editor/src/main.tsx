@@ -64,7 +64,7 @@ import { AnnotationInlineEditor } from "./canvas/AnnotationInlineEditor";
 import { ResourceInlineEditor } from "./canvas/ResourceInlineEditor";
 import { Inspector } from "./panels/Inspector";
 import { SelectionPanel } from "./panels/SelectionPanel";
-import { NoteComposer, TextComposer } from "./panels/AnnotationControls";
+import { DEFAULT_TEXT, NoteComposer, TextComposer } from "./panels/AnnotationControls";
 import { buildContextMenuItems } from "./panels/canvas-context-menu";
 import { rejectOversizedPaste } from "./ui/text-input";
 
@@ -457,7 +457,7 @@ function App() {
   const [titleDraft, setTitleDraft] = useState("");
   const [noteComposerStyle, setNoteComposerStyle] = useState<AnnotationStyle>("paper");
   const [noteComposerTheme, setNoteComposerTheme] = useState("");
-  const [textDraft, setTextDraft] = useState("Text");
+  const [textDraft, setTextDraft] = useState(DEFAULT_TEXT);
   const [textFont, setTextFont] = useState<TextFontFamily>("sans");
   const [textFontSize, setTextFontSize] = useState(14);
   const [textAlign, setTextAlign] = useState<TextAlign>("left");
@@ -1498,7 +1498,7 @@ function App() {
   };
 
   const openTextComposer = () => {
-    setTextDraft("Text");
+    setTextDraft(DEFAULT_TEXT);
     setTextFont("sans");
     setTextFontSize(14);
     setTextAlign("left");
