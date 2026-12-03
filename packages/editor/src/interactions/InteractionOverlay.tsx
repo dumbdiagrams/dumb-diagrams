@@ -435,7 +435,7 @@ function InteractionOverlayComponent({
     });
   };
 
-  const beginConnectorDrag = (event: React.PointerEvent<SVGCircleElement>, source: RewireTarget) => {
+  const beginConnectorDrag = (event: React.PointerEvent<SVGElement>, source: RewireTarget) => {
     const handle = event.currentTarget;
     const svg = handle.ownerSVGElement;
     const sourceNode = layout.nodes.find((node) => node.id === source.nodeId);
@@ -1301,7 +1301,7 @@ function InteractionOverlayComponent({
             )}
             {portPoints(node.icon).map(({ side, offset, point }) => (
               <g key={`${node.id}-${side}-${offset}`} className="port-control">
-                <circle
+                <ellipse
                   data-interactive
                   data-node-id={node.id}
                   data-port-side={side}
@@ -1311,9 +1311,7 @@ function InteractionOverlayComponent({
                     pendingPort?.nodeId === node.id && pendingPort.side === side && pendingPort.offset === offset
                   }
                   className="port-hit-area"
-                  cx={point.x}
-                  cy={point.y}
-                  r={PORT_HIT_RADIUS}
+                  {...portHitArea(node, side, point, zoom)}
                   onPointerDown={(event) => {
                     if (!isPrimaryPointerButton(event)) return;
                     event.stopPropagation();
@@ -1988,6 +1986,36 @@ function beginPointMove(
 
 /** Hit circles stay inside half the 12-unit spacing between neighbouring dots so they never overlap. */
 const PORT_HIT_RADIUS = 5.5;
+const PORT_MIN_REACH = 11;
+const PORT_MAX_REACH = 18;
+
+/**
+ * Ports sit close together along a side and close to the icon, which must stay draggable. So the
+ * target grows outward only, further when zoomed out, and not over the name that drags the item.
+ */
+export function portHitArea(
+  node: { icon: Rect; label: Rect },
+  side: Side,
+  point: { x: number; y: number },
+  zoom: number,
+) {
+  const { icon, label } = node;
+  const horizontal = side === "n" || side === "s";
+  const facesLabel = label.h > 0 && (side === "s" ? label.y > icon.y : side === "n" && label.y < icon.y);
+  const along = Math.max(PORT_HIT_RADIUS, (horizontal ? icon.w : icon.h) / 8);
+  const outward = facesLabel
+    ? PORT_HIT_RADIUS
+    : Math.min(PORT_MAX_REACH, Math.max(PORT_MIN_REACH, PORT_MIN_REACH / Math.max(zoom, 0.01)));
+  const depth = (outward + PORT_HIT_RADIUS) / 2;
+  const shift = (outward - PORT_HIT_RADIUS) / 2;
+  const direction = side === "n" || side === "w" ? -1 : 1;
+  return {
+    cx: horizontal ? point.x : point.x + direction * shift,
+    cy: horizontal ? point.y + direction * shift : point.y,
+    rx: horizontal ? along : depth,
+    ry: horizontal ? depth : along,
+  };
+}
 
 function portPoints(rect: { x: number; y: number; w: number; h: number }) {
   return portAnchors(rect);

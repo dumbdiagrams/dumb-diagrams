@@ -1313,7 +1313,9 @@ test("keeps rewired endpoints on explicit icon ports", async ({ page }) => {
 
   const port = page.locator('[data-node-id="api_alb"][data-port-side="w"][data-port-offset="0.25"]');
   await expect(port).toHaveCount(1);
-  const portPoint = await port.evaluate((element) => {
+  // The pointer target reaches further outward than inward, so the drawn dot marks the port.
+  const dot = port.locator("xpath=..").locator("[data-port-visual]");
+  const portPoint = await dot.evaluate((element) => {
     const circle = element as SVGCircleElement;
     const svg = circle.ownerSVGElement!;
     const circleBox = circle.getBoundingClientRect();
@@ -1324,7 +1326,7 @@ test("keeps rewired endpoints on explicit icon ports", async ({ page }) => {
       y: viewBox.y + ((circleBox.top + circleBox.height / 2 - svgBox.top) / svgBox.height) * viewBox.height,
     };
   });
-  const portBox = await port.boundingBox();
+  const portBox = await dot.boundingBox();
   expect(portBox).not.toBeNull();
   await page.mouse.move(portBox!.x + portBox!.width / 2, portBox!.y + portBox!.height / 2, { steps: 8 });
   const preview = page.locator(".rewire-preview.is-snapped");
@@ -1355,7 +1357,9 @@ test("snaps a rewired endpoint to the middle dot when the pointer lands slightly
 
   const port = page.locator('[data-node-id="api_alb"][data-port-side="w"][data-port-offset="0.5"]');
   await expect(port).toHaveCount(1);
-  const portBox = await port.boundingBox();
+  // The pointer target reaches further outward than inward, so the drawn dot marks the port.
+  const dot = port.locator("xpath=..").locator("[data-port-visual]");
+  const portBox = await dot.boundingBox();
   expect(portBox).not.toBeNull();
   const svgPoint = (clientX: number, clientY: number) =>
     port.evaluate(
@@ -1406,9 +1410,11 @@ test("infers the top face and previews the routed path when an endpoint is dropp
   const topPort = page.locator(
     '[data-quick-connect="client"] [data-port-side="n"][data-port-offset="0.5"]',
   );
-  const topPortBox = await topPort.boundingBox();
+  // The pointer target reaches further outward than inward, so the drawn dot marks the port.
+  const topDot = topPort.locator("xpath=..").locator("[data-port-visual]");
+  const topPortBox = await topDot.boundingBox();
   expect(topPortBox).not.toBeNull();
-  const expectedTop = await topPort.evaluate((element) => {
+  const expectedTop = await topDot.evaluate((element) => {
     const circle = element as SVGCircleElement;
     const svg = circle.ownerSVGElement!;
     const circleBox = circle.getBoundingClientRect();
