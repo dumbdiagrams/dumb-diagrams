@@ -649,6 +649,13 @@ body,
   cursor: not-allowed;
 }
 
+@media (max-width: 900px), (pointer: coarse) {
+  .app .edge-color-option .edge-color-swatch {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 .app .recycle-bin-summary {
   display: -webkit-box;
   overflow: hidden;
