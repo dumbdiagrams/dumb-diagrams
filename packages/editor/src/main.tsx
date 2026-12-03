@@ -39,7 +39,7 @@ import type { Selection, SelectionItem } from "./model/types";
 import { readClipboardSelection, writeClipboardText } from "./state/clipboard-actions";
 import { importDocumentFiles, importSvgFile, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
-import { createCatalogActions, insertionPoint } from "./state/catalog-actions";
+import { createCatalogActions, insertionPoint, selectedBoundary } from "./state/catalog-actions";
 import { createCustomIconActions } from "./state/custom-icon-actions";
 import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
 import { documentIcons } from "./model/custom-icon-placement";
@@ -156,7 +156,9 @@ import { ToolDock, type ToolId } from "./ui/ToolDock";
 import { initTheme } from "./ui/theme";
 import { useDiagramCompilation } from "./use-diagram-compilation";
 import { getCachedDiagramCompilation, type DiagramCompilation } from "./diagram-compiler";
-import { GRID_SIZE, leftStagingInsertionPoint, snapPoint } from "./grid.js";
+import { GRID_SIZE, snapPoint } from "./grid.js";
+import { visibleCanvasRect } from "./interactions/visible-canvas";
+import { insideStart, rootInsertionPoint, settleItems } from "./state/insertion-point";
 import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
 import "./styles.css";
 
@@ -1335,20 +1337,17 @@ function App() {
   const catalogActions = createCatalogActions({
     context: compiled.ok ? { doc: compiled.doc, layout: compiled.layout, selection, snapToGrid } : null,
     commit: updateDocument,
-    selectInserted: (item, options) => {
-      editorSelection.selectInserted(item);
-      if (!options?.keepTool) setTool("select");
-    },
+    // The drawer stays open so several items can be added in a row.
+    selectInserted: editorSelection.selectInserted,
+    visibleArea: visibleCanvasRect,
     notify: setToast,
   });
   const { addCatalogResource, addCatalogGroup, addBoundary } = catalogActions;
   const placeIcons = createCustomIconActions({
     context: compiled.ok ? { doc: compiled.doc, layout: compiled.layout, selection, snapToGrid } : null,
     commit: updateDocument,
-    selectInserted: (items, { dropped }) => {
-      setSelection(items);
-      if (!dropped) setTool("select");
-    },
+    selectInserted: setSelection,
+    visibleArea: visibleCanvasRect,
     notify: setToast,
   });
 
@@ -1415,7 +1414,7 @@ function App() {
     const size = annotationSize(style);
     const at = dropPoint
       ? snapPoint({ x: dropPoint.x - size.w / 2, y: dropPoint.y - size.h / 2 }, snapToGrid)
-      : snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, size.w), snapToGrid);
+      : snapPoint(rootInsertionPoint(compiled.doc, compiled.layout, size.w, size, visibleCanvasRect()), snapToGrid);
     const result =
       style === "text"
         ? addText(compiled.doc, "Text", at, { font: "sans", fontSize: 14, align: "left" })
@@ -1445,7 +1444,10 @@ function App() {
       setToast("Enter some text before placing it");
       return;
     }
-    const at = snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, 240), snapToGrid);
+    const at = snapPoint(
+      rootInsertionPoint(compiled.doc, compiled.layout, 240, annotationSize("text"), visibleCanvasRect()),
+      snapToGrid,
+    );
     const result = addText(compiled.doc, text, at, {
       font: textFont,
       fontSize: textFontSize,
@@ -2484,12 +2486,12 @@ function App() {
                 if (!compiled.ok) return;
                 const tabId = activeTabId;
                 const originalSource = sourceRef.current;
-                const parent =
-                  primarySelection(selection)?.kind === "group" ? primarySelection(selection)!.id : undefined;
+                const parent = selectedBoundary(compiled.doc, selection);
+                const size = { w: 96, h: 96 };
                 const at = snapPoint(
                   parent
-                    ? insertionPoint(compiled.layout, parent)
-                    : leftStagingInsertionPoint(compiled.doc, compiled.layout, 240),
+                    ? insideStart(compiled.layout, parent, size, true, snapToGrid)
+                    : rootInsertionPoint(compiled.doc, compiled.layout, 240, size, visibleCanvasRect()),
                   snapToGrid,
                 );
                 const result = await importSvgFile(file, compiled.doc, parent, at);
@@ -2499,8 +2501,10 @@ function App() {
                   setToast(result.error.message);
                   return;
                 }
-                if (!updateDocument(result.value.doc)) return;
-                setSelection([{ kind: "resource", id: result.value.id }]);
+                const { doc: added, id } = result.value;
+                const placed = parent ? settleItems(compiled.doc, compiled.layout, added, [id], parent) : added;
+                if (!updateDocument(placed)) return;
+                setSelection([{ kind: "resource", id }]);
                 setToast(`Imported ${shortName(file.name)}${result.value.convertedToPng ? " · converted to PNG" : ""}`);
               }}
             />

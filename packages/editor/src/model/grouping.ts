@@ -3,6 +3,7 @@ import { getDefaultView } from "@dumb-diagrams/runtime/core";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
 
 import { cloneDocument, collectChildren, uniqueId } from "./document-structure";
+import { grownBoundary } from "./placement";
 import type { Selection, SelectionItem } from "./types";
 
 /** Move an item between semantic groups while leaving all authored geometry absolute. */
@@ -157,7 +158,10 @@ export function groupSelection(
     const innerFirst = [...members.keys()].sort(
       (a, b) => Number(a === destinationId) - Number(b === destinationId) || area(rects.get(a)) - area(rects.get(b)),
     );
-    for (const boundaryId of innerFirst) growBoundariesAround(next, boundaryId, members.get(boundaryId)!, rects);
+    for (const boundaryId of innerFirst) {
+      const held = members.get(boundaryId)!.map((id) => rects.get(id)!);
+      growBoundariesAround(next, boundaryId, held, rects);
+    }
     return { doc: next, id: destinationId };
   }
 
@@ -299,31 +303,45 @@ function area(rect: Rect | undefined): number {
   return rect ? rect.w * rect.h : 0;
 }
 
+/** Grow boundaries, and those around them, until the items just placed in them are held. */
+export function growToHold(
+  doc: DiagramDocument,
+  placed: ReadonlyArray<{ parent: string | undefined; rect: Rect }>,
+  layout: LayoutResult,
+): DiagramDocument {
+  const next = cloneDocument(doc);
+  const rects = rectsById(layout);
+  const depth = (id: string | undefined): number => {
+    const seen = new Set<string>();
+    for (let current = id; current && !seen.has(current); current = next.groups.find((g) => g.id === current)?.parent)
+      seen.add(current);
+    return seen.size;
+  };
+  const parents = [...new Set(placed.flatMap((item) => (item.parent ? [item.parent] : [])))];
+  // Innermost first, so that each outer boundary measures its members at their grown size.
+  for (const parent of parents.sort((a, b) => depth(b) - depth(a))) {
+    const contents = placed.filter((item) => item.parent === parent).map((item) => item.rect);
+    growBoundariesAround(next, parent, contents, rects);
+  }
+  return next;
+}
+
 /** Widen the destination, then its ancestors, on any side an adopted item sticks out of. */
 function growBoundariesAround(
   doc: DiagramDocument,
   destinationId: string,
-  adoptedIds: readonly string[],
+  held: readonly Rect[],
   layoutById: Map<string, Rect>,
 ): void {
   const view = getDefaultView(doc);
-  let contents = adoptedIds.map((id) => layoutById.get(id)!);
+  let contents = held;
   let group = doc.groups.find((candidate) => candidate.id === destinationId);
   const visited = new Set<string>();
   while (group && !visited.has(group.id)) {
     visited.add(group.id);
     const current = layoutById.get(group.id);
     if (!current || contents.every((rect) => rectContainsRect(current, rect))) return;
-    const style = GROUP_STYLES[group.kind] ?? GROUP_STYLES.logical;
-    const minX = Math.min(...contents.map((rect) => rect.x));
-    const minY = Math.min(...contents.map((rect) => rect.y));
-    const maxX = Math.max(...contents.map((rect) => rect.x + rect.w));
-    const maxY = Math.max(...contents.map((rect) => rect.y + rect.h));
-    const x = minX < current.x ? minX - style.padding : current.x;
-    const y = minY < current.y ? minY - style.headerHeight - style.padding : current.y;
-    const right = maxX > current.x + current.w ? maxX + style.padding : current.x + current.w;
-    const bottom = maxY > current.y + current.h ? maxY + style.padding : current.y + current.h;
-    const grown = { x, y, w: right - x, h: bottom - y };
+    const grown = grownBoundary(group.kind, current, contents);
     // Pin existing contents so that moving the boundary's origin leaves them where they are.
     for (const id of collectDescendantIds(doc, group.id)) {
       const rect = layoutById.get(id);

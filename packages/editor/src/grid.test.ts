@@ -9,6 +9,7 @@ import { addResourceResult } from "./model/catalog-placement.js";
 import {
   GRID_SIZE,
   gridStep,
+  freeSlot,
   leftStagingInsertionPoint,
   snapDragDelta,
   snapLayoutToGrid,
@@ -166,5 +167,15 @@ describe("editor grid", () => {
     const layout = layoutDocument(doc);
 
     expect(leftStagingInsertionPoint(doc, layout, 240)).toEqual({ x: 48, y: 48 });
+  });
+});
+
+describe("freeSlot", () => {
+  it("never returns a spot that covers an existing item", () => {
+    const size = { w: 96, h: 96 };
+    const first = freeSlot([], { x: 48, y: 48 }, size)!;
+    const second = freeSlot([{ ...first, ...size }], { x: 48, y: 48 }, size)!;
+    expect(second.x).toBe(first.x);
+    expect(second.y).toBeGreaterThanOrEqual(first.y + size.h);
   });
 });

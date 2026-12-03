@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEmptyDocument, getDefaultView, type DiagramDocument } from "@dumb-diagrams/runtime/core";
 import type { SelectionItem } from "../model/types";
-import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { getCatalogEntry, listBrowsableAssets } from "@dumb-diagrams/runtime/catalog";
 import { printDgm } from "@dumb-diagrams/runtime/dsl";
 import { compileDiagramSource } from "../diagram-compiler";
 import { createCatalogActions } from "./catalog-actions";
@@ -11,7 +11,7 @@ function setup() {
   const compiled = compileDiagramSource(printDgm(doc), false);
   if (!compiled.ok) throw new Error("Fixture must compile");
   const commit = vi.fn<(doc: DiagramDocument) => boolean>(() => true);
-  const selectInserted = vi.fn<(item: SelectionItem, options?: { keepTool?: boolean }) => void>();
+  const selectInserted = vi.fn<(item: SelectionItem) => void>();
   const notify = vi.fn();
   return {
     doc,
@@ -68,15 +68,14 @@ describe("catalog insertion workflow", () => {
     expect(notify).toHaveBeenCalledWith("That catalog item is no longer available.");
   });
 
-  it("keeps the drawer tool open on drag-drop but leaves keepTool unset on click insertion", () => {
-    const { options, selectInserted } = setup();
-    const actions = createCatalogActions(options);
-    const entry = getCatalogEntry("aws.aws-lambda")!;
-
-    actions.addCatalogResource(entry);
-    expect(selectInserted.mock.calls[0]?.[1]).toEqual({ keepTool: undefined });
-
-    actions.drop(JSON.stringify({ type: entry.type, assetKind: entry.assetKind }), { x: 80, y: 80 });
-    expect(selectInserted.mock.calls[1]?.[1]).toEqual({ keepTool: true });
+  it("explains a second cloud provider in plain words without publishing", () => {
+    const { options, commit, notify } = setup();
+    createCatalogActions(options).addCatalogResource(getCatalogEntry("aws.aws-lambda")!);
+    const doc = commit.mock.calls[0]![0];
+    commit.mockClear();
+    const azure = listBrowsableAssets("azure", "resources")[0]!;
+    createCatalogActions({ ...options, context: { ...options.context, doc } }).addCatalogResource(azure);
+    expect(commit).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith("This diagram uses AWS. Remove its AWS items to add Azure ones.");
   });
 });

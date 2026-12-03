@@ -67,16 +67,20 @@ describe("pure clipboard model APIs", () => {
     expect(doc).toEqual(before);
   });
 
-  it("duplicates items without saved positions beside their originals, whatever the selection order", () => {
+  it("duplicates items without saved positions clear of their originals, keeping their arrangement", () => {
     const doc = automatic();
     const layout = layoutDocument(doc);
     for (const selection of [iotAndLambda, [...iotAndLambda].reverse()]) {
       const copy = duplicateSelectionResult(doc, selection, layout)._unsafeUnwrap();
       const places = getDefaultView(copy.doc).places;
-      for (const id of ["iot", "normalize"]) {
+      const [iot, normalize] = ["iot", "normalize"].map((id) => {
         const original = cornerOf(layout, id);
-        expect(places[`${id}-2`]).toMatchObject({ x: original.x + 24, y: original.y + 24 });
-      }
+        return { x: places[`${id}-2`]!.x! - original.x, y: places[`${id}-2`]!.y! - original.y };
+      });
+      expect(Math.abs(iot!.x - normalize!.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(iot!.y - normalize!.y)).toBeLessThanOrEqual(1);
+      const size = layout.nodes.find((node) => node.id === "iot")!.obstacle;
+      expect(Math.abs(iot!.x) >= size.w || Math.abs(iot!.y) >= size.h).toBe(true);
     }
   });
 

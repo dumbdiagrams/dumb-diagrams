@@ -20,6 +20,8 @@ import { resolveAnnotationBounds, sanitizeSvgResult } from "@dumb-diagrams/runti
 import { err, ok, type Result } from "neverthrow";
 
 import { collectChildren, cloneDocument, shiftedPlace, uniqueId } from "./document-structure";
+import { growToHold } from "./grouping";
+import { findFreeOffset, type Piece } from "./placement";
 import { isSelectionItem, type Selection } from "./types";
 
 export type ClipboardErrorCode =
@@ -149,13 +151,52 @@ function renderedPlaces(doc: DiagramDocument, layout: LayoutResult | undefined) 
   };
 }
 
-const DUPLICATE_OFFSET = 24;
-
-/** Copies sit just beside their originals, inside the same boundaries. */
+/** Copies go to the nearest free spot, inside the same boundaries as their originals, which grow if need be. */
 export function duplicateSelectionResult(doc: DiagramDocument, selection: Selection, layout: LayoutResult) {
-  return serializeClipboardResult(doc, selection, layout).andThen((payload) =>
-    insertClipboard(doc, payload, { offset: DUPLICATE_OFFSET }),
-  );
+  return serializeClipboardResult(doc, selection, layout).andThen((payload) => {
+    const pieces = duplicatedPieces(doc, selection, layout);
+    const offset = findFreeOffset(doc, layout, pieces);
+    return insertClipboard(doc, payload, { offset }).map((copy) => {
+      const held = pieces.map(({ parent, rect }) => ({
+        parent,
+        rect: { ...rect, x: rect.x + offset.x, y: rect.y + offset.y },
+      }));
+      return { ...copy, doc: growToHold(copy.doc, held, layout) };
+    });
+  });
+}
+
+/** Where the outermost selected items are drawn; whatever is inside them moves with them. */
+function duplicatedPieces(doc: DiagramDocument, selection: Selection, layout: LayoutResult): Piece[] {
+  const selected = new Set(selection.map((item) => item.id));
+  const items = new Map([...doc.groups, ...doc.resources].map((item) => [item.id, item]));
+  const carried = (id: string) => {
+    const seen = new Set<string>();
+    for (let parent = items.get(id)?.parent; parent && !seen.has(parent); parent = items.get(parent)?.parent) {
+      if (selected.has(parent)) return true;
+      seen.add(parent);
+    }
+    return false;
+  };
+  const notes = resolveAnnotationBounds(doc, layout);
+  return [...selected].flatMap((id) => {
+    const boundary = layout.groups.find((group) => group.id === id);
+    const rect = boundary?.bounds ?? layout.nodes.find((node) => node.id === id)?.obstacle ?? notes[id];
+    if (!rect || carried(id)) return [];
+    const onEdge = doc.groups.some((group) => group.borderChildren?.some((child) => child.id === id));
+    const centre = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+    const inside = new Set<string>([id]);
+    collectChildren(doc, id, inside);
+    const over = layout.groups.filter(
+      ({ id: other, bounds }) =>
+        !inside.has(other) &&
+        centre.x >= bounds.x &&
+        centre.x <= bounds.x + bounds.w &&
+        centre.y >= bounds.y &&
+        centre.y <= bounds.y + bounds.h,
+    );
+    return [{ rect, parent: onEdge ? undefined : items.get(id)?.parent, over: new Set(over.map((group) => group.id)) }];
+  });
 }
 
 /** Pastes with the top-left corner of the copied items at `at`. */
@@ -170,7 +211,7 @@ export function pasteClipboardResult(
 function insertClipboard(
   doc: DiagramDocument,
   payload: string,
-  target: { at: Point } | { offset: number },
+  target: { at: Point } | { offset: Point },
 ): ClipboardResult<ClipboardPasteResult> {
   if (utf8ByteLength(payload) > DIAGRAM_LIMITS.clipboardBytes) {
     return err(clipboardError("clipboard-too-large", "Clipboard payload exceeds the 512 KiB limit"));
@@ -209,7 +250,7 @@ function insertClipboard(
   const created: Selection = [];
   const { dx, dy } =
     "offset" in target
-      ? { dx: target.offset, dy: target.offset }
+      ? { dx: target.offset.x, dy: target.offset.y }
       : offsetTo(
           target.at,
           [...groups, ...resources, ...annotations].map((item) => item.place),

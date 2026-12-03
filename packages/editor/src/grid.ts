@@ -269,3 +269,53 @@ function collectSubtreeIds(doc: DiagramDocument, rootId: ID): Set<ID> {
   visit(rootId);
   return ids;
 }
+
+const SLOT_GAP = 16;
+const SLOT_COLUMNS = 8;
+
+function overlaps(a: Rect, b: Rect): boolean {
+  return (
+    a.x < b.x + b.w + SLOT_GAP && a.x + a.w + SLOT_GAP > b.x && a.y < b.y + b.h + SLOT_GAP && a.y + a.h + SLOT_GAP > b.y
+  );
+}
+
+/** First spot at or below `start` that covers nothing, moving a column over when one fills up. */
+export function freeSlot(
+  occupied: readonly Rect[],
+  start: { x: number; y: number },
+  size: { w: number; h: number },
+  { maxBottom = start.y + 640, maxRight = Infinity, direction = 1 as 1 | -1 } = {},
+): { x: number; y: number } | undefined {
+  for (let column = 0; column < SLOT_COLUMNS; column += 1) {
+    const x = start.x + direction * column * (size.w + SLOT_GAP * 2);
+    if (x + size.w > maxRight) break;
+    let y = start.y;
+    while (y + size.h <= maxBottom) {
+      const blockers = occupied.filter((rect) => overlaps({ x, y, ...size }, rect));
+      if (!blockers.length) return { x, y };
+      // Step in whole grid cells so snapping cannot push the item back onto its neighbour.
+      const below = Math.max(...blockers.map((rect) => rect.y + rect.h)) + SLOT_GAP;
+      y = Math.ceil(below / GRID_SIZE) * GRID_SIZE + GRID_SIZE;
+    }
+  }
+  return undefined;
+}
+
+export function occupiedRects(
+  doc: DiagramDocument,
+  layout: LayoutResult,
+  annotationSize: (id: ID) => { w: number; h: number },
+  ignore: ReadonlySet<ID> = new Set(),
+): Rect[] {
+  const places = getDefaultView(doc).annotations ?? {};
+  return [
+    ...layout.groups.filter((group) => !ignore.has(group.id)).map((group) => group.bounds),
+    ...layout.nodes.filter((node) => !ignore.has(node.id)).map((node) => node.obstacle),
+    ...doc.annotations.flatMap((annotation) => {
+      const place = places[annotation.id];
+      if (place?.x === undefined || place.y === undefined) return [];
+      const size = annotationSize(annotation.id);
+      return [{ x: place.x, y: place.y, w: place.w ?? size.w, h: place.h ?? size.h }];
+    }),
+  ];
+}
