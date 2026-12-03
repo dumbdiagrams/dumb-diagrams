@@ -16,6 +16,7 @@ import { LAYOUT_METRICS } from "./metrics.js";
 import { findDiagramRoots, orderRootsForFlow } from "./roots.js";
 import { childFlowLayers } from "./flow-layers.js";
 import { alignAutomaticIconCentres, isSimpleAutomaticGridFlow } from "./automatic-grid.js";
+import { estimateTextWidth } from "./text-metrics.js";
 
 interface Measured {
   w: number;
@@ -1391,7 +1392,7 @@ function storeGroupGeom(state: LayoutState, group: Group, x: number, y: number, 
     w: w - style.padding * 2,
     h: h - style.headerHeight - style.padding * 1.5,
   };
-  const textW = group.label.length * style.fontSize * 0.62;
+  const textW = estimateTextWidth(group.label, style.fontSize, 0.62);
   const labelW = Math.min(w, Math.max(80, style.iconSize + 12 + textW + 12));
   const labelRect: Rect = {
     x: labelPosition.endsWith("right") ? x + w - labelW : x,
@@ -1871,10 +1872,6 @@ function applyNodeSize(node: NodeGeom, width?: number, height?: number): void {
 function shiftRect(rect: Rect, dx: number, dy: number): void {
   rect.x += dx;
   rect.y += dy;
-}
-
-function estimateTextWidth(text: string, fontSize: number): number {
-  return text.length * fontSize * 0.55;
 }
 
 /**

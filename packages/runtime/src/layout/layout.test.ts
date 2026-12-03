@@ -311,6 +311,29 @@ describe("logical group layout", () => {
     );
   });
 
+  it("fits wide, combining, and mixed-direction boundary labels", () => {
+    const doc = createEmptyDocument("unicode-boundary-labels");
+    doc.resources = [resource("cjk-service", "cjk"), resource("mixed-service", "mixed")];
+    doc.groups = [
+      {
+        id: "cjk",
+        kind: "logical",
+        label: "漢".repeat(120),
+        children: ["cjk-service"],
+      },
+      {
+        id: "mixed",
+        kind: "logical",
+        label: "مرحبا 漢字 e\u0301",
+        children: ["mixed-service"],
+      },
+    ];
+
+    for (const group of layoutDocument(doc).groups) {
+      expect(group.labelRect!.x + group.labelRect!.w).toBeLessThanOrEqual(group.bounds.x + group.bounds.w);
+    }
+  });
+
   it("reserves decorated runs across mixed nested group kinds", () => {
     const doc = createEmptyDocument("mixed-nested-decorated-gap");
     doc.flow = "lr";

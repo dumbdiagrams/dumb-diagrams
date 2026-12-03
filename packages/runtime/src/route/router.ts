@@ -20,6 +20,7 @@ import { createPolylineDistance, distanceToPolyline, routePathBaseCost, ROUTE_PA
 import { routeVisibility } from "./visibility.js";
 import { boundaryStrokeRects } from "./decoration-obstacles.js";
 import { routeSimplificationCandidates } from "./path-refinement.js";
+import { estimateTextWidth } from "../layout/text-metrics.js";
 export {
   ROUTING_BUDGET_WARNING_CODE,
   ROUTING_BUDGET_WARNING_MESSAGE,
@@ -463,7 +464,7 @@ export function routeEdges(doc: DiagramDocument, layout: LayoutResult, options: 
     let labelReservation: ResolvedEdgeLabelPlacement | undefined;
     if (reservesLabelPocket) {
       const total = pathLength(points);
-      const textWidth = Math.max(16, edge.label!.length * 11 * 0.55);
+      const textWidth = Math.max(16, estimateTextWidth(edge.label!, 11));
       // Automatic contended labels reserve the target end of their route.
       // This leaves the source-side gutter available for sibling elbows while
       // guaranteeing a complete decoration run after those routes turn away.
@@ -2147,7 +2148,7 @@ function buildGroupBoundaries(layout: LayoutResult): GroupBoundary[] {
 function headerLabelRect(group: GroupGeom): Rect {
   if (group.labelRect) return { ...group.labelRect };
   const style = GROUP_STYLES[group.kind] ?? GROUP_STYLES.logical;
-  const textW = group.label.length * style.fontSize * 0.62;
+  const textW = estimateTextWidth(group.label, style.fontSize, 0.62);
   const w = Math.min(group.bounds.w, Math.max(80, style.iconSize + 12 + textW + 12));
   return {
     x: (group.labelPosition ?? "top-left").endsWith("right") ? group.bounds.x + group.bounds.w - w : group.bounds.x,
@@ -4046,7 +4047,7 @@ function getEdgeLabelPlacement(
 ): ResolvedEdgeLabelPlacement | undefined {
   const reference = badge ?? getEdgeBadgePlacement(points);
   if (!reference) return undefined;
-  const textW = Math.max(16, label.length * 11 * 0.55);
+  const textW = Math.max(16, estimateTextWidth(label, 11));
   const segments = pathSegments(points);
   const total = segments.reduce((sum, segment) => sum + segment.len, 0);
   if (!total) return undefined;
