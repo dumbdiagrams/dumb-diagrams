@@ -2452,7 +2452,14 @@ function App() {
           <nav className="studio-tabbar-leading" aria-label="File menu">
             <TopMenu label="File" Icon={IconMenu} iconOnly items={fileMenuItems} />
             <div className="studio-brand" role="img" aria-label="Dumb Diagrams">
-              <img className="brand-logo" src="./logo_dumbdiagrams.png" alt="" width="128" height="77" />
+              <img
+                className="brand-logo"
+                src="./logo_dumbdiagrams.png"
+                alt=""
+                draggable={false}
+                width="128"
+                height="77"
+              />
               <span className="dd-wordmark" aria-hidden="true">
                 dumb<span className="dd-wordmark__light">diagrams</span>
                 <span className="dd-wordmark__dot">.</span>

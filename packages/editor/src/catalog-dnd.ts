@@ -52,6 +52,13 @@ export function parseCustomIconDragPayload(value: string): CustomIconDragPayload
 
 export const NOTE_DRAG_MIME = "application/x-dumb-diagrams-note";
 
+const STUDIO_DRAG_MIMES = [CATALOG_DRAG_MIME, CUSTOM_ICON_DRAG_MIME, NOTE_DRAG_MIME];
+
+/** True for the studio's own cards, even when the browser also attached their picture as a file. */
+export function isStudioDrag(types: readonly string[]): boolean {
+  return STUDIO_DRAG_MIMES.some((mime) => types.includes(mime));
+}
+
 export function parseNoteDragStyle(value: string): string | null {
   return value && /^[a-z-]+$/.test(value) ? value : null;
 }

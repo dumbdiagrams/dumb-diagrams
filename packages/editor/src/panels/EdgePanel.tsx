@@ -368,7 +368,7 @@ export function EdgePanel({
 function EdgeEndpoint({ label, iconUrl }: { label: string; iconUrl?: string }) {
   return (
     <span className="edge-endpoint">
-      {iconUrl && <img src={iconUrl} alt="" width={20} height={20} />}
+      {iconUrl && <img src={iconUrl} alt="" draggable={false} width={20} height={20} />}
       <span>{label}</span>
     </span>
   );

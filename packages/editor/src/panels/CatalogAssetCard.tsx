@@ -99,6 +99,8 @@ export function CatalogAssetCard({
               ref={iconRef}
               src={iconSrc}
               alt=""
+              // The card is what gets dragged. A draggable picture would add itself to the drag as a file.
+              draggable={false}
               width={iconSize}
               height={iconSize}
               // The catalog is already rendered inside its own scroll grid. Native lazy

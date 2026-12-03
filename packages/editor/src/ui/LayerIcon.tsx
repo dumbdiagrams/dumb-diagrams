@@ -43,5 +43,7 @@ export function LayerIcon({ type, src, kind }: { type?: string; src?: string; ki
   if (!url || failed) {
     return <span className="layer-icon layer-icon-fallback" aria-hidden="true" />;
   }
-  return <img className="layer-icon" src={url} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return (
+    <img className="layer-icon" src={url} alt="" draggable={false} loading="lazy" onError={() => setFailed(true)} />
+  );
 }

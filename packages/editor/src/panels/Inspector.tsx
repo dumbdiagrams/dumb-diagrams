@@ -145,9 +145,9 @@ export function Inspector({
   const catalogEntry = catalogType && !isCustomResource ? getCatalogEntry(catalogType) : undefined;
   const customIcon = resource && customIconUrl(doc, resource);
   const headerIcon = customIcon ? (
-    <img src={customIcon} alt="" width={28} height={28} />
+    <img src={customIcon} alt="" draggable={false} width={28} height={28} />
   ) : catalogEntry ? (
-    <img src={catalogIconUrl(catalogEntry.browserPath)} alt="" width={28} height={28} />
+    <img src={catalogIconUrl(catalogEntry.browserPath)} alt="" draggable={false} width={28} height={28} />
   ) : annotation ? (
     <IconNote aria-hidden="true" />
   ) : resource || group ? (

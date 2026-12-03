@@ -153,6 +153,28 @@ test("drags a catalog resource onto the canvas", async ({ page }) => {
   await expect(page.locator('[data-entity-kind="resource"][aria-label="Resource ECR"]')).toHaveCount(1);
 });
 
+test("a card drag that also carries its picture places the service, not a custom icon", async ({ page }) => {
+  await openResources(page);
+  await page.getByRole("textbox", { name: "Search catalog", exact: true }).fill("Elastic Container Registry");
+  const card = page.locator('[data-catalog-type="aws.elastic-container-registry"]');
+  // The picture must not start a drag of its own: browsers attach a dragged picture as a file.
+  await expect(card.locator(".palette-thumb img")).toHaveAttribute("draggable", "false");
+
+  // Playwright's drag never attaches that file, so build the drop a real browser delivers.
+  await page.locator('[data-testid="canvas-stage"]').evaluate((stage) => {
+    const data = new DataTransfer();
+    data.items.add(new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], "catalog-icon.svg", { type: "image/svg+xml" }));
+    data.setData("application/x-dumb-diagrams-catalog", JSON.stringify({ type: "aws.elastic-container-registry" }));
+    const box = stage.getBoundingClientRect();
+    const at = { clientX: box.right - 120, clientY: box.bottom - 120, dataTransfer: data, bubbles: true, cancelable: true };
+    stage.dispatchEvent(new DragEvent("dragover", at));
+    stage.dispatchEvent(new DragEvent("drop", at));
+  });
+
+  await expect(page.locator('[data-entity-kind="resource"][aria-label="Resource ECR"]')).toHaveCount(1);
+  await expect(page.locator('[data-entity-kind="resource"][aria-label*="catalog-icon"]')).toHaveCount(0);
+});
+
 test("places root resources in the open lane and allows manual compatibility overrides", async ({ page }) => {
   await openResources(page);
   const resources = page.locator('[data-entity-kind="resource"]');

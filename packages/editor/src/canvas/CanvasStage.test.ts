@@ -6,8 +6,23 @@ import {
   DEFAULT_VIEWPORT_BOTTOM_MARGIN,
   clampZoom,
   defaultViewportForContent,
+  isFileDrag,
   normalizedWheelDelta,
 } from "./CanvasStage.js";
+
+const drag = (types: string[], files = 0) =>
+  ({ types, items: files ? [{ kind: "file" }] : [], files: { length: files } }) as unknown as DataTransfer;
+
+describe("CanvasStage drops", () => {
+  it("treats files from outside as a file drop", () => {
+    expect(isFileDrag(drag(["Files"], 1))).toBe(true);
+  });
+
+  it("keeps a catalog card a catalog card when the browser attaches its picture", () => {
+    const card = ["text/uri-list", "text/html", "application/x-dumb-diagrams-catalog", "text/plain", "Files"];
+    expect(isFileDrag(drag(card, 1))).toBe(false);
+  });
+});
 
 describe("CanvasStage zoom", () => {
   it("clamps zoom between min and max", () => {

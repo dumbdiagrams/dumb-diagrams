@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
 import type { Point } from "@dumb-diagrams/runtime/core";
+import { isStudioDrag } from "../catalog-dnd";
 import type { Viewport } from "../model/types";
 import { IconFolderOpen } from "../ui/icons";
 import { WheelResampler, isSteppedWheel, wheelEventTime } from "./wheel-resampler";
@@ -42,7 +43,8 @@ export function normalizedWheelDelta(value: number, deltaMode: number, pageSize:
   return value;
 }
 
-function isFileDrag(dataTransfer: DataTransfer): boolean {
+export function isFileDrag(dataTransfer: DataTransfer): boolean {
+  if (isStudioDrag(Array.from(dataTransfer.types))) return false;
   return (
     Array.from(dataTransfer.types).includes("Files") ||
     Array.from(dataTransfer.items).some((item) => item.kind === "file") ||
