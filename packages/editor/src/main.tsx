@@ -46,6 +46,7 @@ import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./
 import { documentIcons } from "./model/custom-icon-placement";
 import { shortName } from "./model/custom-library";
 import { displayNames } from "./model/display-names";
+import { pruneSelection } from "./model/prune-selection";
 import { customIconUrl } from "./model/resource-display";
 import { useEditorSelection } from "./state/use-editor-selection";
 import { groupSelection, canGroupSelection, groupingBlocker, ungroupSelection, ungroupTargets } from "./model/grouping";
@@ -1090,6 +1091,10 @@ function App() {
   useEffect(() => {
     resetTransientState();
   }, [activeTabId]);
+
+  useEffect(() => {
+    if (parsedDoc) setSelection((current) => pruneSelection(parsedDoc, current));
+  }, [parsedDoc]);
 
   useEffect(() => {
     if (!workspaceReady || activeTab.viewportCustomized) return;
