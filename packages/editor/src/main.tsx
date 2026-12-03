@@ -39,7 +39,7 @@ import type { Selection, SelectionItem } from "./model/types";
 import { readClipboardSelection, writeClipboardText } from "./state/clipboard-actions";
 import { importDocumentFiles, importSvgFile, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
-import { createCatalogActions, insertionPoint, selectedBoundary } from "./state/catalog-actions";
+import { createCatalogActions, lockedProvider, insertionPoint, selectedBoundary } from "./state/catalog-actions";
 import { createCustomIconActions } from "./state/custom-icon-actions";
 import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
 import { documentIcons } from "./model/custom-icon-placement";
@@ -498,6 +498,7 @@ function App() {
     if (message !== null) setToastNonce((current) => current + 1);
     setToastMessage(message);
   };
+  const showDragHint = () => setToast("Drag it onto the canvas to add it");
 
   const documentCommands = useDocumentCommands({
     source,
@@ -2475,6 +2476,8 @@ function App() {
           >
             <AssetBrowser
               mode="resources"
+              onDragHint={showDragHint}
+              lockedProvider={compiled.ok ? lockedProvider(compiled.doc) : undefined}
               onAddService={addCatalogResource}
               onAddGroup={() => {}}
               custom={{
@@ -2523,6 +2526,8 @@ function App() {
           >
             <AssetBrowser
               mode="groups"
+              onDragHint={showDragHint}
+              lockedProvider={compiled.ok ? lockedProvider(compiled.doc) : undefined}
               onAddService={() => {}}
               onAddGroup={addCatalogGroup}
               onAddBoundary={addBoundary}

@@ -237,6 +237,28 @@
   color: var(--brand-orange);
 }
 
+/* Cards are dragged onto the canvas. Where dragging out of the drawer is impractical, touch screens
+   and very narrow windows, each card also gets a button that places it. */
+.app .palette-add {
+  display: none;
+  width: calc(100% - 12px);
+  height: 28px;
+  margin: 0 6px 6px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (pointer: coarse), (max-width: 520px) {
+  .app .palette-add {
+    display: block;
+  }
+}
+
 /* Fixed footer with the count. */
 .app .asset-browser-footer {
   flex: none;

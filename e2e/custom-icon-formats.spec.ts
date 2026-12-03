@@ -52,8 +52,8 @@ async function importAndPlace(page: Page, name: string, mimeType: string, buffer
   const source = await card.locator("img").getAttribute("src");
   const stored = decodeURIComponent(source!.slice(source!.indexOf(",") + 1));
   const toast = await page.locator(".toast").innerText();
-  await card.locator(".palette-item").click();
-  await expect(drawer).toBeHidden();
+  await card.locator(".palette-item").press("Enter");
+  await expect(drawer).toBeVisible();
   const icon = placedIcons(page);
   await expect(icon).toHaveCount(1);
   return { stored, toast, icon };
@@ -123,7 +123,8 @@ test("shrinks a large image and trims its transparent padding", async ({ page })
   const image = await png(page, 2400, 1600, 800);
   const { stored, icon } = await importAndPlace(page, "Logo.png", "image/png", image);
   expect(stored).toContain('viewBox="0 0 256 256"');
-  expect(distance(await paintedAt(page, icon, 0.1, 0.1), ORANGE)).toBeLessThan(40);
+  // Untrimmed, the mark would cover only the middle third. Sampled clear of the selection ring on the edge.
+  expect(distance(await paintedAt(page, icon, 0.22, 0.22), ORANGE)).toBeLessThan(40);
 });
 
 test("warns about a small image and does not enlarge it", async ({ page }) => {

@@ -59,7 +59,7 @@ const TOUR_STEPS: readonly TourStep[] = [
   {
     selector: ".asset-sheet",
     title: "Grab an icon",
-    body: "Click an icon to add it, or drag it onto the canvas as the pointer shows. Star an icon to find it later under Favorites.",
+    body: "Drag an icon onto the canvas to add it, as the pointer shows. Star an icon to find it later under Favorites.",
     tool: "Resources",
     placement: "right",
     demo: "grab",

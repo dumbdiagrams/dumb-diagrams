@@ -22,6 +22,7 @@ import {
 import { useCustomLibrary } from "../state/custom-library-store";
 import { describeChanges, describeRejected, ICON_ACCEPT, readIconFiles } from "../state/icon-files";
 import { createZip } from "../state/zip";
+import { cardClick } from "./card-activation";
 import { IconCaret, IconClose, IconEdit, IconExport, IconFolderOpen, IconImport, IconPlus } from "../ui/icons";
 import { Select } from "../ui/Select";
 
@@ -36,12 +37,14 @@ function IconCard({
   svg,
   payload,
   onActivate,
+  onDragHint,
   action,
 }: {
   name: string;
   svg: string;
   payload: CustomIconDragPayload;
   onActivate: () => void;
+  onDragHint: () => void;
   action?: { label: string; icon: React.ReactNode; onClick: () => void; pressed?: boolean };
 }) {
   return (
@@ -49,20 +52,29 @@ function IconCard({
       <button
         type="button"
         className="palette-item"
-        onClick={onActivate}
+        onClick={cardClick(onActivate, onDragHint)}
         draggable
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = "copyMove";
           event.dataTransfer.setData(CUSTOM_ICON_DRAG_MIME, JSON.stringify(payload));
           event.dataTransfer.setData("text/plain", name);
         }}
-        title={`${name} · Click to add or drag to the canvas`}
+        title={`${name} · Drag onto the canvas`}
         aria-label={`Add ${name}`}
       >
         <span className="palette-thumb">
           <img src={svgDataUrl(svg)} alt="" width={40} height={40} draggable={false} />
         </span>
         <span className="palette-label">{name}</span>
+      </button>
+      <button
+        type="button"
+        className="palette-add"
+        aria-label={`Add ${name} to canvas`}
+        title={`Add ${name} to the canvas`}
+        onClick={onActivate}
+      >
+        Add
       </button>
       {action && (
         <button
@@ -196,7 +208,9 @@ export function CustomIconsPanel({
   embedded,
   onPlace,
   onNotify,
+  onDragHint,
 }: {
+  onDragHint: () => void;
   query: string;
   embedded: EmbeddedIcon[];
   onPlace: (icons: PlaceableIcon[]) => void;
@@ -330,6 +344,7 @@ export function CustomIconsPanel({
             name={icon.name}
             svg={icon.svg}
             payload={{ id: icon.id, name: icon.name, svg: icon.svg }}
+            onDragHint={onDragHint}
             onActivate={() => onPlace([{ name: icon.name, svg: icon.svg }])}
             action={{
               label: `Edit ${icon.name}`,
@@ -436,6 +451,7 @@ export function CustomIconsPanel({
                   name={icon.name}
                   svg={icon.svg}
                   payload={{ name: icon.name, assetId: icon.assetId }}
+                  onDragHint={onDragHint}
                   onActivate={() => onPlace([{ name: icon.name, assetId: icon.assetId }])}
                   action={
                     stored.has(icon.svg)

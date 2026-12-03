@@ -106,7 +106,7 @@ test("accepts very long downloaded file names without labelling the icon", async
       return style.webkitLineClamp === "2" && box.height <= 2 * parseFloat(style.lineHeight) + 2;
     }),
   ).toBe(true);
-  await card.locator(".palette-item").click();
+  await card.locator(".palette-item").press("Enter");
   await expect(resources).toHaveCount(2);
 
   // A file dropped on the canvas goes the same way.

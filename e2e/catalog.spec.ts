@@ -120,10 +120,11 @@ test("searches across providers, favorites a service, and adds it to the canvas"
     }),
   ).toHaveAttribute("aria-pressed", "true");
 
-  await card.getByRole("button", { name: "Add ECR", exact: true }).click();
+  await card.getByRole("button", { name: "Add ECR", exact: true }).press("Enter");
+  // The drawer stays open, so several resources can be added in a row.
   await expect(page.getByRole("button", { name: "Resources", exact: true })).toHaveAttribute(
     "aria-pressed",
-    "false",
+    "true",
   );
   await expect(
     page.locator(
@@ -165,7 +166,7 @@ test("places root resources in the open lane and allows manual compatibility ove
   await search.fill("Elastic Container Registry");
   const rootCard = page.locator('[data-catalog-type="aws.elastic-container-registry"]');
   await expect(rootCard).toHaveCount(1);
-  await rootCard.getByRole("button", { name: "Add ECR", exact: true }).click();
+  await rootCard.getByRole("button", { name: "Add ECR", exact: true }).press("Enter");
 
   const rootResource = page.locator('[data-entity-kind="resource"][aria-selected="true"]');
   await expect(rootResource).toHaveCount(1);
@@ -175,7 +176,7 @@ test("places root resources in the open lane and allows manual compatibility ove
   await page.getByRole("textbox", { name: "Search catalog", exact: true }).fill("Elastic Container Service");
   const manuallyNestedCard = page.locator('[data-catalog-type="aws.elastic-container-service"]');
   await expect(manuallyNestedCard).toHaveCount(1);
-  await manuallyNestedCard.getByRole("button", { name: "Add ECS", exact: true }).click();
+  await manuallyNestedCard.getByRole("button", { name: "Add ECS", exact: true }).press("Enter");
 
   const inspector = page.getByRole("dialog", { name: "ECS", exact: true });
   await expect(inspector).toHaveCount(1);
@@ -226,7 +227,7 @@ test("adds cloud-agnostic boundaries as resizable groups", async ({ page }) => {
   // The header action and the dedicated dashed Boundary card in the Cloud tab both add a boundary.
   await expect(page.getByRole("button", { name: "Add boundary", exact: true })).toHaveCount(2);
   await expect(page.locator(".is-boundary-card")).toHaveCount(1);
-  await cluster.locator(".palette-item").click();
+  await cluster.locator(".palette-item").press("Enter");
 
   await expect(groups).toHaveCount(beforeCount + 1);
   await expect(page.locator('[data-entity-kind="group"][aria-label="Group Cluster"]')).toHaveCount(1);
@@ -531,9 +532,8 @@ test("creates and customizes an iconless boundary and hides icons on semantic bo
   await expect(renderedBoundary).toHaveAttribute("stroke", "#7C3AED");
   await expect(renderedBoundary).toHaveAttribute("fill", "transparent");
 
-  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
   await page.getByRole("tab", { name: "Cloud", exact: true }).click();
-  await page.locator('[data-catalog-type="cloud-agnostic.cluster"] .palette-item').click();
+  await page.locator('[data-catalog-type="cloud-agnostic.cluster"] .palette-item').press("Enter");
 
   const inspector = page.getByRole("dialog", { name: "Cluster", exact: true });
   await expect(inspector.getByRole("button", { name: "Hide icon", exact: true })).toBeVisible();
@@ -591,7 +591,7 @@ test("places a new root group outside the tiled canvas with resize controls", as
   );
 
   await page.getByRole("button", { name: "Boundaries", exact: true }).click();
-  await page.locator('[data-catalog-type="aws.account"] .palette-item').click();
+  await page.locator('[data-catalog-type="aws.account"] .palette-item').press("Enter");
 
   await expect(existingGroups).toHaveCount(beforeCount + 1);
   const newGroup = page.locator('[data-entity-kind="group"][aria-selected="true"]');

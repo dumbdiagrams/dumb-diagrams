@@ -12,6 +12,9 @@ import {
 } from "@dumb-diagrams/runtime/catalog";
 import { DIAGRAM_LIMITS, type GroupKind } from "@dumb-diagrams/runtime/core";
 
+import { CATALOG_DRAG_MIME, serializeCatalogDragPayload } from "../catalog-dnd";
+import { providerConflict } from "../state/catalog-actions";
+import { cardClick } from "./card-activation";
 import { CatalogAssetCard } from "./CatalogAssetCard";
 import { CustomIconsPanel, type EmbeddedIcon } from "./CustomIconsPanel";
 import type { PlaceableIcon } from "../model/custom-icon-placement";
@@ -70,15 +73,19 @@ function AssetGrid({
   favorites,
   variant,
   onActivate,
+  onDragHint,
   onToggleFavorite,
   onNearEnd,
   leading,
+  lockedProvider,
 }: {
   leading?: ReactNode;
+  lockedProvider?: CatalogEntry["provider"];
   entries: CatalogEntry[];
   favorites: string[];
   variant: "service" | "group";
   onActivate: (entry: CatalogEntry) => void;
+  onDragHint: () => void;
   onToggleFavorite: (type: string) => void;
   onNearEnd: () => void;
 }) {
@@ -113,7 +120,9 @@ function AssetGrid({
           providerLabel={PROVIDER_LABELS[entry.provider]}
           isFavorite={favorites.includes(entry.type)}
           variant={variant}
+          unavailableReason={providerConflict(lockedProvider, entry.provider)}
           onActivate={() => onActivate(entry)}
+          onDragHint={onDragHint}
           onToggleFavorite={() => onToggleFavorite(entry.type)}
         />
       ))}
@@ -128,8 +137,14 @@ export function AssetBrowser({
   onAddGroup,
   onAddBoundary,
   onImportSvg,
+  onDragHint,
   custom,
+  lockedProvider,
 }: {
+  /** A card was clicked; it is added by dragging. */
+  onDragHint: () => void;
+  /** The cloud already on the canvas; other clouds are shown as unavailable. */
+  lockedProvider?: CatalogEntry["provider"];
   /** Supplied for the resources drawer, which gains a "Custom" library tab. */
   custom?: {
     embedded: EmbeddedIcon[];
@@ -222,8 +237,17 @@ export function AssetBrowser({
       <button
         type="button"
         className="palette-item"
-        onClick={onAddBoundary}
-        title="Add a movable boundary · Click to add"
+        onClick={cardClick(() => onAddBoundary?.(), onDragHint)}
+        draggable
+        onDragStart={(event) => {
+          event.dataTransfer.effectAllowed = "copy";
+          event.dataTransfer.setData(
+            CATALOG_DRAG_MIME,
+            serializeCatalogDragPayload({ type: "cloud-agnostic.boundary", assetKind: "group" }),
+          );
+          event.dataTransfer.setData("text/plain", "cloud-agnostic.boundary");
+        }}
+        title="Add a movable boundary · Drag onto the canvas"
         aria-label="Add boundary"
       >
         <span className="palette-thumb">
@@ -291,6 +315,12 @@ export function AssetBrowser({
   };
 
   const activate = (entry: CatalogEntry) => {
+    // The add handler explains why; an item that cannot be placed is not "recent".
+    if (providerConflict(lockedProvider, entry.provider)) {
+      if (mode === "groups") onAddGroup(entry, (entry.groupKind as GroupKind) ?? "logical");
+      else onAddService(entry);
+      return;
+    }
     const next = [entry.type, ...recents.filter((id) => id !== entry.type)];
     setRecents(next);
     rememberRecent(entry.type);
@@ -505,16 +535,18 @@ export function AssetBrowser({
       </div>
 
       {customActive && custom ? (
-        <CustomIconsPanel query={query} {...custom} />
+        <CustomIconsPanel query={query} onDragHint={onDragHint} {...custom} />
       ) : (
         <>
           <div className="asset-browser-body">
             <AssetGrid
+              lockedProvider={lockedProvider}
               leading={showBoundaryCard ? boundaryCard : undefined}
               entries={visibleEntries}
               favorites={favorites}
               variant={mode === "groups" ? "group" : "service"}
               onActivate={activate}
+              onDragHint={onDragHint}
               onToggleFavorite={(type) => setFavorites(toggleFavorite(type))}
               onNearEnd={handleNearEnd}
             />
