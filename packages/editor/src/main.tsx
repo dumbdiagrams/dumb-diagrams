@@ -527,11 +527,16 @@ function App() {
     commitDocument: updateDocument,
   } = documentCommands;
 
+  const lastValidTabLabels = useRef(new Map<string, string>());
   const tabLabel = useCallback((tab: WorkspaceTab): string => {
     const parsed = parseDgmResult(tab.source);
-    return parsed.isOk()
-      ? documentNameForDisplay(parsed.value)
-      : tab.filename?.replace(/\.dgm$/i, "") || "Untitled diagram";
+    if (parsed.isOk()) {
+      const label = documentNameForDisplay(parsed.value);
+      lastValidTabLabels.current.set(tab.id, label);
+      return label;
+    }
+    // Unfinished source keeps the name the tab had a moment ago.
+    return lastValidTabLabels.current.get(tab.id) ?? (tab.filename?.replace(/\.dgm$/i, "") || "Untitled diagram");
   }, []);
 
   const sourceIsValid = useCallback(
