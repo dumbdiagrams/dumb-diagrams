@@ -751,3 +751,20 @@ diagram root_label {
     expect(orderRootsForFlow(doc, findDiagramRoots(doc))).toEqual(["I", "i"]);
   });
 });
+
+describe("boundary titles", () => {
+  const empty = (type: string, label: string) =>
+    layoutDocument(parseDgm(`diagram titles {\n  grammar aws\n  ${type} only "${label}" {}\n}\n`)).groups[0]!;
+
+  it.each(["aws.region", "aws.az", "aws.vpc", "aws.cloud", "aws.account", "aws.subnet.public"])(
+    "keeps the title of an empty %s inside it",
+    (type) => {
+      for (const label of ["Region", "A considerably longer boundary title that someone typed into the Inspector"]) {
+        const { bounds, labelRect } = empty(type, label);
+        expect(bounds.w).toBeGreaterThanOrEqual(100);
+        expect(labelRect!.w).toBeLessThanOrEqual(bounds.w);
+        expect(bounds.w).toBeGreaterThanOrEqual(label.length * 6);
+      }
+    },
+  );
+});

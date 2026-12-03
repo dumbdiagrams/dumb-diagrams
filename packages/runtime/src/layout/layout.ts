@@ -440,12 +440,14 @@ function layoutRegionGroup(doc: DiagramDocument, group: Group, state: LayoutStat
   const activeColumns = (["left", "feed", "center", "right"] as RegionColumn[]).filter(
     (column) => columns[column].length > 0,
   );
-  const contentW = activeColumns.reduce(
+  const columnsW = activeColumns.reduce(
     (width, column, index) => width + (index > 0 ? H_GAP : 0) + columnSizes(columns[column]).w,
     0,
   );
+  // The columns alone give an empty region no width at all, and its title would spill out.
+  const contentW = Math.max(columnsW, groupLabelContentWidth(group, style), children.length ? 0 : 100);
 
-  let x = 0;
+  let x = (contentW - columnsW) / 2;
   for (const column of activeColumns) {
     const items = columns[column];
     const size = columnSizes(items);
@@ -532,7 +534,8 @@ function layoutVpcGroup(doc: DiagramDocument, group: Group, state: LayoutState):
   const compactAzureSingletonEndpoint =
     group.type === "azure.vnet" && !hasAzs && rightRail.length === 0 && leftRail.length === 1;
   const contentW = Math.max(
-    compactAzureSingletonEndpoint ? groupLabelContentWidth(group, style) : LAYOUT_METRICS.minVpcContentWidth,
+    compactAzureSingletonEndpoint ? 0 : LAYOUT_METRICS.minVpcContentWidth,
+    groupLabelContentWidth(group, style),
     rightRail.length ? rightX + rightSize.w : azX + azSize.w,
     leftRail.length ? leftSize.w : 0,
   );
@@ -576,10 +579,9 @@ function azureVnetRailGap(doc: DiagramDocument, group: Group): number {
 function layoutAzGroup(doc: DiagramDocument, group: Group, state: LayoutState): Measured {
   const style = GROUP_STYLES.az;
   const children = measureChildren(doc, group.children, state);
-  const contentW = Math.max(
-    LAYOUT_METRICS.minAzContentWidth,
-    children.reduce((width, item, index) => width + item.w + (index > 0 ? H_GAP : 0), 0),
-  );
+  const rowW = children.reduce((width, item, index) => width + item.w + (index > 0 ? H_GAP : 0), 0);
+  const unlabelledW = Math.max(LAYOUT_METRICS.minAzContentWidth, rowW);
+  const contentW = Math.max(unlabelledW, groupLabelContentWidth(group, style));
   const resourceRow = measureResourceRow(doc, children, state);
   const contentH = Math.max(
     LAYOUT_METRICS.minAzContentHeight,
@@ -587,7 +589,7 @@ function layoutAzGroup(doc: DiagramDocument, group: Group, state: LayoutState): 
     Math.max(0, ...children.map((item) => item.h)),
   );
 
-  let x = 0;
+  let x = (contentW - unlabelledW) / 2;
   for (const item of children) {
     const y = resourceRow ? resourceRow.yFor(item, (contentH - resourceRow.height) / 2) : (contentH - item.h) / 2;
     placeLayoutChild(state, item, x, y, doc);
