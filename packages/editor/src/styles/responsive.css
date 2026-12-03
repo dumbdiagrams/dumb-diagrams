@@ -649,6 +649,18 @@ body,
   cursor: not-allowed;
 }
 
+/* Dragging across the chrome must not paint a text selection over it. Fields stay selectable. */
+.app :is(.floating-topbar, .studio-tabbar, .tool-dock, .status-capsule, .privacy-footer, .floating-panel-header),
+.app .floating-panel :is(label, h2, h3, h4, .property-hint),
+.app .canvas-stage {
+  user-select: none;
+}
+
+.app :is(.floating-topbar, .studio-tabbar, .floating-panel) :is(input, textarea, [contenteditable="true"]),
+.app .canvas-stage :is(input, textarea, [contenteditable="true"]) {
+  user-select: text;
+}
+
 @media (max-width: 900px), (pointer: coarse) {
   .app .edge-color-option .edge-color-swatch {
     width: 36px;
