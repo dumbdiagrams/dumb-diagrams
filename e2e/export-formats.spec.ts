@@ -120,7 +120,10 @@ test("SVG export honors Selection only, Transparent background, and Include sour
   const dialog = page.getByRole("dialog", { name: "Export SVG" });
   await expect(dialog.locator(".export-choice-card.selected")).toContainText("Selection only");
   await dialog.getByRole("checkbox", { name: "Transparent background" }).check();
-  await expect(dialog.getByRole("checkbox", { name: "Include a copy of my diagram" })).toBeChecked();
+  // The copy holds the whole diagram, so a selection export includes it only on request.
+  const copy = dialog.getByRole("checkbox", { name: "Include a copy of my diagram" });
+  await expect(copy).not.toBeChecked();
+  await copy.check();
 
   const downloadPromise = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Export SVG", exact: true }).click();
@@ -152,7 +155,7 @@ test("SVG export honors Selection only, Transparent background, and Include sour
     .filter({ hasText: "SVG" })
     .click();
   const secondDialog = page.getByRole("dialog", { name: "Export SVG" });
-  await secondDialog.getByRole("checkbox", { name: "Include a copy of my diagram" }).uncheck();
+  await expect(secondDialog.getByRole("checkbox", { name: "Include a copy of my diagram" })).not.toBeChecked();
   const secondDownload = page.waitForEvent("download");
   await secondDialog.getByRole("button", { name: "Export SVG", exact: true }).click();
   const secondPath = await (await secondDownload).path();

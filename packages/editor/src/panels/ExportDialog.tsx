@@ -55,7 +55,8 @@ export function ExportDialog({
   const [size, setSize] = useState<ExportSize>(hasSelection ? "selection" : "diagram");
   const [appearance, setAppearance] = useState<ExportAppearance>("light");
   const [transparentBackground, setTransparentBackground] = useState(false);
-  const [includeSource, setIncludeSource] = useState(true);
+  // Unset follows the scope: the copy holds the whole diagram, so a selection leaves it out unless asked.
+  const [sourceChoice, setIncludeSource] = useState<boolean | null>(null);
   const [zoom, setZoom] = useState(100);
   const canvasWidth = layout.canvasBounds?.w ?? layout.width;
   const canvasHeight = layout.canvasBounds?.h ?? layout.height;
@@ -77,7 +78,7 @@ export function ExportDialog({
     setSize(nextScope === "selection" ? "selection" : "diagram");
     setAppearance("light");
     setTransparentBackground(false);
-    setIncludeSource(true);
+    setIncludeSource(null);
     setZoom(100);
     setCustomWidth(Math.ceil(canvasWidth));
     setCustomHeight(Math.ceil(canvasHeight));
@@ -139,6 +140,8 @@ export function ExportDialog({
     const parsed = Number(value);
     setter(Number.isFinite(parsed) ? Math.max(minimum, Math.round(parsed)) : minimum);
   };
+
+  const includeSource = sourceChoice ?? !(hasSelection && scope === "selection");
 
   const submit = async () => {
     if (exporting) return;
@@ -326,7 +329,10 @@ export function ExportDialog({
                         checked={includeSource}
                         onChange={(event) => setIncludeSource(event.target.checked)}
                       />
-                      <span>Include a copy of my diagram</span>
+                      <span>
+                        Include a copy of my diagram
+                        {hasSelection && scope === "selection" ? " (all of it, not only the selection)" : ""}
+                      </span>
                     </label>
                   )}
                 </div>
