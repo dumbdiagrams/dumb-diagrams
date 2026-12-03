@@ -13,7 +13,7 @@ import {
 import { DIAGRAM_LIMITS, type GroupKind } from "@dumb-diagrams/runtime/core";
 
 import { CATALOG_DRAG_MIME, serializeCatalogDragPayload } from "../catalog-dnd";
-import { providerConflict } from "../state/catalog-actions";
+import { lockedCatalogNote, providerConflict } from "../state/catalog-actions";
 import { cardClick } from "./card-activation";
 import { CatalogAssetCard } from "./CatalogAssetCard";
 import { CustomIconsPanel, type EmbeddedIcon } from "./CustomIconsPanel";
@@ -538,6 +538,9 @@ export function AssetBrowser({
         <CustomIconsPanel query={query} onDragHint={onDragHint} {...custom} />
       ) : (
         <>
+          {visibleEntries.some((entry) => providerConflict(lockedProvider, entry.provider)) && (
+            <p className="asset-unavailable-note">{lockedCatalogNote(lockedProvider)}</p>
+          )}
           <div className="asset-browser-body">
             <AssetGrid
               lockedProvider={lockedProvider}

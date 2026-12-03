@@ -668,6 +668,16 @@ body,
   }
 }
 
+.app .asset-unavailable-note {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .app .recycle-bin-summary {
   display: -webkit-box;
   overflow: hidden;

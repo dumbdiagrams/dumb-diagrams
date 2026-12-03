@@ -63,6 +63,13 @@ export function providerConflict(
   return `This diagram uses ${current}. Remove its ${current} items to add ${CLOUD_NAMES[provider] ?? provider} ones.`;
 }
 
+/** Shown above a catalog that has dimmed cards, which otherwise only explain themselves on hover. */
+export function lockedCatalogNote(locked: CatalogEntry["provider"] | undefined): string | undefined {
+  if (!locked || locked === "cloud-agnostic") return undefined;
+  const current = CLOUD_NAMES[locked] ?? locked;
+  return `Dimmed items belong to other clouds. This diagram uses ${current}; remove its ${current} items to use them.`;
+}
+
 /** The boundary a resource added without dropping goes into: the selected one, or the one holding the selected resource. */
 export const SOURCE_BLOCKED = "Fix the source error before editing the diagram";
 
