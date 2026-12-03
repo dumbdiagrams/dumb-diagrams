@@ -1,6 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 
 import { waitForStudioReady } from "./support/helpers";
+
+async function expectButtonCenterToBeReachable(button: Locator, message: string) {
+  await expect.poll(() => button.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    if (!hit) return "no element at the button center";
+    if (hit.closest("button") === element) return null;
+    const id = hit.id ? `#${hit.id}` : "";
+    const classes = Array.from(hit.classList, (name) => `.${name}`).join("");
+    return `button center hit ${hit.localName}${id}${classes}`;
+  }), { message }).toBeNull();
+}
 
 test("keeps Studio usable while resizing into split-screen widths", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -109,13 +121,7 @@ diagram responsive-test {
         return rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight;
       });
       expect(canvasItemsInsideViewport).toBe(true);
-      const canvasItem = canvasItems.getByRole("option").first();
-      const canvasItemClickable = await canvasItem.evaluate((button) => {
-        const rect = button.getBoundingClientRect();
-        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        return hit?.closest("button") === button;
-      });
-      expect(canvasItemClickable).toBe(true);
+      await expectButtonCenterToBeReachable(canvasItems.getByRole("option").first(), `${viewport.width}px canvas item`);
       await canvasItemsTrigger.click();
 
       const issuesTrigger = page.locator(".issue-journal-trigger");
@@ -128,13 +134,7 @@ diagram responsive-test {
         return rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight;
       });
       expect(issuesInsideViewport).toBe(true);
-      const issueItem = issuesPopover.getByRole("menuitem").first();
-      const issueItemClickable = await issueItem.evaluate((button) => {
-        const rect = button.getBoundingClientRect();
-        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        return hit?.closest("button") === button;
-      });
-      expect(issueItemClickable).toBe(true);
+      await expectButtonCenterToBeReachable(issuesPopover.getByRole("menuitem").first(), `${viewport.width}px diagram issue`);
       await issuesTrigger.click();
     }
 
@@ -149,12 +149,8 @@ diagram responsive-test {
     await expect(controls).not.toHaveCount(0);
     for (const control of await controls.all()) {
       await expect(control).toBeVisible();
-      const centerIsClickable = await control.evaluate((button) => {
-        const rect = button.getBoundingClientRect();
-        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        return hit?.closest("button") === button;
-      });
-      expect(centerIsClickable, `${viewport.width}px control ${await control.getAttribute("aria-label") ?? await control.textContent()}`).toBe(true);
+      const label = await control.getAttribute("aria-label") ?? await control.textContent();
+      await expectButtonCenterToBeReachable(control, `${viewport.width}px control ${label}`);
     }
   }
 
