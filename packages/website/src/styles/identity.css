@@ -401,6 +401,7 @@
     body .diagram-viewer .output-bar { flex-wrap: nowrap; padding: 0 8px 0 14px; }
     body .diagram-viewer .output-bar > a { display: none; }
     body .diagram-viewer .viewer-expand { margin-left: auto; white-space: nowrap; }
+    body .examples-footnote > span { min-width: 0; }
     body .examples-footnote-links .examples-cloud-link { width: 100%; }
     body .manifesto.section { padding-block: 56px; }
     body .closing { padding: 36px 22px; border-radius: 8px; }

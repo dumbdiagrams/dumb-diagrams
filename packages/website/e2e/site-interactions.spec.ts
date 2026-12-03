@@ -58,6 +58,23 @@ test("homepage engine exhibit plays to completion and replays on click", async (
   await expect(keptRow).toHaveClass(/\bis-final\b/);
 });
 
+test("homepage has no horizontal overflow across responsive widths", async ({ page }) => {
+  for (const viewport of [
+    { width: 320, height: 640 },
+    { width: 375, height: 812 },
+    { width: 390, height: 844 },
+    { width: 768, height: 500 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+      `homepage overflows horizontally at ${viewport.width}x${viewport.height}`,
+    ).toBe(true);
+  }
+});
+
 test("mobile navigation opens, locks scroll, and closes via Escape or toggle", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
