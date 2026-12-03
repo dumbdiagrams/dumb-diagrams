@@ -69,7 +69,7 @@
   flex: 1;
   flex-direction: column;
   gap: 4px;
-  overflow: auto;
+  overflow: hidden auto;
   margin: 0 -4px;
   padding: 0 4px;
 }
@@ -84,6 +84,8 @@
 }
 
 .app .layers-list {
+  /* Without a bounded column, long or deeply nested rows widen the whole list. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   overflow: visible;
 }
@@ -178,7 +180,8 @@
 
 .app .layer-kind {
   min-width: 0;
-  flex: none;
+  /* The type gives way before the name does. */
+  flex: 0 100 auto;
   max-width: 55%;
   overflow: hidden;
   font-size: 12px;
