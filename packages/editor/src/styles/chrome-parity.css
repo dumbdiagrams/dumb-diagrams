@@ -275,3 +275,8 @@ body .app .toast-action {
 body .app .toast-action:hover {
   background: color-mix(in srgb, #fff 14%, transparent);
 }
+
+.app .topbar-group .primary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
