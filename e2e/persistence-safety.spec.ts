@@ -91,7 +91,10 @@ test("surfaces local persistence degradation without blocking editing", async ({
   const drawer = page.getByRole("dialog", { name: "Source", exact: true });
   await expect(drawer).toBeVisible();
   const unfinished = "diagram recover-me { grammar aws";
-  await drawer.locator(".cm-content").fill(unfinished);
+  // Select through the editor: fill() can leave the document's trailing newline behind.
+  await drawer.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(unfinished);
   await drawer.getByRole("button", { name: "Close", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download source", exact: true }).click();

@@ -12,7 +12,7 @@ What I wanted was easy to describe. A picture I could put in front of another en
 
 Trying to get that picture made is how I ended up building [Dumb Diagrams](https://dumbdiagrams.com). So I'm not a neutral party in what follows, and most of this post is about it. BUT when I started writing, I promised myself I wouldn't produce another bland advertisement for my tool. I'd rather tell the story of the problem I'm trying to solve.
 
-Some context on me, since I'm about to have opinions. I've worked mostly on backend and cloud systems for a little over seven years. I'm an AWS Certified Solutions Architect Associate, and more recently I passed the Claude Solutions Architect Professional exam. That second one happened because my employer is an Anthropic partner and offered a very nice cash bonus for passing. I'd like to say curiosity was the main reason. It surely wasn't the only one, that I can tell you.
+Some context on me, since I'm about to have opinions. I've spent a little over seven years mostly on backend and cloud systems, from Fortune 150 companies to a well-funded trading startup and one of the biggest gaming platforms around. I'm an AWS Certified Solutions Architect Associate, and more recently I passed the Claude Solutions Architect Professional exam. That second one happened because my employer is an Anthropic partner and offered a very nice cash bonus for passing. I'd like to say curiosity was the main reason. It surely wasn't the only one, that I can tell you.
 
 ## The MCP experiment
 
