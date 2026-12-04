@@ -7,6 +7,9 @@ import Examples from '../components/Examples.astro';
 import ProviderStrip from '../components/ProviderStrip.astro';
 import { Image } from 'astro:assets';
 import brandLogo from '../assets/logo_dumbdiagrams_highres.png';
+import manualDemo from '../assets/studio-manual.gif';
+import manualPoster from '../assets/studio-manual-poster.webp?url';
+import '../styles/manual-studio.css';
 import websitePackage from '../../package.json';
 import { url, npmUrl, repository } from '../lib/site';
 const releaseVersion = websitePackage.version;
@@ -28,7 +31,7 @@ const structuredData = {
         <div class="hero-copy is-revealed" data-reveal="stagger">
           <p class="eyebrow hero-eyebrow" style="--ri: 0"><i></i>LLM-first architecture diagrams</p>
           <h1 id="hero-title">A little opinionated.<br /><span>A lot clearer<span class="hero-period">.</span></span></h1>
-          <div class="hero-description" style="--ri: 2"><p>Architecture diagrams as code for AI coding agents. Let an LLM write reviewable source, then refine the result on your own machine.</p></div>
+          <div class="hero-description" style="--ri: 2"><p>Architecture diagrams as code for AI coding agents. Plus, a butter-smooth, opinionated Studio for humans who just want compliant architectures without fighting overlapping arrows.</p></div>
           <div class="hero-start" style="--ri: 3"><Install /></div>
           <p class="hero-meta" style="--ri: 4"><span>Open source · AGPL-3.0</span><span aria-hidden="true">·</span><span>v{releaseVersion}</span><span aria-hidden="true">·</span><span class="hero-meta__privacy"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your diagrams never leave your device</span></p>
         </div>
@@ -38,6 +41,18 @@ const structuredData = {
     </section>
 
     <Examples />
+
+    <section class="manual-studio section" aria-labelledby="manual-studio-title">
+      <div class="section-heading manual-studio-copy">
+        <h2 id="manual-studio-title">Or skip the LLM and do it yourself. <em>Beautifully.</em></h2>
+        <p>Not an AI fan? No problem. The Dumb Diagrams Studio is a highly-polished, local-first editor built for manual work. We kept the opinionated guardrails and deterministic routing—so when you drag a database across the canvas, the arrows auto-route themselves to strict cloud guidelines.</p>
+        <a class="button" href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio <span aria-hidden="true">↗</span></a>
+      </div>
+      <picture class="manual-studio-demo">
+        <source media="(prefers-reduced-motion: reduce)" srcset={manualPoster} />
+        <img src={manualDemo.src} width={manualDemo.width} height={manualDemo.height} alt="A resource moves in Dumb Diagrams Studio, and its connector arrows adjust automatically." loading="lazy" decoding="async" />
+      </picture>
+    </section>
 
     <section class="manifesto section" aria-labelledby="manifesto-title">
       <div class="manifesto-head"><div><p class="eyebrow" data-reveal><i></i>Less guesswork, more engine</p><h2 id="manifesto-title" data-reveal="split">Describe the architecture.<br /><em>Let the engine place it.</em></h2></div><div class="manifesto-lede"><p data-reveal style="--reveal-delay: 160ms">Give the model the architecture rather than a canvas full of coordinates. The engine handles placement and connector routes, producing a repeatable first render that you can adjust.</p><a class="button light" data-reveal style="--reveal-delay: 240ms" href={url('docs/routing/')}>Inside the engine <span aria-hidden="true">↗</span></a></div></div>

@@ -1,0 +1,606 @@
+diff --git a/e2e/release-features.spec.ts b/e2e/release-features.spec.ts
+new file mode 100644
+index 0000000..8d9caa3
+--- /dev/null
++++ b/e2e/release-features.spec.ts
+@@ -0,0 +1,251 @@
++import { expect, test, type Page } from "@playwright/test";
++
++import { ASYNC_DOCS, MOD, openSourceDrawer, waitForStudioReady } from "./support/helpers";
++import { dock, expectOpened, openExamples, openSource, openStudio } from "./support/ui-audit";
++
++/** Marks a defect found in the release audit; the test reports "unexpected pass" once it is fixed. */
++const knownBug = (reason: string) => test.fail(!process.env.SHOW_KNOWN, reason);
++
++const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
++
++async function loadSample(page: Page) {
++  await openStudio(page);
++  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
++  await expectOpened(page, "async-docs.dgm");
++  await expect(resources(page).first()).toBeVisible();
++}
++
++const resourceIds = (page: Page) =>
++  resources(page).evaluateAll((all) => new Set(all.map((e) => e.getAttribute("data-entity-id"))).size);
++
++async function runCommand(page: Page, name: string) {
++  await page.keyboard.press(`${MOD}+KeyK`);
++  const palette = page.getByRole("dialog", { name: "Command palette" });
++  await palette.getByRole("searchbox", { name: "Search commands" }).fill(name);
++  await palette.getByRole("option").filter({ hasText: name }).first().click();
++  await expect(palette).toHaveCount(0);
++}
++
++test.describe("menus and dialogs", () => {
++  for (const item of ["Keyboard shortcuts", "Source and LLM workflow", "Support Dumb Diagrams", "About Dumb Diagrams"]) {
++    test(`Help › ${item} opens a dialog that Escape closes`, async ({ page }) => {
++      await openStudio(page);
++      await page.getByRole("button", { name: "Help", exact: true }).click();
++      await page.getByRole("menuitem", { name: item, exact: true }).click();
++      await expect(page.getByRole("dialog")).toBeVisible();
++      await page.keyboard.press("Escape");
++      await expect(page.getByRole("dialog")).toHaveCount(0);
++    });
++  }
++
++  test("a rejected import says what is wrong with the file", async ({ page }) => {
++    knownBug("KNOWN BUG: import rejection only says 'unreadable or invalid', with no line or reason");
++    await openStudio(page);
++    await page.locator('input[type="file"]').setInputFiles({
++      name: "orphan.dgm", mimeType: "text/plain",
++      buffer: Buffer.from("dgm 1\ndiagram orphan {\n  grammar aws\n  aws.aws-lambda a\n}\n"),
++    });
++    const message = page.locator(".toast").filter({ hasText: "orphan.dgm" });
++    await expect(message).toBeVisible();
++    await expect(message).toContainText(/parent|group|line \d/i, { timeout: 1_000 });
++  });
++
++  test("the command palette lists a command for every area of the studio", async ({ page }) => {
++    await loadSample(page);
++    await page.keyboard.press(`${MOD}+KeyK`);
++    const palette = page.getByRole("dialog", { name: "Command palette" });
++    for (const name of [
++      "Select all", "New diagram", "Open .dgm", "Save As", "Duplicate tab", "Close tab", 
++      "Open recycle bin", "Export…", "Browse examples", "Keyboard shortcuts", "Support Dumb Diagrams",
++      "Auto-fix diagram", "Fit to screen", "Zoom in", "Zoom out", "Reset zoom", "Open source editor", "Open layers",
++      "Browse resources", "Add text",
++    ]) await expect(palette.getByRole("option").filter({ hasText: name }).first(), name).toBeAttached();
++  });
++
++  test("palette commands open the matching drawers", async ({ page }) => {
++    await openStudio(page);
++    for (const [command, drawer] of [["Open source editor", "Source"], ["Open layers", "Layers"], ["Browse resources", "Resources"]] as const) {
++      await runCommand(page, command);
++      await expect(page.getByRole("dialog", { name: drawer, exact: true })).toBeVisible();
++    }
++  });
++});
++
++test.describe("view and theme", () => {
++  test("zoom in, zoom out, reset and fit change the zoom readout", async ({ page }) => {
++    await loadSample(page);
++    const readout = page.getByRole("button", { name: "Reset zoom", exact: true });
++    const value = async () => parseInt((await readout.innerText()).trim(), 10);
++    await page.getByRole("button", { name: "Fit to screen", exact: true }).click();
++    const fitted = await value();
++    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
++    await expect.poll(value).toBeGreaterThan(fitted);
++    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
++    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
++    await expect.poll(value).toBeLessThan(fitted);
++    await readout.click();
++    await expect.poll(value).toBe(100);
++  });
++
++  test("the zoom stops at its limits however often it is pressed", async ({ page }) => {
++    await loadSample(page);
++    const readout = page.getByRole("button", { name: "Reset zoom", exact: true });
++    for (const name of ["Zoom in", "Zoom out"]) {
++      for (let i = 0; i < 30; i += 1) {
++        const button = page.getByRole("button", { name, exact: true });
++        if (await button.isDisabled()) break;
++        await button.click();
++      }
++      const zoom = parseInt(await readout.innerText(), 10);
++      expect(zoom).toBeGreaterThan(0);
++      expect(zoom).toBeLessThanOrEqual(1000);
++    }
++  });
++
++  test("the chosen theme survives a reload", async ({ page }) => {
++    await openStudio(page);
++    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
++    const before = await background();
++    await runCommand(page, "theme");
++    await expect.poll(background).not.toBe(before);
++    const after = await background();
++    await page.reload();
++    await waitForStudioReady(page);
++    expect(await background()).toBe(after);
++  });
++});
++
++test.describe("keyboard editing", () => {
++  test("select all, delete, undo and redo round-trip", async ({ page }) => {
++    await loadSample(page);
++    const count = await resourceIds(page);
++    await page.locator(".canvas-world").focus().catch(() => {});
++    await page.keyboard.press(`${MOD}+KeyA`);
++    await page.keyboard.press("Delete");
++    await expect(resources(page)).toHaveCount(0);
++    await page.keyboard.press(`${MOD}+KeyZ`);
++    await expect.poll(() => resourceIds(page)).toBe(count);
++    await page.keyboard.press(`${MOD}+Shift+KeyZ`);
++    await expect(resources(page)).toHaveCount(0);
++  });
++
++  test("the delete message offers Undo that brings everything back", async ({ page }) => {
++    await loadSample(page);
++    const count = await resourceIds(page);
++    await page.keyboard.press(`${MOD}+KeyA`);
++    await page.keyboard.press("Backspace");
++    await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
++    await expect.poll(() => resourceIds(page)).toBe(count);
++  });
++
++  test("shortcuts typed into a text field never edit the diagram", async ({ page }) => {
++    await loadSample(page);
++    const count = await resourceIds(page);
++    const name = page.getByRole("textbox", { name: "Diagram name" });
++    await name.click();
++    await page.keyboard.press(`${MOD}+KeyA`);
++    await page.keyboard.press("Backspace");
++    await page.keyboard.type("vt");
++    await page.keyboard.press("Enter");
++    await expect.poll(() => resourceIds(page)).toBe(count);
++    await expect(name).toHaveValue("vt");
++  });
++
++  test("an emptied diagram name falls back instead of staying blank", async ({ page }) => {
++    await loadSample(page);
++    const name = page.getByRole("textbox", { name: "Diagram name" });
++    await name.fill("   ");
++    await name.press("Enter");
++    await name.blur();
++    await expect(name).not.toHaveValue("   ");
++    await expect(page.getByRole("tab").first()).not.toHaveText(/^\s*$/);
++  });
++});
++
++test.describe("catalog", () => {
++  test("a favourite and a recently used service are listed under their tabs", async ({ page }) => {
++    await openStudio(page);
++    await dock(page, "Resources").click();
++    const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
++    await drawer.getByRole("textbox", { name: "Search catalog" }).fill("lambda");
++    const card = drawer.getByRole("button", { name: "Add Lambda", exact: true }).first();
++    await drawer.getByRole("button", { name: "Add Lambda to favorites", exact: true }).first().click();
++    await card.focus();
++    await page.keyboard.press("Enter");
++    await expect(resources(page).first()).toBeVisible();
++    await drawer.getByRole("textbox", { name: "Search catalog" }).fill("");
++    for (const tab of ["Favorites", "Recent"]) {
++      await drawer.getByRole("button", { name: tab, exact: true }).click();
++      await expect(drawer.getByRole("button", { name: "Add Lambda", exact: true }), tab).toHaveCount(1);
++    }
++  });
++
++  test("a search with no match says so", async ({ page }) => {
++    await openStudio(page);
++    await dock(page, "Resources").click();
++    const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
++    await drawer.getByRole("textbox", { name: "Search catalog" }).fill("zzzz-nothing");
++    await expect(drawer.getByRole("button", { name: /^Add (?!.*favorites)/ })).toHaveCount(0);
++    await expect(drawer).toContainText(/no |0 of|nothing/i);
++  });
++});
++
++test.describe("hostile input", () => {
++  const doc = (body: string, tail = "") => `dgm 1\ndiagram audit {\n  grammar aws\n  flow lr\n  aws.cloud c "AWS" {\n${body}\n  }\n}\n${tail}`;
++  const broken: Array<[string, string]> = [
++    ["empty text", " "],
++    ["plain prose", "hello world"],
++    ["a duplicate id", doc("  aws.aws-lambda a\n  aws.aws-lambda a")],
++    ["an unknown service", doc("  aws.nope a")],
++    ["a connector to nowhere", doc("  aws.aws-lambda a\n  a -> b")],
++    ["an absurd coordinate", doc("  aws.aws-lambda a", "view default {\n  place a { x 99999999 y 0 pin manual }\n}\n")],
++  ];
++  for (const [name, source] of broken) {
++    test(`source with ${name} is explained, blocks export, and can be repaired`, async ({ page }) => {
++      await openSource(page, doc("  aws.aws-lambda a"));
++      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
++      const editor = (await openSourceDrawer(page)).locator(".cm-content");
++      await editor.fill(source);
++      await expect(page.locator("#source-editor-diagnostics")).not.toBeEmpty();
++      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
++      await editor.fill(doc("  aws.aws-lambda a"));
++      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
++    });
++  }
++
++  test("markup typed into a label stays text", async ({ page }) => {
++    await openSource(page, doc(`  aws.aws-lambda a { service "<img src=x onerror=window.pwned=1>" }`));
++    await expect(page.locator(".canvas-world")).toContainText("<img");
++    expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
++  });
++
++  test("dragging a catalog card onto a text field does not type its internal id", async ({ page }) => {
++    knownBug("KNOWN BUG: cards publish their type id as text/plain, so text fields accept it");
++    await openStudio(page);
++    await dock(page, "Resources").click();
++    const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
++    const search = drawer.getByRole("textbox", { name: "Search catalog" });
++    await search.fill("lambda");
++    const name = page.getByRole("textbox", { name: "Diagram name" });
++    const before = await name.inputValue();
++    await drawer.getByRole("button", { name: "Add Lambda", exact: true }).first().dragTo(name);
++    expect(await name.inputValue()).toBe(before);
++  });
++
++  test("an eleventh diagram from Examples is refused with a message that can be seen", async ({ page }) => {
++    test.setTimeout(150_000);
++    await openStudio(page);
++    for (let i = 0; i < 9; i += 1) await page.locator(".workspace-tab-new").click();
++    const examples = await openExamples(page);
++    await examples.getByRole("button", { name: "Open", exact: true }).first().click();
++    const toast = page.locator(".toast").filter({ hasText: "up to 10" });
++    await expect(toast).toBeVisible();
++    expect(
++      await toast.evaluate((el) => {
++        const r = el.getBoundingClientRect();
++        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
++      }),
++    ).toBe(true);
++    await expect(page.getByRole("tab")).toHaveCount(10);
++  });
++});
+diff --git a/e2e/release-ux.spec.ts b/e2e/release-ux.spec.ts
+new file mode 100644
+index 0000000..71f5841
+--- /dev/null
++++ b/e2e/release-ux.spec.ts
+@@ -0,0 +1,215 @@
++import { expect, test, type Page } from "@playwright/test";
++
++import { ASYNC_DOCS, openSourceDrawer, waitForStudioReady } from "./support/helpers";
++import {
++  dock, expectOpened, expectReachable, lowContrastText, openExamples, openExportDialog, openSource, openStudio,
++} from "./support/ui-audit";
++
++/** Half of common laptop screens, a small laptop, and two full laptop screens. */
++/** Marks a defect found in the release audit; the test reports "unexpected pass" once it is fixed. */
++const knownBug = (reason: string) => test.fail(!process.env.SHOW_KNOWN, reason);
++
++const VIEWPORTS = [
++  { width: 640, height: 720 },
++  { width: 720, height: 780 },
++  { width: 756, height: 860 },
++  { width: 960, height: 960 },
++  { width: 1280, height: 700 },
++  { width: 1440, height: 810 },
++];
++const DRAWERS = ["Boundaries", "Resources", "Layers", "Source"];
++
++async function loadSample(page: Page) {
++  await openStudio(page);
++  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
++  await expectOpened(page, "async-docs.dgm");
++}
++
++const noSidewaysScroll = async (page: Page) =>
++  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
++
++for (const viewport of VIEWPORTS) {
++  test.describe(`split screen ${viewport.width}x${viewport.height}`, () => {
++    test.use({ viewport });
++
++    test("the top bar and zoom controls are all reachable", async ({ page }) => {
++      await loadSample(page);
++      await noSidewaysScroll(page);
++      for (const name of ["File", "New diagram", "Theme", "Help", "Export", "More export formats", "Undo", "Redo", "Auto-fix", "Fit to screen", "Zoom in", "Zoom out"]) {
++        const button = page.getByRole("button", { name, exact: true }).first();
++        if (name === "Redo" || name === "Undo") await expect(button).toBeInViewport();
++        else await expectReachable(button, name);
++      }
++    });
++
++    test("every drawer fits the window and can be closed", async ({ page }) => {
++      await loadSample(page);
++      for (const name of DRAWERS) {
++        await dock(page, name).click();
++        const drawer = page.getByRole("dialog", { name, exact: true });
++        await expectReachable(drawer.getByRole("button", { name: "Close", exact: true }), `${name} close`);
++        const box = (await drawer.boundingBox())!;
++        expect(box.y + box.height, `${name} bottom`).toBeLessThanOrEqual(viewport.height + 1);
++        await drawer.getByRole("button", { name: "Close", exact: true }).click();
++        await expect(drawer).toHaveCount(0);
++      }
++    });
++
++    test("export, shortcuts and command dialogs keep their actions on screen", async ({ page }) => {
++      await loadSample(page);
++      const dialog = await openExportDialog(page);
++      await expectReachable(dialog.getByRole("button", { name: "Export PNG", exact: true }), "export");
++      await expectReachable(dialog.getByRole("button", { name: "Cancel", exact: true }), "cancel");
++      await page.keyboard.press("Escape");
++      await page.getByRole("button", { name: "Help", exact: true }).click();
++      await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
++      await expectReachable(page.getByRole("dialog").getByRole("button", { name: /close/i }).first(), "help close");
++    });
++  });
++}
++
++for (const colorScheme of ["light", "dark"] as const) {
++  test.describe(`${colorScheme} theme readability`, () => {
++    test.use({ colorScheme, viewport: { width: 1280, height: 800 } });
++    // The studio keeps its own theme choice and does not follow the system one.
++    test.beforeEach(async ({ page }) => {
++      await page.addInitScript((theme) => localStorage.setItem("dumb-diagrams-theme", theme), colorScheme);
++    });
++
++    const states: Array<[string, (page: Page) => Promise<void>]> = [
++      ["editor", async () => {}],
++      ["resources drawer", async (page) => { await dock(page, "Resources").click(); }],
++      ["boundaries drawer", async (page) => { await dock(page, "Boundaries").click(); }],
++      ["layers drawer", async (page) => { await dock(page, "Layers").click(); }],
++      ["source drawer", async (page) => { await openSourceDrawer(page); }],
++      ["export dialog", async (page) => { await openExportDialog(page); }],
++      ["export format menu", async (page) => { await page.getByRole("button", { name: "More export formats", exact: true }).click(); }],
++      ["file menu", async (page) => { await page.getByRole("button", { name: "File", exact: true }).click(); }],
++      ["shortcuts dialog", async (page) => {
++        await page.getByRole("button", { name: "Help", exact: true }).click();
++        await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
++      }],
++      ["inspector", async (page) => {
++        await page.getByRole("button", { name: "Canvas items" }).click();
++        await page.getByRole("option").first().click();
++      }],
++    ];
++
++    for (const [name, open] of states) {
++      test(`text in the ${name} meets contrast`, async ({ page }, info) => {
++        await loadSample(page);
++        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
++        const failsToday = colorScheme === "light" ? !["export dialog", "shortcuts dialog"].includes(name) : name === "source drawer";
++        if (failsToday) knownBug("KNOWN BUG: status pill, tab filename (light) and source highlight colours are below 4.5:1");
++        await open(page);
++        await expect(page.locator(".toast")).toHaveCount(0, { timeout: 15_000 });
++        await page.waitForTimeout(500);
++        await info.attach(`${colorScheme} ${name}`, { body: await page.screenshot(), contentType: "image/png" });
++        await page.screenshot({ path: `.artifacts/ux/${colorScheme}-${name.replaceAll(" ", "-")}.png` });
++        expect.soft(await lowContrastText(page)).toEqual([]);
++      });
++    }
++  });
++}
++
++test.describe("feedback and polish", () => {
++  test.use({ viewport: { width: 1440, height: 900 } });
++
++  test("an Auto-fix that cannot help says so in readable words", async ({ page }) => {
++    knownBug("KNOWN BUG: shows one raw warning with internal ids and never says nothing changed");
++    test.setTimeout(150_000);
++    await openStudio(page);
++    const examples = await openExamples(page);
++    await examples.locator(".example-card").filter({ hasText: "Order Processing with Recovery Region" })
++      .getByRole("button", { name: "Open", exact: true }).click();
++    await waitForStudioReady(page);
++    const toast = page.locator(".toast");
++    await expect(toast).toHaveCount(0, { timeout: 15_000 });
++    await page.getByRole("button", { name: "Auto-fix", exact: true }).click();
++    await expect(toast).toBeVisible({ timeout: 90_000 });
++    await expect(toast).toContainText(/could not|couldn’t|no change|nothing/i);
++    await expect(toast).not.toContainText(/[a-z]+_[a-z]+/);
++  });
++
++  test("an export width over the limit is reported, with Advanced closed again", async ({ page }) => {
++    await loadSample(page);
++    const dialog = await openExportDialog(page);
++    const advanced = dialog.getByText("Advanced", { exact: true });
++    await advanced.click();
++    await dialog.getByRole("combobox", { name: "Size" }).click();
++    await page.getByRole("option", { name: "Custom dimensions" }).click();
++    await dialog.getByRole("spinbutton", { name: "Width px", exact: true }).fill("999999");
++    await advanced.click();
++    await dialog.getByRole("button", { name: "Export PNG", exact: true }).click();
++    await expect(
++      page.locator(".toast").filter({ hasText: /limit|exceed|width|15728/i }).or(dialog.getByRole("alert")).or(dialog.getByRole("spinbutton", { name: "Width px", exact: true })),
++    ).toBeVisible({ timeout: 4_000 });
++  });
++
++  test("a long label without spaces stays near its icon", async ({ page }) => {
++    knownBug("KNOWN BUG: unbroken labels such as ARNs or URLs never wrap");
++    await openSource(page, `dgm 1\ndiagram long {\n  grammar aws\n  aws.cloud c "AWS" {\n    aws.aws-lambda a { service "${"x".repeat(120)}" }\n  }\n}\n`);
++    const label = page.locator(".canvas-world svg text, .canvas-world svg tspan").filter({ hasText: "xxxxxxxx" }).first();
++    await expect(label).toBeAttached();
++    expect(await label.evaluate((element) => (element as SVGGraphicsElement).getBBox().width)).toBeLessThan(320);
++    await page.screenshot({ path: ".artifacts/ux/long-label.png" });
++  });
++
++  test("each export format description agrees with its name", async ({ page }) => {
++    knownBug("KNOWN BUG: 'Animated GIF' is described as a single-frame snapshot");
++    await openStudio(page);
++    await page.getByRole("button", { name: "More export formats", exact: true }).click();
++    const gif = page.locator(".export-format-option").filter({ hasText: "GIF" });
++    await expect(gif).not.toContainText(/animated[\s\S]*single-frame/i);
++  });
++
++  test("a single open tab shows no scroll-for-more arrow", async ({ page }) => {
++    knownBug("KNOWN BUG: the tab strip offers to scroll with one tab and plenty of room");
++    await openStudio(page);
++    await expect(page.getByRole("tab")).toHaveCount(1);
++    await expect(page.getByRole("button", { name: "Show later tabs" })).toBeHidden();
++  });
++
++  test("two tabs fit side by side on a laptop screen without scrolling", async ({ page }) => {
++    knownBug("KNOWN BUG: the tab strip clips the first of two tabs although the bar has free space");
++    await loadSample(page);
++    await page.waitForTimeout(500);
++    const strip = page.locator(".workspace-tab-scroll");
++    await page.screenshot({ path: ".artifacts/ux/two-tabs.png" });
++    expect(await strip.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
++  });
++
++  test("a new empty diagram opens with its page centred", async ({ page }) => {
++    await openStudio(page);
++    await page.waitForTimeout(800);
++    const offset = await page.evaluate(() => {
++      const pane = document.querySelector(".canvas-pane")!.getBoundingClientRect();
++      const board = document.querySelector(".canvas-world svg")!.getBoundingClientRect();
++      return Math.abs(board.left + board.width / 2 - (pane.left + pane.width / 2));
++    });
++    expect(offset).toBeLessThan(120);
++  });
++
++  test("every bundled example opens without warnings", async ({ page }, info) => {
++    knownBug("KNOWN ISSUE: several curated examples open with routing warnings");
++    test.setTimeout(240_000);
++    await openStudio(page);
++    const noisy: string[] = [];
++    for (let i = 0; i < 16; i += 1) {
++      const examples = await openExamples(page);
++      await examples.getByRole("button", { name: "Open", exact: true }).nth(i).click();
++      await expect(examples).toHaveCount(0);
++      await waitForStudioReady(page);
++      await page.waitForTimeout(700);
++      const title = await page.getByRole("textbox", { name: "Diagram name" }).inputValue();
++      const warning = page.getByRole("button", { name: /\d+ warnings?/ });
++      if (await warning.count()) noisy.push(`${title}: ${(await warning.innerText()).trim()}`);
++      if ((await page.getByRole("tab").count()) >= 9) {
++        await page.getByRole("button", { name: /^Close / }).last().click();
++      }
++    }
++    await info.attach("examples with warnings", { body: noisy.join("\n"), contentType: "text/plain" });
++    console.log(noisy.join("\n"));
++    expect(noisy).toEqual([]);
++  });
++});
+diff --git a/e2e/support/ui-audit.ts b/e2e/support/ui-audit.ts
+new file mode 100644
+index 0000000..a5c01fb
+--- /dev/null
++++ b/e2e/support/ui-audit.ts
+@@ -0,0 +1,122 @@
++import { expect, type Locator, type Page } from "@playwright/test";
++
++import { waitForStudioReady } from "./helpers";
++
++export async function openStudio(page: Page) {
++  await page.goto("/");
++  await waitForStudioReady(page);
++}
++
++export async function openSource(page: Page, source: string, name = "audit.dgm") {
++  await openStudio(page);
++  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(source) });
++  await expectOpened(page, name);
++}
++
++/** The file input returns before the import lands, so wait for the new tab itself. */
++export async function expectOpened(page: Page, filename: string) {
++  await expect(page.getByRole("tablist").locator(".workspace-tab", { hasText: filename }).first()).toBeVisible();
++  await waitForStudioReady(page);
++}
++
++export const dock = (page: Page, name: string) =>
++  page.getByRole("navigation", { name: "Diagram tools" }).getByRole("button", { name, exact: true });
++
++export async function openExportDialog(page: Page, format = "PNG") {
++  await page.getByRole("button", { name: "More export formats", exact: true }).click();
++  await page
++    .getByRole("menu", { name: "Export as", exact: true })
++    .locator(".export-format-option")
++    .filter({ has: page.getByText(format, { exact: true }) })
++    .click();
++  return page.getByRole("dialog", { name: /^Export / });
++}
++
++export async function openExamples(page: Page) {
++  await page.getByRole("button", { name: "Help", exact: true }).click();
++  await page.getByRole("menuitem", { name: "Browse examples", exact: true }).click();
++  const examples = page.getByRole("dialog", { name: "Browse examples" });
++  await expect(examples.locator(".examples-progress")).toHaveText("Previews ready", { timeout: 120_000 });
++  return examples;
++}
++
++/** Fully inside the window and not covered by anything else at its centre. */
++export async function expectReachable(locator: Locator, label: string) {
++  await expect(locator, label).toBeVisible();
++  await expect
++    .poll(
++      () =>
++        locator.evaluate((element) => {
++          const r = element.getBoundingClientRect();
++          if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
++            return `outside the window: ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.right)},${Math.round(r.bottom)}`;
++          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
++          return hit && (element === hit || element.contains(hit)) ? "ok" : `covered by ${hit?.className}`;
++        }),
++      { message: label },
++    )
++    .toBe("ok");
++}
++
++/** WCAG contrast of every visible piece of interface text. Disabled and canvas artwork are left out. */
++export async function lowContrastText(page: Page) {
++  return page.evaluate(() => {
++    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
++    const rgba = (value: string): number[] => {
++      canvas.clearRect(0, 0, 1, 1);
++      canvas.fillStyle = value;
++      canvas.fillRect(0, 0, 1, 1);
++      const d = canvas.getImageData(0, 0, 1, 1).data;
++      return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
++    };
++    const over = (top: number[], bottom: number[]) =>
++      [0, 1, 2].map((i) => top[i]! * top[3]! + bottom[i]! * (1 - top[3]!)).concat(1);
++    const background = (element: Element) => {
++      const layers: number[][] = [];
++      for (let node: Element | null = element; node; node = node.parentElement) {
++        const color = rgba(getComputedStyle(node).backgroundColor);
++        if (color[3]! > 0) layers.push(color);
++        if (color[3]! >= 1) break;
++      }
++      return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]);
++    };
++    const luminance = (color: number[]) => {
++      const [r, g, b] = color.slice(0, 3).map((c) => {
++        const s = c / 255;
++        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
++      });
++      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
++    };
++    const found = new Map<string, string>();
++    for (const element of document.querySelectorAll<HTMLElement>("body *")) {
++      if (element.closest("svg, .sr-only, [disabled], [aria-disabled='true'], [inert], .cm-gutters")) continue;
++      const text = [...element.childNodes]
++        .filter((n) => n.nodeType === Node.TEXT_NODE)
++        .map((n) => n.textContent!.trim())
++        .join(" ")
++        .trim();
++      if (text.length < 2) continue;
++      const rect = element.getBoundingClientRect();
++      if (rect.width < 2 || rect.height < 2) continue;
++      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
++      if (!hit || !(element.contains(hit) || hit.contains(element))) continue;
++      let opacity = 1;
++      for (let node: Element | null = element; node; node = node.parentElement)
++        opacity *= Number(getComputedStyle(node).opacity);
++      if (opacity < 0.1) continue;
++      const style = getComputedStyle(element);
++      const bg = background(element);
++      const color = rgba(style.color);
++      const fg = over([color[0]!, color[1]!, color[2]!, color[3]! * opacity], bg);
++      const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
++      const ratio = (hi! + 0.05) / (lo! + 0.05);
++      const size = parseFloat(style.fontSize);
++      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
++      if (ratio < (large ? 3 : 4.5)) {
++        const key = `${element.tagName.toLowerCase()}.${element.className} "${text.slice(0, 30)}"`;
++        found.set(key, `${ratio.toFixed(2)} at ${size}px — ${key}`);
++      }
++    }
++    return [...found.values()];
++  });
++}

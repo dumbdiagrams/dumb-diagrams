@@ -15,14 +15,14 @@ import Footer from '../components/Footer.astro';
 import Analytics from '../components/Analytics.astro';
 import { analyticsConfig } from '../lib/analytics-config.mjs';
 import { url } from '../lib/site';
-interface Props { title?: string; description?: string; docs?: boolean; noindex?: boolean; structuredData?: Record<string, unknown> }
-const { title = 'Architecture diagrams as code for AI coding agents', description = 'Create architecture diagrams as code with your coding agent. Automatic layout, local visual editing, and SVG, PNG or PDF exports. Free and open source.', docs = false, noindex = false, structuredData } = Astro.props;
+interface Props { title?: string; description?: string; docs?: boolean; blog?: boolean; noindex?: boolean; structuredData?: Record<string, unknown>; ogType?: 'website' | 'article'; socialImage?: string; socialImageAlt?: string }
+const { title = 'Architecture diagrams as code for AI coding agents', description = 'Create architecture diagrams as code with your coding agent. Automatic layout, local visual editing, and SVG, PNG or PDF exports. Free and open source.', docs = false, blog = false, noindex = false, structuredData, ogType = 'website', socialImage: socialImagePath, socialImageAlt = 'Dumb Diagrams social card: A little opinionated. A lot clearer., alongside a rendered factory IoT telemetry diagram using AWS services.' } = Astro.props;
 const { measurementId, cloudflareToken } = analyticsConfig();
 const analyticsEnabled = Boolean(import.meta.env.PROD && (measurementId || cloudflareToken));
 const consentPreview = Boolean(import.meta.env.DEV && !analyticsEnabled);
 const pageTitle = `${title} | Dumb Diagrams`;
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
-const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : undefined;
+const socialImage = Astro.site ? new URL(socialImagePath ?? url('social-card.png'), Astro.site) : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -39,7 +39,7 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     {canonical && <link rel="canonical" href={canonical} />}
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Dumb Diagrams" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -50,14 +50,14 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
       <meta property="og:image:type" content="image/png" />
       <meta property="og:image:width" content="2400" />
       <meta property="og:image:height" content="1260" />
-      <meta property="og:image:alt" content="Dumb Diagrams social card: A little opinionated. A lot clearer., alongside a rendered factory IoT telemetry diagram using AWS services." />
+      <meta property="og:image:alt" content={socialImageAlt} />
     </>}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     {socialImage && <>
       <meta name="twitter:image" content={socialImage.href} />
-      <meta name="twitter:image:alt" content="Dumb Diagrams social card: A little opinionated. A lot clearer., alongside a rendered factory IoT telemetry diagram using AWS services." />
+      <meta name="twitter:image:alt" content={socialImageAlt} />
     </>}
     <link rel="icon" type="image/png" href={url('favicon.png')} />
     <link rel="alternate" type="text/plain" title="Documentation for agents" href={url('llms.txt')} />
@@ -65,7 +65,7 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
   </head>
   <body class:list={[docs && 'docs-page']}>
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class="page-shell"><Header docs={docs} /><slot /><Footer /></div>
+    <div class="page-shell"><Header docs={docs} blog={blog} /><slot /><Footer /></div>
     {(analyticsEnabled || consentPreview) && <Analytics measurementId={measurementId} cloudflareToken={cloudflareToken} enabled={analyticsEnabled} preview={consentPreview} />}
     <script src="../scripts/interactions.ts"></script>
     <script src="../scripts/site-motion.ts"></script>

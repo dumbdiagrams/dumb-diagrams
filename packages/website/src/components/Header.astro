@@ -2,7 +2,7 @@
 import { url, repository } from '../lib/site';
 import { Image } from 'astro:assets';
 import logo from '../assets/logo_dumbdiagrams_highres.png';
-const { docs = false } = Astro.props;
+const { docs = false, blog = false } = Astro.props;
 ---
 <header class="site-header">
   <a class="brand" href={url()} aria-label="Dumb Diagrams home">
@@ -12,6 +12,7 @@ const { docs = false } = Astro.props;
   <nav class="desktop-nav" aria-label="Main navigation">
     <a href={url('#how-it-works')}>How it works</a>
     <a href={url('docs/')} aria-current={docs ? 'page' : undefined}>Documentation</a>
+    <a href={url('blog/')} aria-current={blog ? 'page' : undefined}>Blog</a>
     <a class="nav-external" href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Studio <span aria-hidden="true">↗</span></a>
   </nav>
   <a
@@ -46,6 +47,7 @@ const { docs = false } = Astro.props;
       <nav aria-label="Mobile navigation">
         <a href={url('#how-it-works')}>How it works</a>
         <a href={url('docs/')} aria-current={docs ? 'page' : undefined}>Documentation</a>
+        <a href={url('blog/')} aria-current={blog ? 'page' : undefined}>Blog</a>
         <a href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio</a>
       </nav>
       <div class="mobile-nav__foot">

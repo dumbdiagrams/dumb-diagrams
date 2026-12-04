@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/site';
+import titleCard from '../../../../../article-assets/title-card.png?url';
+import '../../styles/blog.css';
+
+const articlePath = 'blog/i-didnt-become-a-solutions-architect-to-move-rectangles/';
+const articleTitle = "I Didn't Become a Solutions Architect to Move Rectangles";
+const articleDescription = 'A practical account of why deterministic layout matters when an AI coding agent turns architecture notes into diagrams.';
+const structuredData = Astro.site ? {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'Dumb Diagrams blog',
+  url: new URL(url('blog/'), Astro.site).href,
+  blogPost: [{
+    '@type': 'BlogPosting',
+    headline: articleTitle,
+    description: articleDescription,
+    url: new URL(url(articlePath), Astro.site).href,
+    image: new URL(titleCard, Astro.site).href,
+  }],
+} : undefined;
+---
+
+<Base title="Blog" description="Stories and opinions about architecture diagrams, deterministic layout, and building with AI coding agents." structuredData={structuredData} blog>
+  <main id="main" class="blog-index section">
+    <header>
+      <h1>Blog</h1>
+      <p class="blog-index__lede">Stories about the systems we design, the diagrams we use to explain them, and the tools that help us get to a useful picture faster.</p>
+    </header>
+    <section class="blog-list" aria-labelledby="blog-list-title">
+      <h2 id="blog-list-title" class="sr-only">Articles</h2>
+      <a class="blog-card" href={url(articlePath)}>
+        <div class="blog-card__copy">
+          <h2>{articleTitle}</h2>
+          <p>{articleDescription}</p>
+          <span class="blog-card__read u-link">Read the essay <span aria-hidden="true">↗</span></span>
+        </div>
+        <div class="blog-card__media"><img src={titleCard} width="2400" height="1260" alt="A Dumb Diagrams social card alongside a rendered AWS factory IoT telemetry diagram." /></div>
+      </a>
+    </section>
+  </main>
+</Base>

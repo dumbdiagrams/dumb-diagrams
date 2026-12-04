@@ -1,8 +1,12 @@
-<div align="center">
-
-<img src="packages/editor/public/logo_dumbdiagrams.png" alt="Dumb Diagrams" width="120" />
-
 # Dumb Diagrams
+
+**Dumb Diagrams: Deterministic cloud architectures for AI agents—and humans.** Mermaid is incredible for flowcharts, but struggles to output strict, enterprise-grade cloud architectures. Classic visual editors are the gold standard for manual work, but piloting them via LLM MCPs burns millions of tokens trying to solve spatial routing.
+
+Dumb Diagrams is the bridge: write a simple, declarative `.dgm` brief (low token cost), let our deterministic engine route it to strict AWS/Cloud guidelines, and refine the result in a highly-polished local Studio.
+
+**Or skip the AI entirely.** Open the Studio, ignore the LLM, and use our opinionated routing guardrails to manually snap beautiful, compliant architectures into place. No fighting with overlapping arrows, no endless grid alignments—just enterprise-grade diagrams in a fraction of the time.
+
+[Open Studio](https://studio.dumbdiagrams.com) · [Quick start](https://dumbdiagrams.com/docs/quick-start/) · [Documentation](https://dumbdiagrams.com/docs/) · [Official website](https://dumbdiagrams.com)
 
 <p>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-%3E%3D24-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 24 or newer" /></a>
@@ -10,19 +14,24 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue" alt="License: AGPL-3.0-only" /></a>
 </p>
 
-**A little opinionated. A lot clearer.**
+## Before and after
 
-Architecture diagrams as code for LLM-augmented workflows. Describe the system
-in a readable `.dgm` file yourself or with a coding agent, let the engine handle
-layout and routing, then review and refine it in Studio on your machine.
+| Before · General-purpose editor driven through MCP | After · AWS Thumbnail Pipeline rendered by Dumb Diagrams |
+| --- | --- |
+| [![An anonymised diagram on a pale yellow canvas with tiny labels and crossing lines](article-assets/mcp-before.png)](article-assets/mcp-before.png) | [![AWS image thumbnail pipeline showing upload, queued processing, storage, and delivery](article-assets/aws-thumbnail-pipeline.png)](article-assets/aws-thumbnail-pipeline.png) |
 
-<a href="https://dumbdiagrams.com">Official website</a> · <a href="https://dumbdiagrams.com/docs/">Documentation</a>
+The before image is an anonymised output from an earlier project. The thumbnail
+pipeline is a separate example.
 
-<a href="https://ko-fi.com/P5P31WH7UZ" target="_blank" rel="noopener noreferrer"><img height="36" src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" alt="Support development with a tip on Ko-fi" /></a>
+## 15-second demo
 
-Tips help maintain Dumb Diagrams and support building more useful tools for people.
+[![An illustrated agent drafts a .dgm file, then Studio renders the architecture and reroutes connections during a manual drag](assets/readme-demo.webp)](assets/readme-demo.mp4)
 
-</div>
+The opening illustrates an agent drafting the thumbnail pipeline. The Studio
+recording opens an AWS web app diagram and follows the connections as an API
+Gateway node moves.
+
+[Open the MP4](assets/readme-demo.mp4)
 
 ## How it works
 
@@ -39,6 +48,10 @@ resources, adjust routes, and save those visual decisions back into the same
 - No model or AI service is built in. Use the coding agent of your choice, or
   write and edit the source yourself.
 - Diagrams are architecture views, not live infrastructure inventories.
+
+To start manually, [open Studio](https://studio.dumbdiagrams.com), create a
+diagram, and drag resources onto the canvas. Studio recalculates the automatic
+connections when you move a resource. Save the result as a portable `.dgm` file.
 
 ## Supported providers
 
@@ -148,6 +161,10 @@ Clear issue reports and reproducible examples are welcome. Implementation is
 maintainer-led; please discuss a proposed change first. Unsolicited pull
 requests may not be accepted. For security concerns, see
 [SECURITY.md](SECURITY.md).
+
+<a href="https://ko-fi.com/P5P31WH7UZ" target="_blank" rel="noopener noreferrer"><img height="36" src="https://storage.ko-fi.com/cdn/kofi2.png?v=3" alt="Support development with a tip on Ko-fi" /></a>
+
+Tips help maintain Dumb Diagrams and support building more useful tools for people.
 
 ## License
 

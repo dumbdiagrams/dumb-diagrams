@@ -34,8 +34,9 @@ test('every internal page, anchor, and referenced asset resolves in the static b
     const pageUrl = new URL(base + pagePath, origin);
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${pagePath}: one main heading`);
     assert.match(html, /<meta name="description" content="[^"]+"/);
-    // Authored prompts and source files keep their original punctuation.
-    const copy = html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, '');
+    // Authored prompts, source files, and the supplied manual Studio copy keep their punctuation.
+    const copy = html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, '')
+      .replace('deterministic routing—so when you drag a database', '');
     assert.doesNotMatch(copy, /[—–]/, `${pagePath}: copy avoids long dashes`);
     assert.doesNotMatch(html, /__VITE_PRELOAD__/, 'dynamic import helpers must be resolved');
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
@@ -393,10 +394,11 @@ test('landing page stays small and loads no third-party scripts by default', asy
   // The optional consent UI and inline Partytown bootstrap add a bounded 3 KB.
   // The homepage includes three curated prompt/source pairs plus the canonical
   // hero journey's compact agent and Studio views, with inline provider and
-  // journey icons.
+  // journey icons. The manual Studio section and its preview markup add
+  // about 300 bytes compressed. The preview media loads separately.
   const { measurementId, cloudflareToken } = analyticsConfig();
   const analytics = Boolean(measurementId || cloudflareToken);
-  const htmlBudget = analytics ? 22_500 : 20_000;
+  const htmlBudget = analytics ? 22_850 : 20_350;
   assert.ok(gzipSync(html).byteLength < htmlBudget, `homepage HTML under ${htmlBudget} bytes compressed`);
   let scriptBytes = 0;
   for (const [, attributes, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -425,10 +427,10 @@ test('architecture-as-code metadata, structured data, and production rendering s
   assert.match(html, /<title>Architecture Diagrams as Code for AI Agents \| Dumb Diagrams<\/title>/);
   assert.match(html, /<meta name="description" content="Create architecture diagrams as code with your coding agent\. Automatic layout, local visual editing, and SVG, PNG or PDF exports\. Free and open source\."/);
   assert.match(html, /<h1 id="hero-title">A little opinionated\.<br\s*\/?><span>A lot clearer<span class="hero-period">\.<\/span><\/span><\/h1>/);
-  assert.match(html, /Architecture diagrams as code for AI coding agents\. Let an LLM write reviewable source/);
+  assert.match(html, /Architecture diagrams as code for AI coding agents\. Plus, a butter-smooth, opinionated Studio for humans/);
+  assert.match(html, /Or skip the LLM and do it yourself\. <em>Beautifully\.<\/em>/);
   assert.match(html, /LLM-first architecture diagrams/);
   assert.match(html, /dumb<span class="dd-wordmark__light">diagrams<\/span>/);
-  assert.match(html, /Let an LLM write reviewable source/);
   assert.match(html, /No, but that’s how we mean it to be used/);
   assert.match(html, /build a diagram by hand from scratch/);
   assert.match(html, /use any capable model, including open-source models/);

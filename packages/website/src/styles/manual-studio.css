@@ -1,0 +1,31 @@
+@layer pages {
+  body .manual-studio {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(24px, 5vw, 72px);
+    border-top: 1px solid var(--rule);
+  }
+  body .manual-studio-copy em {
+    display: block;
+    font: italic 400 1.12em/1.02 var(--serif);
+    letter-spacing: -.015em;
+    color: var(--brand-coral);
+  }
+  body .manual-studio-copy > p:not(.eyebrow) { max-width: 46ch; }
+  body .manual-studio-copy .button { margin-top: 22px; }
+  body .manual-studio-demo {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--paper-card);
+  }
+  body .manual-studio-demo img { width: 100%; height: auto; }
+}
+
+@layer responsive {
+  @media (max-width: 800px) {
+    body .manual-studio { grid-template-columns: minmax(0, 1fr); }
+  }
+}
