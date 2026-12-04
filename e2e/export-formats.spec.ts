@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS } from "./support/helpers";
+import { openDiagram, TWO_SERVICES } from "./support/studio";
 
 const formats = [
   { value: "png", label: "PNG", extension: ".png", verify: (data: Buffer) => expect(data.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
@@ -162,4 +163,19 @@ test("SVG export honors Selection only, Transparent background, and Include sour
   expect(secondPath).not.toBeNull();
   const secondSvg = await readFile(secondPath!, "utf8");
   expect(secondSvg).not.toContain('id="dumb-diagrams-source"');
+});
+
+async function exportSubmenu(page: Page, item: string) {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+test("File › Export › Source downloads the .dgm text", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const download = page.waitForEvent("download");
+  await exportSubmenu(page, "Source (.dgm)");
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.dgm$/);
+  expect(await readFile(await file.path(), "utf8")).toContain("diagram two-services");
 });

@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS, openSourceDrawer, waitForStudioReady } from "./support/helpers";
 import { diskSource, linkMockFile, setDiskSource } from "./support/mock-file";
+import { entity, openDiagram, TWO_SERVICES } from "./support/studio";
 
 async function disableAutoSave(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "File", exact: true }).click();
@@ -138,4 +139,95 @@ test("blocks workspace shortcuts until persisted tabs finish restoring", async (
   await expect(page.locator(".workspace-loading")).toHaveCount(0);
   await page.keyboard.press(process.platform === "darwin" ? "Meta+n" : "Control+n");
   await expect(page.locator(".workspace-tab")).toHaveCount(2);
+});
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("keeps editing and saving usable while offline", async ({ page, context }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await context.setOffline(true);
+  await entity(page, "resource", "client").click();
+  await page.keyboard.press("ControlOrMeta+d");
+  await expect(resources(page)).toHaveCount(3);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(resources(page)).toHaveCount(2);
+  const download = page.waitForEvent("download");
+  await page.keyboard.press("ControlOrMeta+s");
+  expect((await download).suggestedFilename()).toMatch(/\.dgm$/);
+});
+
+test("a full local storage warns but does not block editing", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await page.evaluate(() => {
+    const full = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    Storage.prototype.setItem = full;
+    IDBObjectStore.prototype.put = full;
+  });
+  await entity(page, "resource", "client").click();
+  await page.keyboard.press("ControlOrMeta+d");
+  await expect(resources(page)).toHaveCount(3);
+  await page.getByRole("button", { name: /\d+ warnings?/ }).click();
+  await expect(page.getByText(/persistence is unavailable|storage is unavailable/i).first()).toBeVisible();
+  await expect(page.locator(".crash-recovery")).toHaveCount(0);
+});
+
+test("cancelling the Save As dialog downloads nothing, and a blank filename is refused", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { showSaveFilePicker: undefined });
+  });
+  await openDiagram(page, TWO_SERVICES);
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  await page.keyboard.press("ControlOrMeta+Shift+s");
+  const dialog = page.getByRole("dialog", { name: "Save diagram as" });
+  await dialog.getByRole("textbox", { name: "Filename" }).fill("   ");
+  await expect(dialog.getByRole("button", { name: "Save .dgm" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(downloads).toBe(0);
+});
+
+test("cancelling the native save picker changes nothing and shows no error", async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = window as unknown as { pickerCalls: number };
+    state.pickerCalls = 0;
+    Object.assign(window, {
+      showSaveFilePicker: async () => {
+        state.pickerCalls += 1;
+        throw new DOMException("cancelled", "AbortError");
+      },
+    });
+  });
+  await openDiagram(page, TWO_SERVICES);
+  let downloads = 0;
+  page.on("download", () => downloads++);
+  await page.keyboard.press("ControlOrMeta+Shift+s");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { pickerCalls: number }).pickerCalls)).toBe(1);
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("dialog", { name: "Save diagram as" })).toHaveCount(0);
+  await expect(page.locator(".toast", { hasText: /fail|could not|error/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save As", exact: true })).toBeVisible();
+  expect(downloads).toBe(0);
+});
+
+test("cancelling the open-file picker changes nothing and shows no error", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      showOpenFilePicker: async () => {
+        throw new DOMException("cancelled", "AbortError");
+      },
+    });
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await waitForStudioReady(page);
+  const count = await page.getByRole("tab").count();
+  await page.keyboard.press("ControlOrMeta+o");
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("tab")).toHaveCount(count);
+  await expect(page.locator(".toast")).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

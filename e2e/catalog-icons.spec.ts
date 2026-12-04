@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { waitForStudioReady } from "./support/helpers";
+import { entity, openDiagram, TWO_SERVICES } from "./support/studio";
 
 type Manifest = {
   entries: Array<{ type: string; provider: string; assetKind: "resource" | "group" }>;
@@ -114,3 +115,21 @@ for (const drawerName of ["Resources", "Boundaries"] as const) {
     });
   }
 }
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("missing icon artwork does not stop a diagram from opening or being edited", async ({ page }) => {
+  let blocked = 0;
+  await page.route(/\.(svg|png)(\?.*)?$/, (route) => {
+    blocked += 1;
+    return route.abort();
+  });
+  await openDiagram(page, TWO_SERVICES);
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+  await page.getByRole("dialog", { name: "Resources", exact: true }).getByRole("button", { name: /close/i }).first().click();
+  await expect(resources(page)).toHaveCount(2);
+  await entity(page, "resource", "client").click();
+  await page.keyboard.press("Delete");
+  await expect(resources(page)).toHaveCount(1);
+});

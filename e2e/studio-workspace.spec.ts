@@ -5,6 +5,7 @@ import { parseDgmResult, printDgm } from "../packages/runtime/dist/dsl/index.js"
 import { validateDocument } from "../packages/runtime/dist/core/index.js";
 import { getCatalogMap } from "../packages/runtime/dist/catalog/index.js";
 import { ROOT, MOD, SIMPLE_SERVERLESS, entityBox, waitForStudioReady } from "./support/helpers";
+import { openDiagram, TWO_SERVICES, runCommand } from "./support/studio";
 
 const parseDgm = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 
@@ -762,4 +763,47 @@ diagram provider-warning {
   await page.locator(".issue-journal-trigger").click();
   await page.locator(".issue-journal-item").filter({ hasText: "(table_one)" }).click();
   await expect(page.locator('[data-entity-kind="resource"][data-entity-id="table_one"]').first()).toHaveAttribute("aria-selected", "true");
+});
+
+const importFile = (page: Page, name: string, content: string | Buffer) =>
+  page.locator('input[type="file"]').first().setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(content) });
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("an emptied diagram name falls back to a usable title", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const title = page.getByRole("textbox", { name: "Diagram name", exact: true });
+  await title.fill("   ");
+  await title.press("Enter");
+  await expect(title).not.toHaveValue("   ");
+  await expect(page.locator(".crash-recovery")).toHaveCount(0);
+  await expect(resources(page)).toHaveCount(2);
+});
+
+test("refuses an eleventh tab from every way of creating one", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const tabs = page.getByRole("tab");
+  const create = page.getByRole("button", { name: "New diagram", exact: true });
+  for (let count = await tabs.count(); count < 10; count++) {
+    await create.click();
+    await expect(tabs).toHaveCount(count + 1);
+  }
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(page.locator(".toast")).toContainText("up to 10 open diagrams");
+  await importFile(page, "eleventh.dgm", TWO_SERVICES);
+  await expect(page.locator(".toast")).toContainText("up to 10 open diagrams");
+  await runCommand(page, "Duplicate tab");
+  await expect(tabs).toHaveCount(10);
+});
+
+test("palette duplicates, closes and reopens a tab", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const tabs = page.getByRole("tab");
+  const count = await tabs.count();
+  await runCommand(page, "Duplicate tab");
+  await expect(tabs).toHaveCount(count + 1);
+  await runCommand(page, "Close tab");
+  await expect(tabs).toHaveCount(count);
+  await runCommand(page, "Reopen closed tab");
+  await expect(tabs).toHaveCount(count + 1);
 });

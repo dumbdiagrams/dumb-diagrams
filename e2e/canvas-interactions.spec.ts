@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS, MOD, entityBox, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { activeSource, openDiagram, TWO_SERVICES, runCommand } from "./support/studio";
 
 async function openAsyncDocs(page: Page) {
   await page.goto("/");
@@ -1870,4 +1871,20 @@ view default {
   await page.getByRole("menu", { name: "Canvas context menu" }).locator('[data-menu-item="front"]').click();
   await page.mouse.click(r1Box.x + r1Box.width / 2, r1Box.y + r1Box.height / 2, { button: "right" });
   await page.getByRole("menu", { name: "Canvas context menu" }).locator('[data-menu-item="back"]').click();
+});
+
+test("a sequence badge accepts only whole numbers up to 99 and can be cleared", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await runCommand(page, "Select all");
+  await page.keyboard.press("Escape");
+  const edge = page.getByLabel("Connector e1").first();
+  await edge.click({ force: true });
+  const badge = page.getByRole("spinbutton", { name: "Sequence badge number" });
+  await badge.fill("99");
+  await expect.poll(() => activeSource(page)).toMatch(/\bstep\s+99\b/);
+  await badge.press("End");
+  await badge.press("9");
+  await expect(badge).toHaveValue("99");
+  await badge.fill("");
+  await expect.poll(() => activeSource(page)).not.toMatch(/\bstep\s+\d/);
 });

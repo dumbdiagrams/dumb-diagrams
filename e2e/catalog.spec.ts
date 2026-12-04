@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS, ROOT, SIMPLE_SERVERLESS, entityBox, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { runCommand } from "./support/studio";
 
 const PROVIDER_SAMPLES = [
   { provider: "aws", type: "aws.elastic-container-registry", search: "Elastic Container Registry" },
@@ -867,4 +868,24 @@ test("catalog search understands service abbreviations", async ({ page }) => {
   await page.getByRole("button", { name: "Resources", exact: true }).click();
   await page.getByLabel("Search catalog").fill("SQS");
   await expect(page.locator(".palette-label").first()).toHaveText("Simple Queue Service");
+});
+
+test("searching the catalog for nonsense shows an empty state and recovers", async ({ page }) => {
+  await page.goto("/");
+  await waitForStudioReady(page);
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
+  const search = drawer.getByLabel("Search catalog");
+  await search.fill("qqzzxx-not-a-service");
+  await expect(drawer.getByText("No matching assets for this view.").first()).toBeVisible();
+  await search.fill("lambda");
+  await expect(drawer.getByRole("button", { name: /lambda/i }).first()).toBeVisible();
+});
+
+test("auto-fix on an empty diagram is harmless", async ({ page }) => {
+  await page.goto("/");
+  await waitForStudioReady(page);
+  await runCommand(page, "Auto-fix");
+  await expect(page.locator(".crash-recovery")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 });

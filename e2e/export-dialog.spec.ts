@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openDiagram, TWO_SERVICES } from "./support/studio";
 
 async function openExport(page: Page) {
   await page.goto("/");
@@ -113,3 +114,52 @@ test("loads the live preview image and updates preview state for appearance and 
   await dialog.getByRole("checkbox", { name: "Transparent background" }).check();
   await expect(previewSheet).toHaveClass(/is-transparent/);
 });
+
+async function exportSubmenu(page: Page, item: string) {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+for (const [name, sabotage, message] of [
+  ["no 2D canvas", "context", "could not create a 2D canvas context"],
+  ["an encoder that returns nothing", "blob", "could not encode"],
+] as const) {
+  test(`PNG export with ${name} fails visibly and can be retried`, async ({ page }) => {
+    await openDiagram(page, TWO_SERVICES);
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+    await page.getByRole("menuitem", { name: "PNG image…", exact: true }).click();
+    const confirm = page.getByRole("button", { name: "Export PNG", exact: true });
+    await expect(confirm).toBeEnabled();
+    await page.evaluate((kind) => {
+      const proto = HTMLCanvasElement.prototype;
+      const w = window as unknown as { __restore: () => void };
+      const { getContext, toBlob } = proto;
+      w.__restore = () => Object.assign(proto, { getContext, toBlob });
+      if (kind === "context") proto.getContext = () => null;
+      else proto.toBlob = function (callback: BlobCallback) { callback(null); };
+    }, sabotage);
+    await confirm.click();
+    await expect(page.locator(".toast")).toContainText(message);
+    await expect(confirm).toBeEnabled();
+    await page.evaluate(() => (window as unknown as { __restore: () => void }).__restore());
+    const download = page.waitForEvent("download");
+    await confirm.click();
+    expect((await download).suggestedFilename()).toMatch(/\.png$/);
+  });
+}
+
+for (const [item, button] of [
+  ["PNG image…", "Export PNG"],
+  ["PDF document…", "Export PDF"],
+  ["Export…", "Export SVG"],
+] as const) {
+  test(`File › Export › ${item} opens the export dialog on that format`, async ({ page }) => {
+    await openDiagram(page, TWO_SERVICES);
+    await exportSubmenu(page, item);
+    await expect(page.getByRole("button", { name: button, exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: button, exact: true })).toHaveCount(0);
+  });
+}

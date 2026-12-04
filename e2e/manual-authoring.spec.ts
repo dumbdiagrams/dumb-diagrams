@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS, MOD, entityBox, settledWorldTransform, waitForStudioReady } from "./support/helpers";
+import { openDiagram as openSourceDiagram, activeSource, BOUNDED, entity, TWO_SERVICES } from "./support/studio";
 
 const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
 const groups = (page: Page) => page.locator('[data-entity-kind="group"]');
@@ -311,4 +312,63 @@ test("says why nothing can be added or exported while the source has an error", 
   await expect(page.locator(".toast")).toContainText("Fix the source error");
   await page.keyboard.press(`${MOD}+s`);
   await expect(page.locator(".toast")).toContainText("Fix the source error before saving");
+});
+
+const zOf = async (page: Page, id: string) => {
+  const line = new RegExp(`\\b${id}\\b[^\\n]*?\\bz\\s+(-?\\d+)`);
+  const match = (await activeSource(page)).match(line);
+  return match ? Number(match[1]) : undefined;
+};
+
+async function contextAction(page: Page, kind: "resource" | "group", id: string, action: string) {
+  await entity(page, kind, id).click({ button: "right", position: kind === "group" ? { x: 12, y: 12 } : undefined });
+  await page.getByRole("menu", { name: "Canvas context menu" }).locator(`[data-menu-item="${action}"]`).click();
+}
+
+test("deletes a boundary with its contents and restores both with one undo", async ({ page }) => {
+  await openSourceDiagram(page, BOUNDED);
+  await contextAction(page, "group", "box", "delete-group-and-contents");
+  await expect(entity(page, "group", "box")).toHaveCount(0);
+  await expect(entity(page, "resource", "api")).toHaveCount(0);
+  await expect(entity(page, "edge", "e1")).toHaveCount(0);
+  await expect(entity(page, "resource", "client")).toHaveCount(1);
+  await expect.poll(() => activeSource(page)).not.toContain("api");
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(entity(page, "group", "box")).toHaveCount(1);
+  await expect(entity(page, "resource", "api")).toHaveCount(1);
+  await expect(entity(page, "edge", "e1")).toHaveCount(1);
+});
+
+test("deleting only the boundary keeps its contents and connector", async ({ page }) => {
+  await openSourceDiagram(page, BOUNDED);
+  await contextAction(page, "group", "box", "delete-group");
+  await expect(entity(page, "group", "box")).toHaveCount(0);
+  await expect(entity(page, "resource", "api")).toHaveCount(1);
+  await expect(entity(page, "edge", "e1")).toHaveCount(1);
+});
+
+test("bring to front and send to back change the saved stacking order", async ({ page }) => {
+  await openSourceDiagram(page, TWO_SERVICES);
+  await contextAction(page, "resource", "client", "front");
+  await expect.poll(() => zOf(page, "client")).toBeGreaterThan(0);
+  const front = (await zOf(page, "client"))!;
+  await contextAction(page, "resource", "client", "back");
+  await expect.poll(() => zOf(page, "client")).toBeLessThan(front);
+});
+
+test("a locked resource does not move until it is unlocked", async ({ page }) => {
+  await openSourceDiagram(page, TWO_SERVICES);
+  const client = entity(page, "resource", "client");
+  await contextAction(page, "resource", "client", "lock");
+  await client.click();
+  const before = (await client.boundingBox())!;
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.waitForTimeout(500);
+  expect((await client.boundingBox())!.y).toBeCloseTo(before.y, 0);
+
+  await contextAction(page, "resource", "client", "lock");
+  await client.click();
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect.poll(async () => (await client.boundingBox())!.y).toBeGreaterThan(before.y + 5);
 });

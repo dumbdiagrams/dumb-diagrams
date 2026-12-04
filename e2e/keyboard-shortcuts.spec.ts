@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { MOD, waitForStudioReady } from "./support/helpers";
+import { activeSource, entity, openDiagram, TWO_SERVICES } from "./support/studio";
 
 test("a modal owns keyboard input without changing the diagram behind it", async ({ page }) => {
   await page.goto("/");
@@ -35,4 +36,30 @@ test("a modal owns keyboard input without changing the diagram behind it", async
   await expect(resource).toHaveCount(0);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(resource).toHaveCount(1);
+});
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("edit shortcuts with nothing selected leave the diagram untouched", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await expect.poll(() => activeSource(page)).toContain("two-services");
+  const before = await activeSource(page);
+  await page.getByRole("tabpanel", { name: "Diagram canvas" }).focus();
+  for (const key of ["Delete", "Backspace", "ControlOrMeta+d", "ControlOrMeta+x", "ControlOrMeta+g", "ArrowLeft", "Escape"]) {
+    await page.keyboard.press(key);
+  }
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
+  await expect(page.locator('[data-entity-kind="resource"]')).toHaveCount(2);
+  expect(await activeSource(page)).toBe(before);
+});
+
+test("typing in a text field never triggers canvas shortcuts", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await entity(page, "resource", "client").click();
+  const label = page.locator(".inspector-sheet").getByRole("textbox", { name: "Main label", exact: true });
+  await label.click();
+  await label.press("End");
+  for (const key of ["v", "t", "Backspace", "Delete", "ArrowLeft"]) await label.press(key);
+  await expect(resources(page)).toHaveCount(2);
+  await expect(label).toBeFocused();
 });

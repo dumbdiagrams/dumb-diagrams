@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS, MOD, SIMPLE_SERVERLESS, waitForStudioReady } from "./support/helpers";
+import { activeSource, openDiagram, TWO_SERVICES } from "./support/studio";
 
 test("saves and closes a dirty tab from the unsaved changes dialog", async ({ page }) => {
   await page.goto("/");
@@ -120,4 +121,26 @@ test("supports per-item Delete and Empty recycle bin in RecycleBinModal", async 
 
   await recycle.getByRole("button", { name: "Empty recycle bin", exact: true }).click();
   await expect(recycle.getByText("Recycle bin is empty", { exact: true })).toBeVisible();
+});
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("a render crash shows the recovery screen and Reload restores the workspace", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await expect.poll(() => activeSource(page)).toContain("two-services");
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  // The Custom tab lower-cases its search text while rendering; make that one render throw.
+  await page.evaluate(() => {
+    String.prototype.toLocaleLowerCase = () => {
+      throw new Error("injected render failure");
+    };
+  });
+  await page.getByRole("dialog", { name: "Resources", exact: true }).getByRole("tab", { name: "Custom" }).click();
+  const crash = page.getByRole("alert").filter({ hasText: "The editor hit an unexpected error" });
+  await expect(crash).toBeVisible();
+  await crash.getByText("Technical details").click();
+  await expect(crash).toContainText("injected render failure");
+  await crash.getByRole("button", { name: "Reload Studio" }).click();
+  await waitForStudioReady(page);
+  await expect(resources(page)).toHaveCount(2);
 });
