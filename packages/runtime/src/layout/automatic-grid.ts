@@ -1,5 +1,6 @@
 import { getDefaultView, getGroup } from "../core/index.js";
 import type { DiagramDocument, GroupGeom, ID, LayoutResult, NodeGeom, Rect } from "../core/index.js";
+import { estimateTextWidth } from "./text-metrics.js";
 
 /** Shared layout/editor rhythm for automatically positioned icon centres. */
 export const AUTOMATIC_GRID_SIZE = 24;
@@ -175,7 +176,7 @@ function shrinksReservedLabelRun(doc: DiagramDocument, before: NodeGeom[], after
     const source = afterById.get(edge.source);
     const target = afterById.get(edge.target);
     if (!previousSource || !previousTarget || !source || !target) continue;
-    const required = (edge.label?.length ?? 0) * 11 * 0.55 + 16 + (edge.step === undefined ? 0 : 36);
+    const required = (edge.label ? estimateTextWidth(edge.label, 11) : 0) + 16 + (edge.step === undefined ? 0 : 36);
     const run = (left: NodeGeom, right: NodeGeom): number => right.icon.x - (left.icon.x + left.icon.w);
     const previousGap =
       previousSource.icon.x <= previousTarget.icon.x

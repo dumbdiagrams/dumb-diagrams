@@ -1,8 +1,8 @@
 ---
 import { url, repository } from '../lib/site';
 import { Image } from 'astro:assets';
-import logo from '../../../editor/public/logo_dumbdiagrams.png';
-const { docs = false } = Astro.props;
+import logo from '../assets/logo_dumbdiagrams_highres.png';
+const { docs = false, blog = false } = Astro.props;
 ---
 <header class="site-header">
   <a class="brand" href={url()} aria-label="Dumb Diagrams home">
@@ -12,7 +12,8 @@ const { docs = false } = Astro.props;
   <nav class="desktop-nav" aria-label="Main navigation">
     <a href={url('#how-it-works')}>How it works</a>
     <a href={url('docs/')} aria-current={docs ? 'page' : undefined}>Documentation</a>
-    <a href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Studio <span aria-hidden="true">↗</span></a>
+    <a href={url('blog/')} aria-current={blog ? 'page' : undefined}>Blog</a>
+    <a class="nav-external" href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Studio <span aria-hidden="true">↗</span></a>
   </nav>
   <a
     class="github-link"
@@ -39,14 +40,25 @@ const { docs = false } = Astro.props;
       <path fill-rule="evenodd" d="M1 5h9v10H7V8H4v7H1V5zm11 0h9v10h-6v4h-3V5zm3 3v4h3V8h-3zm8-3h14v10h-3V8h-2v7h-3V8h-3v7h-3V5z" />
     </svg>
   </a>
-  <a class="header-cta trace-border" href={url('docs/quick-start/')}>Get started <span aria-hidden="true">↗</span></a>
-  <details class="mobile-nav">
-    <summary aria-label="Navigation menu"><span aria-hidden="true">☰</span></summary>
-    <nav aria-label="Mobile navigation">
-      <a href={url('#how-it-works')}>How it works</a>
-      <a href={url('docs/')}>Documentation</a>
-      <a href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio ↗</a>
-      <a href={url('docs/quick-start/')}>Get started ↗</a>
-    </nav>
+  <a class="header-cta" href={url('docs/quick-start/')}>Get started <span aria-hidden="true">↗</span></a>
+  <details class="mobile-nav" data-mobile-nav>
+    <summary aria-label="Open menu"><span class="mobile-nav__icon" aria-hidden="true"></span></summary>
+    <div class="mobile-nav__sheet">
+      <nav aria-label="Mobile navigation">
+        <a href={url('#how-it-works')}>How it works</a>
+        <a href={url('docs/')} aria-current={docs ? 'page' : undefined}>Documentation</a>
+        <a href={url('blog/')} aria-current={blog ? 'page' : undefined}>Blog</a>
+        <a href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio</a>
+      </nav>
+      <div class="mobile-nav__foot">
+        <div class="mobile-nav__actions">
+          <a class="mobile-nav__cta" href={url('docs/quick-start/')}>Get started <span aria-hidden="true">→</span></a>
+          <a class="mobile-nav__icon-link" href={repository || undefined} target={repository ? '_blank' : undefined} rel={repository ? 'noopener noreferrer' : undefined} aria-label="GitHub repository">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.5-3.79-1.5-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.71 2.62 1.22 3.26.93.1-.73.39-1.22.71-1.5-2.5-.28-5.13-1.25-5.13-5.57 0-1.23.44-2.23 1.16-3.01-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.15a10.77 10.77 0 0 1 5.64 0c2.15-1.46 3.1-1.15 3.1-1.15.61 1.55.23 2.7.11 2.98.72.78 1.16 1.78 1.16 3.01 0 4.33-2.64 5.28-5.15 5.56.4.35.76 1.04.76 2.1v3.11c0 .3.2.65.78.54A11.25 11.25 0 0 0 12 .75Z" /></svg>
+          </a>
+          <a class="mobile-nav__icon-link" href="https://www.npmjs.com/package/create-dumb-diagrams" target="_blank" rel="noopener noreferrer" aria-label="create-dumb-diagrams on npm">npm</a>
+        </div>
+      </div>
+    </div>
   </details>
 </header>

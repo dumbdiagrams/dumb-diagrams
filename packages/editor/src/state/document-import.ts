@@ -6,6 +6,7 @@ import { sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
 import { err, errAsync, ok, ResultAsync, type Result } from "neverthrow";
 import { importSvgAssetResult } from "../model/asset-import";
 import { addCustomResourceResult } from "../model/document-operations";
+import { ICON_INPUT_LIMITS, normalizeSvgIcon } from "./icon-normalize";
 import type { OpenFileEntry } from "./file-open";
 
 export type DocumentImportError = {
@@ -164,25 +165,22 @@ export function importSvgFile(file: File, doc: DiagramDocument, parent: string |
 }
 
 function prepareSvgFile(file: File, doc: DiagramDocument, parent: string | undefined, at: Point) {
-  if (file.size > DIAGRAM_LIMITS.svgBytes) {
-    return errAsync<never, DocumentImportError>({ code: "size", message: "SVG exceeds 256 KiB limit" });
+  if (file.size > ICON_INPUT_LIMITS.svgBytes) {
+    return errAsync<never, DocumentImportError>({ code: "size", message: "SVG exceeds 2 MiB limit" });
   }
   return ResultAsync.fromPromise(
     Promise.resolve().then(() => file.text()),
     (cause): DocumentImportError => ({ code: "read", message: "Unable to read SVG file.", cause }),
   )
     .andThen((raw) =>
-      importSvgAssetResult(doc, raw).mapErr(
-        (error): DocumentImportError => ({ code: "asset", message: error.message }),
+      normalizeSvgIcon(raw).mapErr(
+        (error): DocumentImportError => ({ code: "asset", message: `SVG ${error.message}` }),
       ),
     )
-    .andThen((imported) =>
-      addCustomResourceResult(
-        imported.doc,
-        imported.assetId,
-        normalizeSingleLineText(file.name.replace(/\.svg$/i, "")),
-        parent,
-        at,
-      ).mapErr((error): DocumentImportError => ({ code: "asset", message: error.message })),
+    .andThen(({ svg, convertedToPng }) =>
+      importSvgAssetResult(doc, svg, file.name.replace(/\.svg$/i, ""))
+        .andThen((imported) => addCustomResourceResult(imported.doc, imported.assetId, parent, at))
+        .map((placed) => ({ ...placed, convertedToPng }))
+        .mapErr((error): DocumentImportError => ({ code: "asset", message: error.message })),
     );
 }

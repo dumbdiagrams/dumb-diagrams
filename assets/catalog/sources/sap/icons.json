@@ -1,0 +1,1814 @@
+[
+  {
+    "file": "services/abap-environment.svg",
+    "type": "sap.abap-environment",
+    "name": "ABAP Environment",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/ai-core.svg",
+    "type": "sap.ai-core",
+    "name": "SAP AI Core",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/ai-launchpad.svg",
+    "type": "sap.ai-launchpad",
+    "name": "SAP AI Launchpad",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/alert-notification.svg",
+    "type": "sap.alert-notification",
+    "name": "SAP Alert Notification service for SAP BTP",
+    "category": "Foundational",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/analytics-cloud.svg",
+    "type": "sap.analytics-cloud",
+    "name": "SAP Analytics Cloud",
+    "category": "Data & Analytics",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/analytics-cloud-embedded-edition.svg",
+    "type": "sap.analytics-cloud-embedded-edition",
+    "name": "SAP Analytics Cloud Embedded Edition",
+    "category": "Data & Analytics",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/api-business-hub-enterprise.svg",
+    "type": "sap.api-business-hub-enterprise",
+    "name": "API business hub enterprise",
+    "category": "Integration Suite",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/application-autoscaler.svg",
+    "type": "sap.application-autoscaler",
+    "name": "Application Autoscaler",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/application-frontend.svg",
+    "type": "sap.application-frontend",
+    "name": "Application Frontend service",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/application-logging.svg",
+    "type": "sap.application-logging",
+    "name": "SAP Application Logging service for SAP BTP",
+    "category": "Foundational",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/application-vulnerability-report.svg",
+    "type": "sap.application-vulnerability-report",
+    "name": "Application Vulnerability Report",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/asset-performance-management.svg",
+    "type": "sap.asset-performance-management",
+    "name": "SAP Asset Performance Management",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/audit-log.svg",
+    "type": "sap.audit-log",
+    "name": "SAP Audit Log Service",
+    "category": "Foundational",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/authorization-and-trust-management.svg",
+    "type": "sap.authorization-and-trust-management",
+    "name": "SAP Authorization and Trust Management service",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": [
+      "xsuaa",
+      "uaa"
+    ]
+  },
+  {
+    "file": "services/authorization-management.svg",
+    "type": "sap.authorization-management",
+    "name": "SAP Authorization Management",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/automation-pilot.svg",
+    "type": "sap.automation-pilot",
+    "name": "SAP Automation Pilot",
+    "category": "Foundational",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/btp-bandwidth.svg",
+    "type": "sap.btp-bandwidth",
+    "name": "SAP BTP Bandwidth",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/btp-service.svg",
+    "type": "sap.btp-service",
+    "name": "SAP BTP Service",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/build.svg",
+    "type": "sap.build",
+    "name": "SAP Build",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/build-apps.svg",
+    "type": "sap.build-apps",
+    "name": "SAP Build Apps",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/build-code.svg",
+    "type": "sap.build-code",
+    "name": "SAP Build Code",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/build-process-automation.svg",
+    "type": "sap.build-process-automation",
+    "name": "SAP Build Process Automation",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/build-work-zone.svg",
+    "type": "sap.build-work-zone",
+    "name": "SAP Build Work Zone",
+    "category": "App Development & Automation",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/build-work-zone-advanced-edition.svg",
+    "type": "sap.build-work-zone-advanced-edition",
+    "name": "SAP Build Work Zone - Advanced Edition",
+    "category": "App Development & Automation",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/business-accelerator-hub.svg",
+    "type": "sap.business-accelerator-hub",
+    "name": "SAP Business Accelerator Hub",
+    "category": "Integration Suite",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/business-application-studio.svg",
+    "type": "sap.business-application-studio",
+    "name": "SAP Business Application Studio",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": [
+      "bas"
+    ]
+  },
+  {
+    "file": "services/business-data-cloud.svg",
+    "type": "sap.business-data-cloud",
+    "name": "SAP Business Data Cloud",
+    "category": "Data & Analytics",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/business-entity-recognition.svg",
+    "type": "sap.business-entity-recognition",
+    "name": "Business Entity Recognition",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/business-process-model-connector-for-sap-signavio-solutions.svg",
+    "type": "sap.business-process-model-connector-for-sap-signavio-solutions",
+    "name": "Business process model connector for SAP Signavio solutions",
+    "category": "SAP SaaS",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-alm.svg",
+    "type": "sap.cloud-alm",
+    "name": "SAP Cloud ALM",
+    "category": "SAP SaaS",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-application-programming-model.svg",
+    "type": "sap.cloud-application-programming-model",
+    "name": "SAP Cloud Application Programming Model",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-connector.svg",
+    "type": "sap.cloud-connector",
+    "name": "Cloud Connector",
+    "category": "Foundational",
+    "column": "ingress",
+    "aliases": [
+      "scc"
+    ]
+  },
+  {
+    "file": "services/cloud-foundry-runtime.svg",
+    "type": "sap.cloud-foundry-runtime",
+    "name": "Cloud Foundry Runtime",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": [
+      "cf"
+    ]
+  },
+  {
+    "file": "services/cloud-identity-services.svg",
+    "type": "sap.cloud-identity-services",
+    "name": "SAP Cloud Identity Services",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-integration-automation.svg",
+    "type": "sap.cloud-integration-automation",
+    "name": "Cloud Integration Automation",
+    "category": "Foundational",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-integration-for-data-services.svg",
+    "type": "sap.cloud-integration-for-data-services",
+    "name": "SAP Cloud Integration for Data Services",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-logging.svg",
+    "type": "sap.cloud-logging",
+    "name": "Cloud Logging",
+    "category": "Foundational",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-management.svg",
+    "type": "sap.cloud-management",
+    "name": "SAP Cloud Management Service",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/cloud-transport-management.svg",
+    "type": "sap.cloud-transport-management",
+    "name": "SAP Cloud Transport Management",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/collaborative-demand-and-capacity-management.svg",
+    "type": "sap.collaborative-demand-and-capacity-management",
+    "name": "SAP Collaborative Demand and Capacity Management",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/connectivity.svg",
+    "type": "sap.connectivity",
+    "name": "SAP Connectivity Service",
+    "category": "Foundational",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/content-agent.svg",
+    "type": "sap.content-agent",
+    "name": "SAP Content Agent Service",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/continuous-integration-and-delivery.svg",
+    "type": "sap.continuous-integration-and-delivery",
+    "name": "SAP Continuous Integration and Delivery",
+    "category": "Foundational",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/credential-store.svg",
+    "type": "sap.credential-store",
+    "name": "SAP Credential Store",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/custom-domain.svg",
+    "type": "sap.custom-domain",
+    "name": "SAP Custom Domain service",
+    "category": "Foundational",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/customer-data-cloud.svg",
+    "type": "sap.customer-data-cloud",
+    "name": "Customer Data Cloud",
+    "category": "SAP SaaS",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/data-attribute-recommendation.svg",
+    "type": "sap.data-attribute-recommendation",
+    "name": "Data Attribute Recommendation",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/data-enrichment.svg",
+    "type": "sap.data-enrichment",
+    "name": "SAP Data Enrichment Service",
+    "category": "Data & Analytics",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/data-privacy-integration.svg",
+    "type": "sap.data-privacy-integration",
+    "name": "Data Privacy Integration",
+    "category": "Foundational",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/data-quality-services.svg",
+    "type": "sap.data-quality-services",
+    "name": "Data Quality Services",
+    "category": "Data & Analytics",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/data-retention-manager.svg",
+    "type": "sap.data-retention-manager",
+    "name": "SAP Data Retention Manager",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/datasphere.svg",
+    "type": "sap.datasphere",
+    "name": "SAP Datasphere",
+    "category": "Data & Analytics",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/decentralized-identity-verification.svg",
+    "type": "sap.decentralized-identity-verification",
+    "name": "Decentralized Identity Verification",
+    "category": "Integration Suite",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/destination.svg",
+    "type": "sap.destination",
+    "name": "SAP Destination service",
+    "category": "Foundational",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/digital-assistant.svg",
+    "type": "sap.digital-assistant",
+    "name": "SAP Digital Assistant",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/digital-manufacturing.svg",
+    "type": "sap.digital-manufacturing",
+    "name": "SAP Digital Manufacturing",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/document-and-reporting-compliance.svg",
+    "type": "sap.document-and-reporting-compliance",
+    "name": "SAP Document and Reporting Compliance",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/document-classification.svg",
+    "type": "sap.document-classification",
+    "name": "Document Classification",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/document-grounding.svg",
+    "type": "sap.document-grounding",
+    "name": "Document Grounding",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/document-information-extraction.svg",
+    "type": "sap.document-information-extraction",
+    "name": "Document Information Extraction",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/document-management.svg",
+    "type": "sap.document-management",
+    "name": "Document Management Service",
+    "category": "Foundational",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/dynamic-forms.svg",
+    "type": "sap.dynamic-forms",
+    "name": "SAP Dynamic Forms",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/edge-integration-cell.svg",
+    "type": "sap.edge-integration-cell",
+    "name": "Edge Integration Cell",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/event-broker-for-sap-cloud-applications.svg",
+    "type": "sap.event-broker-for-sap-cloud-applications",
+    "name": "SAP Event Broker for SAP Cloud Applications",
+    "category": "Foundational",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/extensibility-services.svg",
+    "type": "sap.extensibility-services",
+    "name": "Extensibility Services for SAP BTP",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/feature-flags.svg",
+    "type": "sap.feature-flags",
+    "name": "SAP Feature Flags Service",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-adapter.svg",
+    "type": "sap.generic-adapter",
+    "name": "Adapter",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-admin.svg",
+    "type": "sap.generic-admin",
+    "name": "Admin",
+    "category": "Generic",
+    "column": "edge",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-ai.svg",
+    "type": "sap.generic-ai",
+    "name": "AI",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-alert.svg",
+    "type": "sap.generic-alert",
+    "name": "Alert",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-api.svg",
+    "type": "sap.generic-api",
+    "name": "API",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-app.svg",
+    "type": "sap.generic-app",
+    "name": "App",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-building.svg",
+    "type": "sap.generic-building",
+    "name": "Building",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-cloud.svg",
+    "type": "sap.generic-cloud",
+    "name": "Cloud",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-cloud-connector.svg",
+    "type": "sap.generic-cloud-connector",
+    "name": "Cloud Connector",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-collision.svg",
+    "type": "sap.generic-collision",
+    "name": "Collision",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-deploy.svg",
+    "type": "sap.generic-deploy",
+    "name": "Deploy",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-desktop.svg",
+    "type": "sap.generic-desktop",
+    "name": "Desktop",
+    "category": "Generic",
+    "column": "edge",
+    "aliases": [
+      "laptop"
+    ]
+  },
+  {
+    "file": "generic/generic-detail-view.svg",
+    "type": "sap.generic-detail-view",
+    "name": "Detail-View",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-devices.svg",
+    "type": "sap.generic-devices",
+    "name": "Devices",
+    "category": "Generic",
+    "column": "edge",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-digital-assistant.svg",
+    "type": "sap.generic-digital-assistant",
+    "name": "Digital Assistant",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-document.svg",
+    "type": "sap.generic-document",
+    "name": "Document",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-documents.svg",
+    "type": "sap.generic-documents",
+    "name": "Documents",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-event.svg",
+    "type": "sap.generic-event",
+    "name": "Event",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-factory.svg",
+    "type": "sap.generic-factory",
+    "name": "Factory",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-feature.svg",
+    "type": "sap.generic-feature",
+    "name": "Feature",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-indent.svg",
+    "type": "sap.generic-indent",
+    "name": "Indent",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-info.svg",
+    "type": "sap.generic-info",
+    "name": "Info",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-inspect.svg",
+    "type": "sap.generic-inspect",
+    "name": "Inspect",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-key.svg",
+    "type": "sap.generic-key",
+    "name": "Key",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-link.svg",
+    "type": "sap.generic-link",
+    "name": "Link",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-locked.svg",
+    "type": "sap.generic-locked",
+    "name": "Locked",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-machine.svg",
+    "type": "sap.generic-machine",
+    "name": "Machine",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-message.svg",
+    "type": "sap.generic-message",
+    "name": "Message",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-mobile.svg",
+    "type": "sap.generic-mobile",
+    "name": "Mobile",
+    "category": "Generic",
+    "column": "edge",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-on-premise.svg",
+    "type": "sap.generic-on-premise",
+    "name": "On-Premise",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": [
+      "house",
+      "on premise"
+    ]
+  },
+  {
+    "file": "generic/generic-palette.svg",
+    "type": "sap.generic-palette",
+    "name": "Palette",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-paper-plane.svg",
+    "type": "sap.generic-paper-plane",
+    "name": "Paper-Plane",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-permission.svg",
+    "type": "sap.generic-permission",
+    "name": "Permission",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-restart.svg",
+    "type": "sap.generic-restart",
+    "name": "Restart",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-settings.svg",
+    "type": "sap.generic-settings",
+    "name": "Settings",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-success.svg",
+    "type": "sap.generic-success",
+    "name": "Success",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-synchronize.svg",
+    "type": "sap.generic-synchronize",
+    "name": "Synchronize",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-third-party.svg",
+    "type": "sap.generic-third-party",
+    "name": "Third Party",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-tree.svg",
+    "type": "sap.generic-tree",
+    "name": "Tree",
+    "category": "Generic",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-user.svg",
+    "type": "sap.generic-user",
+    "name": "User",
+    "category": "Generic",
+    "column": "edge",
+    "aliases": []
+  },
+  {
+    "file": "generic/generic-web.svg",
+    "type": "sap.generic-web",
+    "name": "Web",
+    "category": "Generic",
+    "column": "edge",
+    "aliases": []
+  },
+  {
+    "file": "services/green-token.svg",
+    "type": "sap.green-token",
+    "name": "SAP Green Token",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/hana-cloud.svg",
+    "type": "sap.hana-cloud",
+    "name": "SAP HANA Cloud",
+    "category": "Data & Analytics",
+    "column": "data",
+    "aliases": [
+      "hdb"
+    ]
+  },
+  {
+    "file": "services/hana-spatial-services.svg",
+    "type": "sap.hana-spatial-services",
+    "name": "SAP HANA Spatial Services",
+    "category": "Data & Analytics",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/health-data-services-for-fhir.svg",
+    "type": "sap.health-data-services-for-fhir",
+    "name": "SAP Health Data Services for FHIR",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/html5-application-repository.svg",
+    "type": "sap.html5-application-repository",
+    "name": "SAP HTML5 Application Repository",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/identity-authentication.svg",
+    "type": "sap.identity-authentication",
+    "name": "Identity Authentication",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": [
+      "ias"
+    ]
+  },
+  {
+    "file": "services/identity-directory.svg",
+    "type": "sap.identity-directory",
+    "name": "Identity Directory",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/identity-provisioning.svg",
+    "type": "sap.identity-provisioning",
+    "name": "Identity Provisioning",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": [
+      "ips"
+    ]
+  },
+  {
+    "file": "services/integration-suite-advanced-event-mesh.svg",
+    "type": "sap.integration-suite-advanced-event-mesh",
+    "name": "SAP Integration Suite, Advanced Event Mesh",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-api-management.svg",
+    "type": "sap.integration-suite-api-management",
+    "name": "SAP Integration Suite, API Management",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-cloud-integration.svg",
+    "type": "sap.integration-suite-cloud-integration",
+    "name": "SAP Integration Suite, Cloud Integration",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": [
+      "cpi"
+    ]
+  },
+  {
+    "file": "services/integration-suite-data-space-integration.svg",
+    "type": "sap.integration-suite-data-space-integration",
+    "name": "SAP Integration Suite, Data Space Integration",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-event-mesh.svg",
+    "type": "sap.integration-suite-event-mesh",
+    "name": "SAP Integration Suite, Event Mesh",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-graph.svg",
+    "type": "sap.integration-suite-graph",
+    "name": "SAP Integration Suite, Graph",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-integration-advisor.svg",
+    "type": "sap.integration-suite-integration-advisor",
+    "name": "SAP Integration Suite, Integration Advisor",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-integration-assessment.svg",
+    "type": "sap.integration-suite-integration-assessment",
+    "name": "SAP Integration Suite, Integration Assessment",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-migration-assessment.svg",
+    "type": "sap.integration-suite-migration-assessment",
+    "name": "SAP Integration Suite, Migration Assessment",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-open-connectors.svg",
+    "type": "sap.integration-suite-open-connectors",
+    "name": "SAP Integration Suite, Open Connectors",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/integration-suite-trading-partner-management.svg",
+    "type": "sap.integration-suite-trading-partner-management",
+    "name": "SAP Integration Suite, Trading Partner Management",
+    "category": "Integration Suite",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/intelligent-situation-automation.svg",
+    "type": "sap.intelligent-situation-automation",
+    "name": "Intelligent Situation Automation",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/invoice-object-recommendation.svg",
+    "type": "sap.invoice-object-recommendation",
+    "name": "Invoice Object Recommendation",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/job-scheduling.svg",
+    "type": "sap.job-scheduling",
+    "name": "SAP Job Scheduling service",
+    "category": "Foundational",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/joule-studio.svg",
+    "type": "sap.joule-studio",
+    "name": "Joule Studio",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/keystore.svg",
+    "type": "sap.keystore",
+    "name": "SAP Keystore Service",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/kyma-runtime.svg",
+    "type": "sap.kyma-runtime",
+    "name": "Kyma Runtime",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/landscape-management-cloud.svg",
+    "type": "sap.landscape-management-cloud",
+    "name": "SAP Landscape Management Cloud",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/landscape-portal-for-sap-s4hana-cloud-abap-environment.svg",
+    "type": "sap.landscape-portal-for-sap-s4hana-cloud-abap-environment",
+    "name": "Landscape portal for SAP S/4HANA Cloud, ABAP environment",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/logistics-management.svg",
+    "type": "sap.logistics-management",
+    "name": "SAP Logistics Management",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/malware-scanning.svg",
+    "type": "sap.malware-scanning",
+    "name": "SAP Malware Scanning Service",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/master-data-governance.svg",
+    "type": "sap.master-data-governance",
+    "name": "SAP Master Data Governance",
+    "category": "Data & Analytics",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/master-data-integration.svg",
+    "type": "sap.master-data-integration",
+    "name": "SAP Master Data Integration",
+    "category": "Foundational",
+    "column": "queue",
+    "aliases": []
+  },
+  {
+    "file": "services/mobile-services.svg",
+    "type": "sap.mobile-services",
+    "name": "SAP Mobile Services",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/monitoring.svg",
+    "type": "sap.monitoring",
+    "name": "SAP Monitoring service for SAP BTP",
+    "category": "Foundational",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "generic/non-sap-adapter.svg",
+    "type": "sap.non-sap-adapter",
+    "name": "Adapter",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-admin.svg",
+    "type": "sap.non-sap-admin",
+    "name": "Admin",
+    "category": "Generic (non-SAP)",
+    "column": "edge",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-ai.svg",
+    "type": "sap.non-sap-ai",
+    "name": "AI",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-alert.svg",
+    "type": "sap.non-sap-alert",
+    "name": "Alert",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-api.svg",
+    "type": "sap.non-sap-api",
+    "name": "API",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-app.svg",
+    "type": "sap.non-sap-app",
+    "name": "App",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-building.svg",
+    "type": "sap.non-sap-building",
+    "name": "Building",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-cloud.svg",
+    "type": "sap.non-sap-cloud",
+    "name": "Cloud",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-cloud-connector.svg",
+    "type": "sap.non-sap-cloud-connector",
+    "name": "Cloud Connector",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-collision.svg",
+    "type": "sap.non-sap-collision",
+    "name": "Collision",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-deploy.svg",
+    "type": "sap.non-sap-deploy",
+    "name": "Deploy",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-desktop.svg",
+    "type": "sap.non-sap-desktop",
+    "name": "Desktop",
+    "category": "Generic (non-SAP)",
+    "column": "edge",
+    "aliases": [
+      "non-SAP",
+      "grey",
+      "laptop"
+    ]
+  },
+  {
+    "file": "generic/non-sap-detail-view.svg",
+    "type": "sap.non-sap-detail-view",
+    "name": "Detail-View",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-devices.svg",
+    "type": "sap.non-sap-devices",
+    "name": "Devices",
+    "category": "Generic (non-SAP)",
+    "column": "edge",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-digital-assistant.svg",
+    "type": "sap.non-sap-digital-assistant",
+    "name": "Digital Assistant",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-document.svg",
+    "type": "sap.non-sap-document",
+    "name": "Document",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-documents.svg",
+    "type": "sap.non-sap-documents",
+    "name": "Documents",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-event.svg",
+    "type": "sap.non-sap-event",
+    "name": "Event",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-factory.svg",
+    "type": "sap.non-sap-factory",
+    "name": "Factory",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-feature.svg",
+    "type": "sap.non-sap-feature",
+    "name": "Feature",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-indent.svg",
+    "type": "sap.non-sap-indent",
+    "name": "Indent",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-info.svg",
+    "type": "sap.non-sap-info",
+    "name": "Info",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-inspect.svg",
+    "type": "sap.non-sap-inspect",
+    "name": "Inspect",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-key.svg",
+    "type": "sap.non-sap-key",
+    "name": "Key",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-link.svg",
+    "type": "sap.non-sap-link",
+    "name": "Link",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-locked.svg",
+    "type": "sap.non-sap-locked",
+    "name": "Locked",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-machine.svg",
+    "type": "sap.non-sap-machine",
+    "name": "Machine",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-message.svg",
+    "type": "sap.non-sap-message",
+    "name": "Message",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-mobile.svg",
+    "type": "sap.non-sap-mobile",
+    "name": "Mobile",
+    "category": "Generic (non-SAP)",
+    "column": "edge",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-on-premise.svg",
+    "type": "sap.non-sap-on-premise",
+    "name": "On-Premise",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey",
+      "house",
+      "on premise"
+    ]
+  },
+  {
+    "file": "generic/non-sap-palette.svg",
+    "type": "sap.non-sap-palette",
+    "name": "Palette",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-paper-plane.svg",
+    "type": "sap.non-sap-paper-plane",
+    "name": "Paper-Plane",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-permission.svg",
+    "type": "sap.non-sap-permission",
+    "name": "Permission",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-restart.svg",
+    "type": "sap.non-sap-restart",
+    "name": "Restart",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-settings.svg",
+    "type": "sap.non-sap-settings",
+    "name": "Settings",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-success.svg",
+    "type": "sap.non-sap-success",
+    "name": "Success",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-synchronize.svg",
+    "type": "sap.non-sap-synchronize",
+    "name": "Synchronize",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-third-party.svg",
+    "type": "sap.non-sap-third-party",
+    "name": "Third Party",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-tree.svg",
+    "type": "sap.non-sap-tree",
+    "name": "Tree",
+    "category": "Generic (non-SAP)",
+    "column": "compute",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-user.svg",
+    "type": "sap.non-sap-user",
+    "name": "User",
+    "category": "Generic (non-SAP)",
+    "column": "edge",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "generic/non-sap-web.svg",
+    "type": "sap.non-sap-web",
+    "name": "Web",
+    "category": "Generic (non-SAP)",
+    "column": "edge",
+    "aliases": [
+      "non-SAP",
+      "grey"
+    ]
+  },
+  {
+    "file": "services/oauth-2-0.svg",
+    "type": "sap.oauth-2-0",
+    "name": "OAuth 2.0 on SAP BTP",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/object-store.svg",
+    "type": "sap.object-store",
+    "name": "Object Store on SAP BTP",
+    "category": "Foundational",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/omnichannel-promotion-pricing.svg",
+    "type": "sap.omnichannel-promotion-pricing",
+    "name": "SAP Omnichannel Promotion Pricing",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/persistence-service-ase.svg",
+    "type": "sap.persistence-service-ase",
+    "name": "SAP Persistence Service ASE",
+    "category": "Data & Analytics",
+    "column": "data",
+    "aliases": []
+  },
+  {
+    "file": "services/personal-data-manager.svg",
+    "type": "sap.personal-data-manager",
+    "name": "SAP Personal Data Manager",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/personalized-recommendation.svg",
+    "type": "sap.personalized-recommendation",
+    "name": "Personalized Recommendation",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/pki-certificate.svg",
+    "type": "sap.pki-certificate",
+    "name": "SAP PKI Certificate Service",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/print.svg",
+    "type": "sap.print",
+    "name": "SAP Print Service",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/private-link.svg",
+    "type": "sap.private-link",
+    "name": "SAP Private Link Service",
+    "category": "Foundational",
+    "column": "ingress",
+    "aliases": []
+  },
+  {
+    "file": "services/process-visibility.svg",
+    "type": "sap.process-visibility",
+    "name": "SAP Process Visibility Service",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/project-and-resource-management.svg",
+    "type": "sap.project-and-resource-management",
+    "name": "SAP Project and Resource Management",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/responsibility-management.svg",
+    "type": "sap.responsibility-management",
+    "name": "SAP Responsibility Management service",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/s4hana-cloud-for-intelligent-intercompany-reconciliation.svg",
+    "type": "sap.s4hana-cloud-for-intelligent-intercompany-reconciliation",
+    "name": "SAP S/4HANA Cloud for Intelligent Intercompany reconciliation",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/s4hana-for-microsoft-teams.svg",
+    "type": "sap.s4hana-for-microsoft-teams",
+    "name": "SAP S/4HANA for Microsoft Teams",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/saas-provisioning.svg",
+    "type": "sap.saas-provisioning",
+    "name": "SAP SaaS Provisioning Service",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/secure-login-service-for-sap-gui.svg",
+    "type": "sap.secure-login-service-for-sap-gui",
+    "name": "SAP Secure Login Service for SAP GUI",
+    "category": "Foundational",
+    "column": "auth",
+    "aliases": []
+  },
+  {
+    "file": "services/service-manager.svg",
+    "type": "sap.service-manager",
+    "name": "SAP Service Manager",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/service-ticket-intelligence.svg",
+    "type": "sap.service-ticket-intelligence",
+    "name": "Service Ticket Intelligence",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/solution-lifecycle-management.svg",
+    "type": "sap.solution-lifecycle-management",
+    "name": "SAP Solution Lifecycle Management",
+    "category": "Foundational",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/sustainability-data-exchange.svg",
+    "type": "sap.sustainability-data-exchange",
+    "name": "SAP Sustainability Data Exchange",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/task-center.svg",
+    "type": "sap.task-center",
+    "name": "SAP Task Center",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/translation-hub.svg",
+    "type": "sap.translation-hub",
+    "name": "SAP Translation Hub",
+    "category": "AI",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/ui-theme-designer.svg",
+    "type": "sap.ui-theme-designer",
+    "name": "UI Theme Designer",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/ui5-flexibility-for-key-users.svg",
+    "type": "sap.ui5-flexibility-for-key-users",
+    "name": "UI5 flexibility for key users",
+    "category": "App Development & Automation",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/usage-data-management.svg",
+    "type": "sap.usage-data-management",
+    "name": "SAP Usage Data Management",
+    "category": "Data & Analytics",
+    "column": "observability",
+    "aliases": []
+  },
+  {
+    "file": "services/variant-configuration-and-pricing.svg",
+    "type": "sap.variant-configuration-and-pricing",
+    "name": "SAP Variant Configuration and Pricing",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  },
+  {
+    "file": "services/watch-list-screening.svg",
+    "type": "sap.watch-list-screening",
+    "name": "SAP Watch List Screening",
+    "category": "SAP SaaS",
+    "column": "compute",
+    "aliases": []
+  }
+]

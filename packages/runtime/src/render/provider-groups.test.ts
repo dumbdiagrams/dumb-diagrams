@@ -44,6 +44,23 @@ describe("provider group rendering", () => {
     expect(groupStroke(svg)).toBe(stroke);
   });
 
+  it.each([
+    ["sap.btp", "#0070F2"],
+    ["sap.s4hana", "#07838F"],
+  ] as const)("draws %s with a solid SAP guideline border", (type, stroke) => {
+    const doc = parseDgm(`diagram sap_areas {
+  grammar sap
+  flow lr
+  ${type} area "Area" {
+    sap.connectivity connectivity "Connectivity"
+  }
+}`);
+    const svg = renderSvg(doc, layoutDocument(doc), { resolveIconHref: (path) => path });
+    expect(svg).toContain("catalog-icons/sap/");
+    expect(groupStroke(svg).toUpperCase()).toBe(stroke);
+    expect(svg.match(/<rect[^>]*class="group-border"[^>]*>/)?.[0]).not.toContain("stroke-dasharray");
+  });
+
   it("keeps AWS and cloud-agnostic on the shared architecture palette", () => {
     for (const [grammar, type, stroke] of [
       ["aws", "aws.vpc", "#8C4FFF"],

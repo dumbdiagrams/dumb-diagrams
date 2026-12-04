@@ -12,37 +12,40 @@ const demo = JSON.parse(readFileSync(resolve('.astro/cli-demo.json'), 'utf8')) a
 const lines = demo.output.trimEnd().split('\n');
 const banner = lines.slice(0, 13).join('\n');
 const rest = lines.slice(13);
+// Rows from the "Project ready" heading to the end form one summary card.
+const readyAt = rest.findIndex(line => line.includes('Project ready'));
 ---
 <div class="terminal mac-window" data-terminal>
   <div class="mac-titlebar"><WindowControls /><span class="mac-window-title">my-system / zsh</span><div class="terminal-controls" hidden><button data-terminal-pause aria-label="Pause terminal animation">Pause</button><button data-terminal-replay aria-label="Replay terminal animation">↻ Replay</button></div></div>
   <div class="terminal-viewport" role="region" tabindex="0" aria-label="Recorded CLI output. Scroll to read the transcript." data-terminal-viewport>
     <div class="terminal-log" aria-hidden="true">
-      <div class="terminal-command"><span class="shell-prompt">you@MacBook projects %</span> <code data-terminal-command>{demo.command}</code><b class="terminal-cursor"></b></div>
+      <div class="terminal-command"><span class="shell-prompt"><b aria-hidden="true">$</b> you@MacBook projects %</span> <code data-terminal-command>{demo.command}</code><b class="terminal-cursor"></b></div>
       <pre class="terminal-banner" data-terminal-row data-at="700" set:html={ansiToHtml(banner)} />
-      {rest.map((line, index) => <div class="terminal-row" data-terminal-row data-at={900 + index * 45} data-terminal-final={index === rest.length - 1 ? 'true' : undefined} set:html={ansiToHtml(line) || '&#8203;'} />)}
+      {rest.map((line, index) => <div class:list={['terminal-row', readyAt >= 0 && index >= readyAt && 'terminal-ready', index === readyAt && 'terminal-ready-start']} data-terminal-row data-at={900 + index * 45} data-terminal-final={index === rest.length - 1 ? 'true' : undefined} set:html={ansiToHtml(line) || '&#8203;'} />)}
     </div>
   </div>
   <div class="terminal-caption"><span>CAPTURED FROM THE CLI · EXAMPLE PATH</span></div>
 </div>
 <style>
   .terminal { display: flex; flex-direction: column; height: var(--hero-window-height, 450px); container-type: inline-size; }
-  .terminal-controls { display: flex; gap: 16px; margin-left: auto; z-index: 1; }
-  .terminal-controls button { border: 0; padding: 8px 0; background: transparent; color: #c9c9cd; font: 10px var(--mono); }
-  .terminal-controls button:hover { color: white; }
+  .terminal-controls { display: flex; gap: 6px; margin-left: auto; z-index: 1; }
+  .terminal-controls button { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: #a6b4c5; font: 650 12px var(--sans); transition: background-color 160ms ease, color 160ms ease; }
   .terminal-controls [data-terminal-pause] { min-width: 6ch; }
   .terminal :global(.mac-titlebar), .terminal-caption { flex-shrink: 0; }
-  .terminal-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #56565a #0c0c0c; }
-  .terminal-log { padding: 22px 24px; font: 10px/1.7 var(--mono); color: #ececef; }
+  .terminal-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #2a3f5a #0a1626; scrollbar-width: thin; }
+  .terminal-log { padding: 22px 24px; font: 11px/1.75 var(--mono); color: #dfe6ee; }
   .terminal-command { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 9px; min-height: 20px; margin-bottom: 16px; }
-  .shell-prompt { color: #a9a9ae; }
-  .terminal-command code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .shell-prompt { color: #8ea2b8; }
+  .shell-prompt b { margin-right: 4px; color: var(--brand-orange); font-weight: 500; }
+  .terminal-command code { padding: 0; background: transparent; color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
   .terminal-banner { font: clamp(6px, 1.75cqi, 10px)/1.1 var(--mono); white-space: pre; margin: 0; }
-  .terminal-row { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.7em; }
-  .terminal-row[data-terminal-final="true"] { margin-top: 8px; padding: 7px 9px; border-left: 2px solid var(--brand-orange); background: #f7982c1f; border-radius: 0 4px 4px 0; }
-  .terminal-cursor { display: inline-block; width: 6px; height: 12px; background: #e2e2e7; margin-left: -5px; }
-  .terminal-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-top: 1px solid #252527; color: #a4a4ac; font: 8px var(--mono); letter-spacing: .035em; }
-  .terminal-caption a:hover { color: white; }
-  @media (max-width: 540px) { .terminal-log { padding: 20px 12px; font-size: 9px; } .terminal-banner { font-size: clamp(6px, 1.9cqi, 10px); } .terminal-caption { padding: 12px; font-size: 6px; gap: 8px; } .terminal-controls { gap: 12px; } .terminal-controls button { font-size: 8px; } }
+  .terminal-row { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.75em; }
+  .terminal-ready { padding: 0 14px; border-inline: 1px solid #22364d; background: #ffffff08; }
+  .terminal-ready-start { margin-top: 14px; padding-top: 9px; border-top: 1px solid #22364d; border-radius: 8px 8px 0 0; }
+  .terminal-row[data-terminal-final="true"] { margin-top: 0; padding-bottom: 9px; border: 1px solid #22364d; border-top: 0; border-radius: 0 0 8px 8px; background: #ffffff08; color: #8ea2b8; }
+  .terminal-cursor { display: inline-block; width: 7px; height: 14px; background: var(--brand-orange); margin-left: -5px; vertical-align: -2px; }
+  .terminal-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-top: 1px solid #1b2c43; background: #0d1c30; color: #8ea2b8; font: 10px var(--mono); letter-spacing: .06em; }
+  @media (max-width: 540px) { .terminal-log { padding: 20px 12px; font-size: 10px; } .terminal-banner { font-size: clamp(6px, 1.9cqi, 10px); } .terminal-caption { padding: 12px; font-size: 8px; gap: 8px; } .terminal-controls { gap: 4px; } .terminal-controls button { font-size: 11px; padding: 0 6px; } }
 </style>
 <script>
   import '../scripts/motion';

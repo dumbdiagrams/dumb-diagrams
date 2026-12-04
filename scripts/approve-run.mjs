@@ -120,7 +120,7 @@ for (const { id, file, baselineName } of approvedDiagrams()) {
     ),
   );
   const bundle = id.slice(run.length + 1);
-  const [provider] = ["cloud-agnostic", "aws", "azure", "gcp"].filter((name) => bundle.startsWith(`${name}-`));
+  const [provider] = ["cloud-agnostic", "aws", "azure", "gcp", "sap"].filter((name) => bundle.startsWith(`${name}-`));
   manifestBundles.push({
     id: bundle,
     provider,

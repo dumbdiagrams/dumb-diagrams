@@ -44,22 +44,23 @@ const tabs = [
 </section>
 
 <style>
-  .worked-example { min-width: 0; margin: 0 0 24px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--white); color: var(--ink); }
-  .worked-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-  .worked-heading strong { font-size: 14px; }
-  .worked-heading span { font: 10px/1.6 var(--mono); color: var(--muted); }
+  .worked-example { min-width: 0; margin: 0 0 24px; border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: var(--paper-card); color: var(--ink); }
+  .worked-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 16px 18px; border-bottom: 1px solid var(--rule); }
+  .worked-heading strong { font-size: 16px; font-weight: 700; line-height: 1.4; letter-spacing: -.015em; color: var(--ink); }
+  .worked-heading span { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--text-soft); }
   .worked-example :global(.diagram-viewer) { border: 0; border-radius: 0; }
-  .worked-tabs { display: flex; overflow-x: auto; border-block: 1px solid var(--line); }
-  .worked-tabs button { flex: 0 0 auto; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: 11px var(--mono); cursor: pointer; }
+  .worked-tabs { display: flex; gap: 20px; overflow-x: auto; padding: 0 18px; border-block: 1px solid var(--rule); }
+  .worked-tabs button { flex: 0 0 auto; height: 46px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-soft); font: 700 13.5px var(--sans); cursor: pointer; }
   .worked-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--orange); }
   .worked-tabs button:focus-visible, .worked-actions button:focus-visible, .worked-download:focus-visible, .worked-text:focus-visible { outline: 2px solid var(--orange-dark); outline-offset: -2px; }
-  .worked-panel { padding: 14px 16px 16px; }
-  .worked-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--muted); font: 10px var(--mono); }
-  .worked-example .worked-text { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--white); color: var(--ink); font: 12px/1.7 var(--mono); }
-  .worked-example .worked-prompt { font: 14px/1.85 var(--font-brand); }
-  .worked-download { color: var(--orange-dark); font-size: 12px; text-decoration: underline; }
+  .worked-panel { padding: 14px 18px 18px; }
+  .worked-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; color: var(--text-soft); font: 700 12.5px var(--sans); }
+  .worked-example .worked-text { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-card); color: #1b2a3d; font: 400 12.5px/1.75 var(--mono); }
+  .worked-example .worked-prompt { font: 400 15px/1.65 var(--sans); }
+  .worked-example .worked-download { color: var(--ink); font-size: 13.5px; font-weight: 650; text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
   @media (max-width: 520px) {
     .worked-heading, .worked-panel { padding: 12px; }
-    .worked-example .worked-text { padding: 10px; }
+    .worked-tabs { gap: 16px; padding: 0 12px; }
+    .worked-example .worked-text { padding: 12px; }
   }
 </style>

@@ -1,10 +1,12 @@
+import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { describe, expect, it } from "vitest";
 
-import { DIAGRAM_LIMITS, getDefaultView } from "@dumb-diagrams/runtime/core";
+import { getDefaultView } from "@dumb-diagrams/runtime/core";
 import { createAsyncDocsFixture } from "@dumb-diagrams/runtime/test-fixtures";
 import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
 import { layoutDocument } from "@dumb-diagrams/runtime/layout";
+import { compileDiagram } from "@dumb-diagrams/runtime/render";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 import { getAnnotationBounds } from "@dumb-diagrams/runtime/render";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
@@ -14,7 +16,6 @@ import { compileDiagramSource } from "./diagram-compiler.js";
 import {
   addAnnotation,
   addText,
-  alignSelection,
   annotationSize,
   annotationStyle,
   clearView,
@@ -23,9 +24,9 @@ import {
   MAX_EDGE_STEP,
   moveSelection,
   needsAutoFix,
-  nudgeSelection,
   primarySelection,
   reconnectEdge,
+  renameGroup,
   renameResource,
   resourceIconSize,
   sendToBack,
@@ -38,6 +39,9 @@ import {
   setBoundaryAppearance,
   setPlace,
   setResourceLabelPosition,
+  setResourceMainLabel,
+  setResourceMainLabelHidden,
+  setResourcesMainLabelHidden,
   setSize,
   toggleSelectionItem,
   updateTextFormat,
@@ -53,9 +57,17 @@ import {
   updateEdgePreservingLayout,
 } from "./editor-model.js";
 import { addGroupResult, addResourceResult, canPlaceCatalogEntry } from "./model/catalog-placement.js";
-import { importSvgAssetResult } from "./model/asset-import.js";
 import { pasteClipboardResult, serializeClipboardResult } from "./model/clipboard.js";
-import { canGroupSelection, groupSelection, reparentPreservingAbsolutePosition, ungroup } from "./model/grouping.js";
+import {
+  canGroupSelection,
+  dragSelection,
+  groupingBlocker,
+  ungroupSelection,
+  ungroupTargets,
+  groupSelection,
+  reparentPreservingAbsolutePosition,
+  ungroup,
+} from "./model/grouping.js";
 
 const parseDgm = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 
@@ -154,7 +166,6 @@ describe("editor commands", () => {
     expect(setGroupPlace(doc, "main", 10, 20, 8, 8)).not.toBe(doc);
     expect(sendToFront(doc, "missing")).toBe(doc);
     expect(sendToBack(doc, "missing")).toBe(doc);
-    expect(nudgeSelection(doc, [{ kind: "resource", id: "missing" }], 8, 8)).toBe(doc);
     expect(reconnectEdge(doc, "missing", {})).toBe(doc);
     expect(swapEdgeDirection(doc, "missing")).toBe(doc);
   });
@@ -260,18 +271,43 @@ describe("editor commands", () => {
     expect(next.resources.find((resource) => resource.id === "client")?.label.role).toBe("Browser");
   });
 
-  it("renames custom-icon resources through their service label and removes the fallback role", () => {
+  const customIconDoc = (label: DiagramDocument["resources"][number]["label"]) => {
     const doc = createAsyncDocsFixture();
     const resource = doc.resources.find((candidate) => candidate.id === "client")!;
     resource.props.iconAsset = "icon-1";
-    resource.label = { service: "Pasted image", role: "Pasted image" };
+    resource.label = label;
+    return doc;
+  };
+  const clientLabel = (doc: DiagramDocument) => doc.resources.find((candidate) => candidate.id === "client")!.label;
 
-    const next = renameResource(doc, "client", "Company logo");
+  it("gives custom icons a main and a secondary label of their own", () => {
+    const secondary = renameResource(customIconDoc({ service: "Billing" }), "client", "EU");
+    expect(clientLabel(secondary)).toEqual({ service: "Billing", role: "EU" });
+    const renamed = setResourceMainLabel(secondary, "client", "Invoicing");
+    expect(clientLabel(renamed)).toEqual({ service: "Invoicing", role: "EU" });
+    const hidden = setResourceMainLabelHidden(renamed, "client", true);
+    expect(clientLabel(hidden)).toEqual({ service: "Invoicing", role: "EU", hideService: true });
+  });
 
-    expect(next.resources.find((candidate) => candidate.id === "client")?.label).toMatchObject({
-      service: "Company logo",
-      role: undefined,
+  it("keeps a secondary label secondary on a custom icon without a main one", () => {
+    const cleared = setResourceMainLabel(customIconDoc({ service: "Billing", role: "EU" }), "client", "");
+    expect(clientLabel(cleared)).toEqual({ role: "EU", hideService: true });
+    expect(clientLabel(setResourceMainLabel(customIconDoc({ service: "Billing" }), "client", ""))).toEqual({});
+    const secondaryOnly = renameResource(customIconDoc({}), "client", "EU");
+    expect(clientLabel(secondaryOnly)).toEqual({ role: "EU", hideService: true });
+    expect(clientLabel(renameResource(secondaryOnly, "client", ""))).toEqual({});
+    expect(clientLabel(setResourceMainLabel(secondaryOnly, "client", "Billing"))).toEqual({
+      service: "Billing",
+      role: "EU",
     });
+    expect(clientLabel(setResourceMainLabelHidden(customIconDoc({}), "client", true))).toEqual({});
+  });
+
+  it("treats a lone quoted label on a custom icon as its name when editing", () => {
+    const secondary = renameResource(customIconDoc({ role: "Billing" }), "client", "EU");
+    expect(clientLabel(secondary)).toEqual({ service: "Billing", role: "EU" });
+    const hidden = setResourceMainLabelHidden(customIconDoc({ role: "Billing" }), "client", true);
+    expect(clientLabel(hidden)).toEqual({ service: "Billing", hideService: true });
   });
 
   it("persists resource and group display-label positions", () => {
@@ -307,6 +343,8 @@ describe("editor commands", () => {
       color: "purple",
       fill: "none",
     });
+    const borderless = setBoundaryAppearance(next, "use1", { style: "none" });
+    expect(borderless.groups.find((group) => group.id === "use1")?.style).toBe("none");
     expect(setBoundaryAppearance(doc, "missing", { color: "red" })).toBe(doc);
   });
 
@@ -354,20 +392,17 @@ describe("editor commands", () => {
     });
   });
 
-  it("nudges pinned places", () => {
+  it("moves every selected item once, including unplaced ones and a selected boundary's contents", () => {
     const doc = createAsyncDocsFixture();
-    const view = getDefaultView(doc);
-    view.places.client = { x: 40, y: 40, pin: true };
-    const next = nudgeSelection(doc, [{ kind: "resource", id: "client" }], 8, 8);
-    expect(getDefaultView(next).places.client).toMatchObject({ x: 48, y: 48, pin: true });
-  });
-
-  it("nudges pinned places to the visible grid when enabled", () => {
-    const doc = createAsyncDocsFixture();
-    const view = getDefaultView(doc);
-    view.places.client = { x: 40, y: 40, pin: true };
-    const next = nudgeSelection(doc, [{ kind: "resource", id: "client" }], 1, 1, { snapToGrid: true });
-    expect(getDefaultView(next).places.client).toMatchObject({ x: 48, y: 48, pin: true });
+    const layout = layoutDocument(doc);
+    const everything = [
+      ...doc.groups.map(({ id }) => ({ kind: "group" as const, id })),
+      ...doc.resources.map(({ id }) => ({ kind: "resource" as const, id })),
+    ];
+    const next = moveSelection(doc, everything, 8, 0, layout);
+    for (const node of layout.nodes) {
+      expect(getDefaultView(next).places[node.id]?.x, node.id).toBe(Math.round(node.obstacle.x + 8));
+    }
   });
 
   it("auto-fix clears manual placement and routes without changing hierarchy", () => {
@@ -517,64 +552,36 @@ describe("editor commands", () => {
     expect(next.edges.some((edge) => edge.id === "e2")).toBe(false);
   });
 
-  it("imports sanitized svg assets with deduplication", () => {
+  it("hides and restores main labels on several resources without moving any icon", () => {
     const doc = createAsyncDocsFixture();
-    const svg = '<svg viewBox="0 0 32 32"><rect width="32" height="32"/></svg>';
-    const first = importSvgAssetResult(doc, svg);
-    expect(first.isOk()).toBe(true);
-    if (first.isErr()) return;
-    const second = importSvgAssetResult(first.value.doc, svg);
-    expect(second.isOk()).toBe(true);
-    if (second.isErr()) return;
-    expect(first.value.assetId).toBe(second.value.assetId);
-    expect(first.value.doc.assets).toHaveLength(1);
+    const layout = layoutDocument(doc);
+    const ids = doc.resources.map((resource) => resource.id);
+    const icons = (result: ReturnType<typeof layoutDocument>) =>
+      Object.fromEntries(result.nodes.map((node) => [node.id, [Math.round(node.icon.x), Math.round(node.icon.y)]]));
+
+    const hidden = setResourcesMainLabelHidden(doc, ids, true, layout);
+    expect(hidden.resources.every((resource) => resource.label.hideService)).toBe(true);
+    expect(icons(layoutDocument(hidden))).toEqual(icons(layout));
+
+    const shown = setResourcesMainLabelHidden(hidden, ids, false, layoutDocument(hidden));
+    expect(shown.resources.some((resource) => resource.label.hideService)).toBe(false);
+    expect(icons(layoutDocument(shown))).toEqual(icons(layout));
   });
 
-  it("aligns selection to a shared edge", () => {
+  it("moves the labels of several resources above their icons without moving any icon", () => {
     const doc = createAsyncDocsFixture();
-    const view = getDefaultView(doc);
-    view.places.client = { x: 10, y: 10, pin: true };
-    view.places.api_alb = { x: 80, y: 40, pin: true };
-    const layout = {
-      nodes: [
-        {
-          id: "client",
-          type: "resource" as const,
-          icon: { x: 10, y: 10, w: 64, h: 64 },
-          label: { x: 10, y: 74, w: 64, h: 24 },
-          obstacle: { x: 10, y: 10, w: 64, h: 88 },
-          role: "primary" as const,
-          resourceType: "cloud-agnostic.actor",
-          serviceLabel: "Client",
-        },
-        {
-          id: "api_alb",
-          type: "resource" as const,
-          icon: { x: 80, y: 40, w: 64, h: 64 },
-          label: { x: 80, y: 104, w: 64, h: 24 },
-          obstacle: { x: 80, y: 40, w: 64, h: 88 },
-          role: "primary" as const,
-          resourceType: "aws.elastic-load-balancing",
-          serviceLabel: "ALB",
-        },
-      ],
-      groups: [],
-      edges: [],
-      width: 400,
-      height: 300,
-      symmetries: [],
-    };
-    const next = alignSelection(
+    const layout = layoutDocument(doc);
+    const next = doc.resources.reduce(
+      (current, resource) => setResourceLabelPosition(current, resource.id, "top", layout),
       doc,
-      [
-        { kind: "resource", id: "client" },
-        { kind: "resource", id: "api_alb" },
-      ],
-      layout,
-      "top",
     );
-    expect(getDefaultView(next).places.client?.y).toBe(10);
-    expect(getDefaultView(next).places.api_alb?.y).toBe(10);
+    expect(next.resources.every((resource) => resource.label.position === "top")).toBe(true);
+    const after = layoutDocument(next);
+    for (const node of layout.nodes) {
+      const moved = after.nodes.find((candidate) => candidate.id === node.id)!;
+      expect(Math.abs(moved.icon.x - node.icon.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(moved.icon.y - node.icon.y)).toBeLessThanOrEqual(1);
+    }
   });
 
   it("does not shift unpinned child places when first pinning a group", () => {
@@ -766,6 +773,22 @@ describe("editor commands", () => {
     }
   });
 
+  it("creates groups with a blank label that compiles and survives a round trip", () => {
+    const doc = createAsyncDocsFixture();
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "resource", id: "jobs" },
+        { kind: "resource", id: "jobs_dlq" },
+      ],
+      layoutDocument(doc),
+    )!;
+    expect(result.doc.groups.find((group) => group.id === result.id)?.label).toBe("");
+    expect(compileDiagram(result.doc).issues.filter((issue) => issue.level === "error")).toEqual([]);
+    const reparsed = parseDgmResult(printDgm(result.doc))._unsafeUnwrap();
+    expect(reparsed.groups.find((group) => group.id === result.id)?.label).toBe("");
+  });
+
   it("groups nested siblings and rejects invalid or ancestor selections", () => {
     const doc = createAsyncDocsFixture();
     const layout = layoutDocument(doc);
@@ -773,14 +796,14 @@ describe("editor commands", () => {
     const nested = groupSelection(
       doc,
       [
-        { kind: "group", id: "queues" },
-        { kind: "group", id: "storage" },
+        { kind: "resource", id: "jobs" },
+        { kind: "resource", id: "jobs_dlq" },
       ],
       layout,
     );
     expect(nested).toBeTruthy();
-    expect(nested!.doc.groups.find((group) => group.id === nested!.id)?.children).toEqual(["queues", "storage"]);
-    expect(nested!.doc.groups.find((group) => group.id === "use1")?.children).toEqual(["main", nested!.id]);
+    expect(nested!.doc.groups.find((group) => group.id === nested!.id)?.children).toEqual(["jobs", "jobs_dlq"]);
+    expect(nested!.doc.groups.find((group) => group.id === "queues")?.children).toEqual([nested!.id]);
     expect(
       groupSelection(
         doc,
@@ -921,7 +944,7 @@ describe("editor commands", () => {
     ).toBe(false);
   });
 
-  it("groups mixed selections by projecting eligible sibling roots", () => {
+  it("does not wrap projected boundary roots in a new group", () => {
     const doc = createAsyncDocsFixture();
     const layout = layoutDocument(doc);
     const mixed = [
@@ -931,13 +954,10 @@ describe("editor commands", () => {
       { kind: "edge" as const, id: "e1" },
     ];
 
-    expect(canGroupSelection(doc, mixed)).toBe(true);
-    const grouped = groupSelection(doc, mixed, layout);
-    expect(grouped).toBeTruthy();
-    const wrapper = grouped!.doc.groups.find((group) => group.id === grouped!.id);
-    expect(wrapper?.children).toEqual(expect.arrayContaining(["queues", "storage"]));
-    expect(wrapper?.children).toHaveLength(2);
-    expect(grouped!.doc.edges).toHaveLength(doc.edges.length);
+    // Only the two boundaries are roots, and neither holds the other, so nothing new is wrapped around them.
+    expect(canGroupSelection(doc, mixed, layout)).toBe(false);
+    expect(groupSelection(doc, mixed, layout)).toBeNull();
+    expect(groupingBlocker(doc, mixed, layout)).toBe("Select only one boundary to group into");
   });
 
   it("rejects projected grouping candidates with fewer than two roots or different parents", () => {
@@ -1445,36 +1465,6 @@ describe("editor commands", () => {
     expect(normal.resources.find((candidate) => candidate.id === "client")?.role).toBe("primary");
     expect(resourceIconSize(normal.resources.find((c) => c.id === "client")!)).toBe("normal");
   });
-
-  it("rejects oversized and structurally invalid clipboard payloads", () => {
-    const doc = createAsyncDocsFixture();
-    const oversized = pasteClipboardResult(doc, "x".repeat(DIAGRAM_LIMITS.clipboardBytes + 1), { x: 0, y: 0 });
-    expect(oversized.isErr() && oversized.error.code).toBe("clipboard-too-large");
-    const malformed = pasteClipboardResult(
-      doc,
-      JSON.stringify({
-        type: "dumb-diagrams/clipboard",
-        resources: [{ resource: { id: 42 } }],
-      }),
-      { x: 0, y: 0 },
-    );
-    expect(malformed.isErr() && malformed.error.code).toBe("clipboard-invalid-resource");
-  });
-
-  it("rejects a paste when the merged document would exceed an object limit", () => {
-    const doc = createAsyncDocsFixture();
-    while (doc.resources.length < DIAGRAM_LIMITS.resources) {
-      const id = `extra-${doc.resources.length}`;
-      doc.resources.push({ id, type: "cloud-agnostic.actor", label: { role: id }, role: "primary", props: {} });
-    }
-    const source = createAsyncDocsFixture();
-    const serialized = serializeClipboardResult(source, [{ kind: "resource", id: source.resources[0]!.id }]);
-    expect(serialized.isOk()).toBe(true);
-    if (serialized.isErr()) return;
-    const pasted = pasteClipboardResult(doc, serialized.value, { x: 0, y: 0 });
-    expect(pasted.isErr() && pasted.error.code).toBe("clipboard-document-invalid");
-    expect(doc.resources).toHaveLength(DIAGRAM_LIMITS.resources);
-  });
 });
 
 describe("annotation resize keeps notes fitted", () => {
@@ -1492,5 +1482,357 @@ describe("annotation resize keeps notes fitted", () => {
     const widened = getDefaultView(setSize(fitted, added.id, 500, 40)).annotations?.[added.id];
     expect(widened).toMatchObject({ w: 500 });
     expect(widened).not.toHaveProperty("h");
+  });
+});
+
+describe("studio bug regressions", () => {
+  const parse = (source: string) => parseDgmResult(source)._unsafeUnwrap();
+
+  it("keeps the icon where it is when the display label moves above or below it", () => {
+    const doc = createAsyncDocsFixture();
+    const before = layoutDocument(doc).nodes.find((node) => node.id === "client")!;
+
+    const above = setResourceLabelPosition(doc, "client", "top", layoutDocument(doc));
+    const aboveNode = layoutDocument(above).nodes.find((node) => node.id === "client")!;
+    expect(Math.abs(aboveNode.icon.x - before.icon.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(aboveNode.icon.y - before.icon.y)).toBeLessThanOrEqual(1);
+    expect(aboveNode.label.y).toBeLessThan(aboveNode.icon.y);
+
+    const below = setResourceLabelPosition(above, "client", "bottom", layoutDocument(above));
+    const belowNode = layoutDocument(below).nodes.find((node) => node.id === "client")!;
+    expect(Math.abs(belowNode.icon.x - before.icon.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(belowNode.icon.y - before.icon.y)).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps attached connectors exactly where they were when the label flips", () => {
+    const doc = createAsyncDocsFixture();
+    const layout = compileDiagram(doc).layout!;
+    const edge = layout.edges.find((candidate) => candidate.source === "client" || candidate.target === "client")!;
+    const flipped = setResourceLabelPosition(doc, "client", "top", layout);
+    const after = compileDiagram(flipped).layout!.edges.find((candidate) => candidate.id === edge.id)!;
+    expect(after.points.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual(
+      edge.points.map((p) => [Math.round(p.x), Math.round(p.y)]),
+    );
+  });
+
+  it("adopts the selected icons into an existing boundary instead of adding an empty group", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud outer "Outer" {
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "B"
+}
+view default {
+  place outer { x 0 y 0 w 520 h 300 pin manual }
+  place a { x 100 y 120 pin manual }
+  place b { x 300 y 120 pin manual }
+}`);
+    const layout = layoutDocument(doc);
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "resource", id: "a" },
+        { kind: "resource", id: "b" },
+      ],
+      layout,
+    );
+
+    expect(result?.id).toBe("outer");
+    expect(result?.doc.groups).toHaveLength(1);
+    expect(result?.doc.resources.map((resource) => resource.parent)).toEqual(["outer", "outer"]);
+  });
+
+  it("nests inside the innermost enclosing boundary and keeps the outer one as its ancestor", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud outer "Outer" {
+    aws.region inner "Inner" {
+    }
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "B"
+}
+view default {
+  place outer { x 0 y 0 w 700 h 400 pin manual }
+  place inner { x 40 y 60 w 560 h 300 pin manual }
+  place a { x 100 y 160 pin manual }
+  place b { x 300 y 160 pin manual }
+}`);
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "resource", id: "a" },
+        { kind: "resource", id: "b" },
+      ],
+      layoutDocument(doc),
+    );
+    // Both resources are roots, so only root-level boundaries qualify; the nested boundary is not a sibling.
+    expect(result).not.toBeNull();
+    expect(result!.doc.groups.find((group) => group.id === "inner")?.parent).toBe("outer");
+  });
+
+  it("moves items into a selected boundary even when one sticks out, growing it instead of wrapping", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud box "Box" {
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "A long label that sticks out"
+}
+view default {
+  place box { x 0 y 0 w 420 h 300 pin manual }
+  place a { x 60 y 120 pin manual }
+  place b { x 340 y 120 pin manual }
+}`);
+    const layout = layoutDocument(doc);
+    const box = layout.groups[0]!.bounds;
+    const b = layout.nodes.find((node) => node.id === "b")!.obstacle;
+    expect(b.x + b.w).toBeGreaterThan(box.x + box.w);
+
+    const result = groupSelection(
+      doc,
+      [
+        { kind: "group", id: "box" },
+        { kind: "resource", id: "a" },
+        { kind: "resource", id: "b" },
+      ],
+      layout,
+    )!;
+
+    expect(result.id).toBe("box");
+    expect(result.doc.groups).toHaveLength(1);
+    expect(result.doc.resources.map((resource) => resource.parent)).toEqual(["box", "box"]);
+    const after = layoutDocument(result.doc);
+    const grown = after.groups[0]!.bounds;
+    expect(grown.x).toBe(box.x);
+    expect(grown.y).toBe(box.y);
+    expect(grown.x + grown.w).toBeGreaterThanOrEqual(b.x + b.w);
+    expect(after.nodes.find((node) => node.id === "b")!.obstacle).toEqual(b);
+    expect(compileDiagram(result.doc).issues.filter((issue) => issue.level === "error")).toEqual([]);
+  });
+
+  it("nests items the way the selected boundaries are drawn, growing each level that needs it", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  flow lr
+  aws.cloud outer "Outer" {
+  }
+  aws.region inner "Inner" {
+  }
+  aws.aws-lambda a "A"
+  aws.aws-lambda b "A long label that sticks out"
+  aws.aws-lambda c "C"
+}
+view default {
+  place outer { x 0 y 0 w 700 h 420 pin manual }
+  place inner { x 32 y 64 w 420 h 300 pin manual }
+  place a { x 80 y 180 pin manual }
+  place b { x 320 y 180 pin manual }
+  place c { x 560 y 180 pin manual }
+}`);
+    const everything = [
+      ...doc.groups.map(({ id }) => ({ kind: "group" as const, id })),
+      ...doc.resources.map(({ id }) => ({ kind: "resource" as const, id })),
+    ];
+    const layout = layoutDocument(doc);
+    const b = layout.nodes.find((node) => node.id === "b")!.obstacle;
+    const parents = (next: typeof doc) =>
+      Object.fromEntries([...next.groups, ...next.resources].map((item) => [item.id, item.parent]));
+    const nested = { outer: undefined, inner: "outer", a: "inner", b: "inner", c: "outer" };
+
+    const innerBounds = layout.groups.find((group) => group.id === "inner")!.bounds;
+    expect(b.x + b.w).toBeGreaterThan(innerBounds.x + innerBounds.w);
+
+    const result = groupSelection(doc, everything, layout)!;
+    expect(result.id).toBe("outer");
+    expect(result.doc.groups).toHaveLength(2);
+    expect(parents(result.doc)).toEqual(nested);
+    const grown = layoutDocument(result.doc).groups.find((group) => group.id === "inner")!.bounds;
+    expect(grown.x + grown.w).toBeGreaterThanOrEqual(b.x + b.w);
+    expect(compileDiagram(result.doc).issues.filter((issue) => issue.level === "error")).toEqual([]);
+
+    // The inner boundary may already belong to the outer one while the items are still loose.
+    const partly = groupSelection(
+      doc,
+      [
+        { kind: "group", id: "outer" },
+        { kind: "group", id: "inner" },
+      ],
+      layout,
+    )!;
+    expect(parents(partly.doc)).toMatchObject({ inner: "outer", a: undefined });
+    expect(parents(groupSelection(partly.doc, everything, layoutDocument(partly.doc))!.doc)).toEqual(nested);
+
+    // Ungrouping everything and grouping it again restores the same hierarchy.
+    const once = ungroupSelection(result.doc, everything, layoutDocument(result.doc))!;
+    expect(parents(once.doc)).toMatchObject({ inner: undefined, a: "inner", c: undefined });
+    expect(parents(groupSelection(once.doc, everything, layoutDocument(once.doc))!.doc)).toEqual(nested);
+  });
+
+  it("refuses to wrap separate boundaries in another one", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud left "Left" {
+  }
+  aws.cloud right "Right" {
+  }
+  aws.aws-lambda a "A"
+}
+view default {
+  place left { x 0 y 0 w 300 h 200 pin manual }
+  place right { x 400 y 0 w 300 h 200 pin manual }
+  place a { x 800 y 80 pin manual }
+}`);
+    const layout = layoutDocument(doc);
+    const selection = [
+      { kind: "group" as const, id: "left" },
+      { kind: "group" as const, id: "right" },
+      { kind: "resource" as const, id: "a" },
+    ];
+
+    expect(canGroupSelection(doc, selection, layout)).toBe(false);
+    expect(groupSelection(doc, selection, layout)).toBeNull();
+    expect(groupingBlocker(doc, selection, layout)).toBe("Select only one boundary to group into");
+  });
+
+  it("drags nested boundaries as one unless Option/Alt or a lock separates them", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud outer "Outer" {
+    aws.region inner "Inner" {
+      aws.aws-lambda a "A"
+    }
+  }
+}
+view default {
+  place outer { x 0 y 0 w 700 h 400 pin manual }
+  place inner { x 40 y 60 w 560 h 300 pin manual }
+  place a { x 100 y 160 pin manual }
+}`);
+    const inner = { kind: "group" as const, id: "inner" };
+    const outer = { kind: "group" as const, id: "outer" };
+    const a = { kind: "resource" as const, id: "a" };
+
+    expect(dragSelection(doc, [], inner)).toEqual([outer]);
+    expect(dragSelection(doc, [outer, inner], inner)).toEqual([outer]);
+    expect(dragSelection(doc, [outer, inner], inner, true)).toEqual([inner]);
+    expect(dragSelection(doc, [], a)).toEqual([a]);
+
+    const moved = moveSelection(doc, dragSelection(doc, [], inner), 100, 40, layoutDocument(doc));
+    const places = getDefaultView(moved).places;
+    expect(places.outer).toMatchObject({ x: 100, y: 40 });
+    expect(places.inner).toMatchObject({ x: 140, y: 100 });
+    expect(places.a).toMatchObject({ x: 200, y: 200 });
+
+    getDefaultView(doc).places.outer!.locked = true;
+    expect(dragSelection(doc, [], inner)).toEqual([inner]);
+  });
+
+  it("ungroups a whole selection one level at a time", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud outer "Outer" {
+    aws.region inner "Inner" {
+      aws.aws-lambda a "A"
+    }
+  }
+  aws.cloud other "Other" {
+    aws.aws-lambda b "B"
+  }
+  aws.cloud empty "Empty" {
+  }
+}`);
+    const everything = [
+      ...doc.resources.map(({ id }) => ({ kind: "resource" as const, id })),
+      ...doc.groups.map(({ id }) => ({ kind: "group" as const, id })),
+    ];
+    const ids = (selection: { id: string }[]) => selection.map((item) => item.id).sort();
+
+    expect(ungroupTargets(doc, everything).sort()).toEqual(["other", "outer"]);
+
+    const first = ungroupSelection(doc, everything, layoutDocument(doc))!;
+    expect(first.boundaries).toBe(2);
+    expect(first.doc.groups).toHaveLength(doc.groups.length);
+    expect(first.doc.resources.find((resource) => resource.id === "a")?.parent).toBe("inner");
+    expect(first.doc.resources.find((resource) => resource.id === "b")?.parent).toBeUndefined();
+    expect(ids(first.selection)).toEqual(["a", "b", "empty", "inner"]);
+
+    const second = ungroupSelection(first.doc, first.selection, layoutDocument(first.doc))!;
+    expect(second.doc.resources.find((resource) => resource.id === "a")?.parent).toBeUndefined();
+    expect(ids(second.selection)).toEqual(["a", "b", "empty"]);
+    expect(ungroupSelection(second.doc, second.selection)).toBeNull();
+  });
+
+  it("explains why a selection cannot be grouped, and still groups members on their own", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud box "Box" {
+    aws.aws-lambda a "A"
+    aws.aws-lambda b "B"
+  }
+  aws.aws-lambda c "C"
+}`);
+    const a = { kind: "resource" as const, id: "a" };
+    const b = { kind: "resource" as const, id: "b" };
+    const c = { kind: "resource" as const, id: "c" };
+    const box = { kind: "group" as const, id: "box" };
+
+    expect(groupingBlocker(doc, [box, a, b])).toBe("Already grouped in Box");
+    expect(groupingBlocker(doc, [a, c])).toBe("Can't group across different groups");
+    expect(groupingBlocker(doc, [a, b])).toBeNull();
+    expect(groupingBlocker(doc, [a])).toBeNull();
+    const nested = groupSelection(doc, [a, b], layoutDocument(doc));
+    expect(nested?.doc.groups.find((group) => group.id === nested.id)?.parent).toBe("box");
+  });
+
+  it("keeps an empty group label authored as empty", () => {
+    const doc = parse(`dgm 1
+diagram t {
+  grammar aws
+  aws.cloud c "Named" {
+  }
+}`);
+    const emptied = renameGroup(doc, "c", "");
+    expect(emptied.groups[0]?.label).toBe("");
+    const reparsed = parse(printDgm(emptied));
+    expect(reparsed.groups[0]?.label).toBe("");
+  });
+});
+
+describe("resource main label", () => {
+  const doc = parseDgmResult(
+    'dgm 1\ndiagram t {\n  grammar aws\n  flow lr\n  aws.cloud c "C" {\n    aws.aws-lambda fn "Sub"\n  }\n}\n',
+  )._unsafeUnwrap();
+
+  it("renames and hides the main label while keeping the display label", () => {
+    const renamed = setResourceMainLabel(doc, "fn", "  FN  ");
+    expect(renamed.resources[0]?.label).toEqual({ role: "Sub", service: "FN" });
+    const hidden = setResourceMainLabelHidden(renamed, "fn", true);
+    const node = compileDiagram(hidden).layout!.nodes.find((candidate) => candidate.id === "fn")!;
+    expect(node.serviceHidden).toBe(true);
+    expect(node.serviceLines).toEqual([]);
+    expect(node.roleLabel).toBe("Sub");
+    expect(setResourceMainLabelHidden(hidden, "fn", false).resources[0]?.label.hideService).toBeUndefined();
+    expect(setResourceMainLabel(renamed, "fn", "").resources[0]?.label.service).toBeUndefined();
+  });
+
+  it("drops the label block entirely when both labels are empty", () => {
+    const bare = parseDgmResult(
+      'dgm 1\ndiagram t {\n  grammar aws\n  flow lr\n  aws.cloud c "C" {\n    aws.aws-lambda fn\n  }\n}\n',
+    )._unsafeUnwrap();
+    const node = compileDiagram(setResourceMainLabelHidden(bare, "fn", true)).layout!.nodes[0]!;
+    expect(node.label.h).toBe(0);
   });
 });

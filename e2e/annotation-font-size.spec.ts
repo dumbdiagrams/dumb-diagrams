@@ -18,7 +18,14 @@ test("annotation size fields accept presets and precise custom values", async ({
   await text.click();
   const size = page.locator("#inspector-text-font-size");
   await expect(size).toHaveValue("12");
-  await expect(page.locator("#inspector-text-font-size-presets option[value='6']")).toHaveCount(1);
+  // The preset list always shows every size, with the current one highlighted, and a pick applies it.
+  await page.locator("#inspector-text-font-size").locator("xpath=..").locator(".font-size-toggle").click();
+  const presets = page.getByRole("listbox", { name: "Preset sizes" });
+  await expect(presets.getByRole("option")).toHaveCount(19);
+  await expect(presets.getByRole("option", { name: "12", exact: true })).toHaveAttribute("aria-selected", "true");
+  await presets.getByRole("option", { name: "24", exact: true }).click();
+  await expect(size).toHaveValue("24");
+  await expect.poll(() => page.locator(".diagram-svg #annotation-note_text text").evaluate((el) => getComputedStyle(el).fontSize)).toBe("24px");
 
   await size.fill("8");
   await expect.poll(() => page.locator(".diagram-svg #annotation-note_text text").evaluate((el) => getComputedStyle(el).fontSize)).toBe("8px");
@@ -68,13 +75,13 @@ test("composer exposes the same editable size control and fits a narrow viewport
   expect(box).not.toBeNull();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(640);
-  await composer.getByRole("button", { name: "Place text", exact: true }).click();
+  await composer.getByRole("button", { name: "Add text", exact: true }).click();
   await expect(page.locator('.diagram-svg [data-annotation-style="text"] text')).toHaveAttribute("font-size", "8.5");
 
   await page.getByRole("button", { name: "Add note", exact: true }).click();
   const noteComposer = page.getByRole("dialog", { name: "Choose note style", exact: true });
   await expect(noteComposer.getByRole("button", { name: "Paper", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await noteComposer.getByRole("button", { name: "Create Paper", exact: true }).click();
+  await noteComposer.getByRole("button", { name: "Place note", exact: true }).click();
   const paperSize = page.locator("#inspector-text-font-size");
   await paperSize.fill("8.5");
   await expect.poll(() => page.locator('.diagram-svg [data-annotation-style="paper"] text').last().evaluate((el) => getComputedStyle(el).fontSize)).toBe("8.5px");

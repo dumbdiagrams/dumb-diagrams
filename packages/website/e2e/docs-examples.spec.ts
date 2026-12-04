@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test("reviewed examples keep diagrams, files, and model variants on the page", async ({ page }, testInfo) => {
+test("reviewed examples keep diagrams, files, and model variants on the page", async ({ page }) => {
   await page.goto("/docs/examples/");
   const card = page.locator(".reviewed-card").filter({ hasText: "AWS static website delivery" }).first();
   await expect(card).toBeVisible();
   const preview = card.locator("[data-diagram-preview]").first();
   await expect(preview.locator(".diagram-viewport img").first()).toBeVisible();
   await expect(preview.getByRole("link", { name: "Download original SVG" })).toHaveAttribute("download", "");
-  await card.screenshot({ path: testInfo.outputPath("reviewed-examples-preview.png") });
 
   const zoomIn = preview.getByRole("button", { name: "Zoom in AWS static website delivery" });
   const zoom = preview.getByRole("button", { name: "Fit AWS static website delivery to preview" });

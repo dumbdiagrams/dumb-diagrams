@@ -1,13 +1,18 @@
 import { err, errAsync, ok, ResultAsync, type Result } from "neverthrow";
 
-import type { WorkspaceState } from "./workspace-model";
+import {
+  deserializeWorkspace,
+  normalizeWorkspaceState,
+  validateRestoredWorkspace,
+  type WorkspaceState,
+} from "./workspace-model";
 
 const DB_NAME = "dumb-diagrams-studio";
 const DB_VERSION = 1;
 const STORE_NAME = "workspace";
 const WORKSPACE_KEY = "current";
 const FALLBACK_KEY = "dumb-diagrams:workspace";
-const PENDING_WORKSPACE_KEY = "dumb-diagrams:workspace-pending";
+export const PENDING_WORKSPACE_KEY = "dumb-diagrams:workspace-pending";
 
 export type WorkspacePersistenceOutcome = {
   status: "ok" | "degraded";
@@ -51,6 +56,14 @@ export interface WorkspaceRestoreCodec {
   deserialize(raw: string): WorkspaceState | null;
   normalize(value: unknown): WorkspaceState | null;
   validate(workspace: WorkspaceState): WorkspaceState | null;
+}
+
+export function loadWorkspace(platform = createDefaultPersistencePlatform()) {
+  return loadPersistedWorkspace(platform, {
+    deserialize: deserializeWorkspace,
+    normalize: normalizeWorkspaceState,
+    validate: validateRestoredWorkspace,
+  });
 }
 
 export function loadPersistedWorkspace(
@@ -192,6 +205,22 @@ async function persistWorkspaceValue(
         errors: journalError ? [journalError, clear.error] : [clear.error],
       });
     }
+    const previousFallback = readStorage(platform.fallback, FALLBACK_KEY, "fallback");
+    if (previousFallback.isOk() && previousFallback.value !== undefined && previousFallback.value !== serialized) {
+      const refresh = writeStorage(platform.fallback, FALLBACK_KEY, serialized, "fallback");
+      if (refresh.isErr()) {
+        // A known older fallback must not undo the committed revision during a later outage.
+        try {
+          platform.fallback.removeItem(FALLBACK_KEY);
+        } catch {
+          return ok({
+            status: "degraded",
+            warning: "Browser recovery storage could not be updated. Save your diagrams to disk.",
+            errors: journalError ? [journalError, refresh.error] : [refresh.error],
+          });
+        }
+      }
+    }
     return ok(
       journalError
         ? { status: "degraded", warning: storageWarning(journalError), errors: [journalError] }
@@ -332,8 +361,23 @@ export function createDefaultPersistencePlatform(): WorkspacePersistencePlatform
   };
 }
 
+let cachedIndexedDbFactory: IDBFactory | undefined;
+let cachedDbPromise: Promise<IDBDatabase> | null = null;
+
+function resetCachedDatabase(db?: IDBDatabase): void {
+  cachedDbPromise = null;
+  if (db) {
+    try {
+      db.close();
+    } catch {
+      // Closing a failed or already-closed handle is best effort.
+    }
+  }
+}
+
 function openDatabase(operation: "read" | "write"): ResultAsync<IDBDatabase, StorageError> {
-  if (typeof globalThis.indexedDB === "undefined") {
+  const factory = globalThis.indexedDB;
+  if (typeof factory === "undefined") {
     const cause = new Error("IndexedDB is unavailable.");
     return errAsync({
       code: "unavailable",
@@ -343,17 +387,31 @@ function openDatabase(operation: "read" | "write"): ResultAsync<IDBDatabase, Sto
       cause,
     });
   }
-  return ResultAsync.fromPromise(
-    new Promise((resolve, reject) => {
-      const request = globalThis.indexedDB.open(DB_NAME, DB_VERSION);
+  if (cachedIndexedDbFactory !== factory) {
+    cachedIndexedDbFactory = factory;
+    cachedDbPromise = null;
+  }
+  if (!cachedDbPromise) {
+    cachedDbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+      const request = factory.open(DB_NAME, DB_VERSION);
       request.onupgradeneeded = () => {
         request.result.createObjectStore(STORE_NAME);
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error("Unable to open workspace storage."));
-    }),
-    (cause) => storageError("indexeddb", operation, cause),
-  );
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => resetCachedDatabase(db);
+        db.onclose = () => {
+          if (cachedDbPromise) cachedDbPromise = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => {
+        cachedDbPromise = null;
+        reject(request.error ?? new Error("Unable to open workspace storage."));
+      };
+    });
+  }
+  return ResultAsync.fromPromise(cachedDbPromise, (cause) => storageError("indexeddb", operation, cause));
 }
 
 function readDefaultIndexedDb(key: string): ResultAsync<unknown | undefined, StorageError> {
@@ -362,8 +420,9 @@ function readDefaultIndexedDb(key: string): ResultAsync<unknown | undefined, Sto
       (async () => {
         try {
           return await readWorkspaceValue(db, key);
-        } finally {
-          db.close();
+        } catch (error) {
+          resetCachedDatabase(db);
+          throw error;
         }
       })(),
       (cause) => storageError("indexeddb", "read", cause),
@@ -377,8 +436,9 @@ function writeDefaultIndexedDb(key: string, workspace: WorkspaceState): ResultAs
       (async () => {
         try {
           await writeWorkspaceValue(db, key, workspace);
-        } finally {
-          db.close();
+        } catch (error) {
+          resetCachedDatabase(db);
+          throw error;
         }
       })(),
       (cause) => storageError("indexeddb", "write", cause),

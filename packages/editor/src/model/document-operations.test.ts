@@ -11,7 +11,7 @@ describe("pure document operations", () => {
     const imported = importSvgAssetResult(doc, '<svg viewBox="0 0 16 16"><rect width="16" height="16"/></svg>');
     expect(imported.isOk()).toBe(true);
     if (imported.isErr()) return;
-    const result = addCustomResourceResult(imported.value.doc, imported.value.assetId, "Badge", undefined, {
+    const result = addCustomResourceResult(imported.value.doc, imported.value.assetId, undefined, {
       x: 40,
       y: 80,
     });
@@ -23,19 +23,19 @@ describe("pure document operations", () => {
       id: result.value.id,
       type: "cloud-agnostic.server",
       parent: undefined,
-      label: { service: "Badge" },
+      label: {},
       props: { iconAsset: imported.value.assetId },
     });
   });
 
   it("returns stable errors for missing assets and parents", () => {
     const doc = createAsyncDocsFixture();
-    const missingAsset = addCustomResourceResult(doc, "missing", "Badge", undefined, { x: 0, y: 0 });
+    const missingAsset = addCustomResourceResult(doc, "missing", undefined, { x: 0, y: 0 });
     expect(missingAsset.isErr() && missingAsset.error.code).toBe("asset-not-found");
     const imported = importSvgAssetResult(doc, '<svg viewBox="0 0 16 16"><rect width="16" height="16"/></svg>');
     expect(imported.isOk()).toBe(true);
     if (imported.isErr()) return;
-    const result = addCustomResourceResult(imported.value.doc, imported.value.assetId, "Badge", "missing", {
+    const result = addCustomResourceResult(imported.value.doc, imported.value.assetId, "missing", {
       x: 0,
       y: 0,
     });
@@ -46,7 +46,7 @@ describe("pure document operations", () => {
     const doc = createAsyncDocsFixture();
     const imported = importSvgAssetResult(doc, '<svg viewBox="0 0 16 16"><rect width="16" height="16"/></svg>');
     if (imported.isErr()) throw new Error(imported.error.message);
-    const inserted = addCustomResourceResult(imported.value.doc, imported.value.assetId, "Pasted image", undefined, {
+    const inserted = addCustomResourceResult(imported.value.doc, imported.value.assetId, undefined, {
       x: 40,
       y: 80,
     });

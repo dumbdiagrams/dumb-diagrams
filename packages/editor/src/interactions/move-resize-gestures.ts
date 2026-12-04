@@ -90,6 +90,7 @@ export function createMovePreview(
   };
   let targets: Target[] | null = null;
   let settleFrame: number | null = null;
+  let settleObserver: MutationObserver | null = null;
   const resolveTargets = (): Target[] => {
     const elements = new Set<SVGElement>();
     const resourceIds = new Set([...moving.values()].filter((item) => item.kind === "resource").map((item) => item.id));
@@ -137,6 +138,8 @@ export function createMovePreview(
   const finish = () => {
     if (settleFrame !== null) window.cancelAnimationFrame(settleFrame);
     settleFrame = null;
+    settleObserver?.disconnect();
+    settleObserver = null;
     for (const target of targets ?? []) {
       if (target.transform === null) target.element.removeAttribute("transform");
       else target.element.setAttribute("transform", target.transform);
@@ -158,12 +161,22 @@ export function createMovePreview(
       const renderedTargets = (targets ?? [])
         .map((target) => target.element)
         .filter((element) => element.closest(".diagram-svg"));
-      if (!renderedTargets.length) {
+      if (!renderedTargets.length || renderedTargets.some((element) => !element.isConnected)) {
         finish();
         return;
       }
       // Keep the optimistic transform until the compiled SVG replaces the
       // rendered descendants, avoiding a flash back to the old position.
+      // Observe `.diagram-svg` directly so overlay hit rects drop the drag
+      // transform in the same microtask React commits the new SVG rather than
+      // staying double-translated until the next animation frame.
+      const diagramContainer = renderedTargets[0]?.closest(".diagram-svg");
+      if (diagramContainer && typeof MutationObserver !== "undefined") {
+        settleObserver = new MutationObserver(() => {
+          if (renderedTargets.some((element) => !element.isConnected)) finish();
+        });
+        settleObserver.observe(diagramContainer, { childList: true });
+      }
       const deadline = Date.now() + 15_000;
       const settle = () => {
         settleFrame = null;
@@ -215,6 +228,8 @@ export function beginMove(
   onGestureBegin: () => void,
   onGestureEnd: () => void,
   onGestureCancel?: () => void,
+  /** The press was released without becoming a drag. */
+  onClick?: () => void,
 ) {
   const start = { x: event.clientX, y: event.clientY };
   const origin = { x: rect.x, y: rect.y };
@@ -285,6 +300,7 @@ export function beginMove(
         preview.finish();
         completed = true;
         onGestureEnd();
+        onClick?.();
         return;
       }
       preview.update(dx, dy);

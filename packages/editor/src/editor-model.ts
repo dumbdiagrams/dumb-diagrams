@@ -5,9 +5,9 @@ import type {
   EdgeBadgeSide,
   EdgeColor,
   EdgeLabelSide,
-  EdgeStyle,
   AnnotationStyle,
   BoundaryFill,
+  BoundaryStyle,
   GroupLabelPosition,
   LayoutResult,
   Point,
@@ -18,7 +18,7 @@ import type {
   TextAlign,
   TextFontFamily,
 } from "@dumb-diagrams/runtime/core";
-import { getDefaultView, normalizePortOffset } from "@dumb-diagrams/runtime/core";
+import { effectiveResourceLabel, getDefaultView, normalizePortOffset } from "@dumb-diagrams/runtime/core";
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
 import {
   ANNOTATION_AUTO_HEIGHT_SNAP,
@@ -28,10 +28,10 @@ import {
 } from "@dumb-diagrams/runtime/render";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
 
-import { isEmptyRootBoundary } from "@dumb-diagrams/runtime/layout";
+import { isEmptyRootBoundary, layoutDocument } from "@dumb-diagrams/runtime/layout";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 
-import { snapCoordinate } from "./grid.js";
+import { releaseAssets } from "./model/asset-import";
 import { cloneDocument, collectChildren, uniqueId } from "./model/document-structure";
 import { ungroup } from "./model/grouping";
 import { type Selection, type SelectionItem, type SelectionKind } from "./model/types";
@@ -119,15 +119,127 @@ export function setResourceIconSize(doc: DiagramDocument, id: string, size: Reso
   return next;
 }
 
+/** Vertical gap between a resource icon and its label; mirrors the runtime layout. */
+const RESOURCE_LABEL_GAP = 4;
+
 export function setResourceLabelPosition(
   doc: DiagramDocument,
   id: string,
   position: ResourceLabelPosition,
+  layout?: LayoutResult,
 ): DiagramDocument {
   const next = cloneDocument(doc);
   const resource = next.resources.find((candidate) => candidate.id === id);
   if (!resource) return doc;
+  const previous = resource.label.position ?? "bottom";
   resource.label = { ...resource.label, position };
+  // The icon is the anchor: moving the label above or below it must not move the icon, so the node's
+  // origin shifts by the label block that changes sides. Connectors follow the icon and stay attached.
+  const node = layout?.nodes.find((candidate) => candidate.id === id);
+  if (node && previous !== position) {
+    const view = getDefaultView(next);
+    const shift = node.label.h + RESOURCE_LABEL_GAP;
+    const place = view.places[id] ?? {};
+    if (!place.locked) {
+      view.places[id] = {
+        ...place,
+        x: Math.round(place.x ?? node.obstacle.x),
+        y: Math.round((place.y ?? node.obstacle.y) + (position === "top" ? -shift : shift)),
+        pin: true,
+        manual: true,
+      };
+    }
+    freezeSurroundings(next, id, layout);
+  }
+  return next;
+}
+
+/**
+ * Pinning a node drops it from the automatic ranking, which would reflow every other node, and a cosmetic label
+ * change would re-pick ports around the new label. Hold the rest of the diagram and the attached connectors exactly
+ * where they are so only the label changes.
+ */
+function freezeSurroundings(next: DiagramDocument, id: string, layout?: LayoutResult): void {
+  const view = getDefaultView(next);
+  for (const other of layout?.nodes ?? []) {
+    if (other.id === id) continue;
+    const otherPlace = view.places[other.id] ?? {};
+    if (otherPlace.locked || (otherPlace.x !== undefined && otherPlace.y !== undefined && otherPlace.pin)) continue;
+    view.places[other.id] = {
+      ...otherPlace,
+      x: Math.round(otherPlace.x ?? other.obstacle.x),
+      y: Math.round(otherPlace.y ?? other.obstacle.y),
+      pin: true,
+      manual: true,
+    };
+  }
+  for (const edge of layout?.edges ?? []) {
+    if (edge.source !== id && edge.target !== id) continue;
+    if (view.routes[edge.id]?.pin || edge.points.length < 2) continue;
+    view.routes[edge.id] = {
+      ...view.routes[edge.id],
+      waypoints: edge.points.slice(1, -1).map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
+      points: edge.points.map((point) => ({ x: Math.round(point.x), y: Math.round(point.y) })),
+      pin: true,
+      mode: "auto",
+    };
+  }
+}
+
+/**
+ * Apply a label change (text, visibility) that resizes the node while the icon, the surrounding nodes and the
+ * attached connectors stay exactly where they were.
+ */
+/** Label edits for any resource, keeping a custom icon's main and secondary labels in their own places. */
+function changeResourceLabel(
+  doc: DiagramDocument,
+  ids: readonly string[],
+  layout: LayoutResult | undefined,
+  change: (resource: DiagramDocument["resources"][number]) => void,
+): DiagramDocument {
+  return changeLabelsKeepingIcons(doc, ids, layout, (resource) => {
+    resource.label = { ...effectiveResourceLabel(resource) };
+    change(resource);
+    const { service, hideService, role } = resource.label;
+    if (!resource.props.iconAsset || service !== undefined || (!hideService && role === undefined)) return;
+    // Without a main label, a custom icon would read its secondary label as the main one; `hide-service`
+    // keeps it secondary. With neither label there is nothing to hide.
+    const { hideService: _implicit, ...rest } = resource.label;
+    resource.label = role === undefined ? rest : { ...rest, hideService: true };
+  });
+}
+
+function changeLabelsKeepingIcons(
+  doc: DiagramDocument,
+  ids: readonly string[],
+  layout: LayoutResult | undefined,
+  change: (resource: DiagramDocument["resources"][number]) => void,
+): DiagramDocument {
+  const next = cloneDocument(doc);
+  const targets = next.resources.filter((candidate) => ids.includes(candidate.id));
+  if (!targets.length) return doc;
+  targets.forEach(change);
+  if (!layout) return next;
+  const view = getDefaultView(next);
+  const movable = targets.filter((resource) => !view.places[resource.id]?.locked);
+  if (!movable.length) return next;
+  // One layout measures every changed node, however many were edited.
+  const nodes = layoutDocument(next).nodes;
+  const pinned: string[] = [];
+  for (const { id } of movable) {
+    const before = layout.nodes.find((candidate) => candidate.id === id);
+    const after = nodes.find((candidate) => candidate.id === id);
+    if (!before || !after) continue;
+    view.places[id] = {
+      ...view.places[id],
+      x: Math.round(before.icon.x - (after.icon.x - after.obstacle.x)),
+      y: Math.round(before.icon.y - (after.icon.y - after.obstacle.y)),
+      pin: true,
+      manual: true,
+    };
+    pinned.push(id);
+  }
+  for (const id of pinned) freezeSurroundings(next, id, layout);
   return next;
 }
 
@@ -151,7 +263,7 @@ export function setGroupIconHidden(doc: DiagramDocument, id: string, hidden: boo
 export function setBoundaryAppearance(
   doc: DiagramDocument,
   id: string,
-  patch: { style?: EdgeStyle; color?: EdgeColor; fill?: BoundaryFill },
+  patch: { style?: BoundaryStyle; color?: EdgeColor; fill?: BoundaryFill },
 ): DiagramDocument {
   const next = cloneDocument(doc);
   const group = next.groups.find((candidate) => candidate.id === id);
@@ -427,46 +539,6 @@ export function sendToBack(doc: DiagramDocument, id: string): DiagramDocument {
   return next;
 }
 
-export function nudgeSelection(
-  doc: DiagramDocument,
-  selection: Selection,
-  dx: number,
-  dy: number,
-  options: { snapToGrid?: boolean } = {},
-): DiagramDocument {
-  let next = doc;
-  for (const item of selection) {
-    if (item.kind === "resource" || item.kind === "group") {
-      const view = getDefaultView(next);
-      const place = view.places[item.id];
-      if (!place || place.locked) continue;
-      const previousX = place.x ?? 0;
-      const previousY = place.y ?? 0;
-      const x = snapCoordinate(previousX + dx, Boolean(options.snapToGrid));
-      const y = snapCoordinate(previousY + dy, Boolean(options.snapToGrid));
-      const actualDx = x - previousX;
-      const actualDy = y - previousY;
-      next =
-        item.kind === "group" ? setGroupPlace(next, item.id, x, y, actualDx, actualDy) : setPlace(next, item.id, x, y);
-    }
-    if (item.kind === "annotation") {
-      const view = getDefaultView(next);
-      const place = view.annotations?.[item.id];
-      if (!place || place.locked) continue;
-      if (!view.annotations) view.annotations = {};
-      const x = snapCoordinate((place.x ?? 0) + dx, Boolean(options.snapToGrid));
-      const y = snapCoordinate((place.y ?? 0) + dy, Boolean(options.snapToGrid));
-      view.annotations[item.id] = {
-        ...place,
-        x: Math.round(x),
-        y: Math.round(y),
-        pin: true,
-      };
-    }
-  }
-  return next;
-}
-
 export function setRoute(
   doc: DiagramDocument,
   edgeId: string,
@@ -692,16 +764,52 @@ export function needsAutoFix(doc: DiagramDocument): boolean {
   );
 }
 
-export function renameResource(doc: DiagramDocument, id: string, label: string): DiagramDocument {
-  const next = cloneDocument(doc);
-  const resource = next.resources.find((candidate) => candidate.id === id);
-  if (!resource) return doc;
-  if (resource.props.iconAsset) {
-    resource.label = { ...resource.label, service: label || undefined, role: undefined };
-    return next;
-  }
-  resource.label = { ...resource.label, role: label || undefined };
-  return next;
+export function renameResource(
+  doc: DiagramDocument,
+  id: string,
+  label: string,
+  layout?: LayoutResult,
+): DiagramDocument {
+  return changeResourceLabel(doc, [id], layout, (resource) => {
+    resource.label = { ...resource.label, role: label || undefined };
+  });
+}
+
+/** Authored main (service) label; an empty value restores the catalog name, or leaves a custom icon without one. */
+export function setResourceMainLabel(
+  doc: DiagramDocument,
+  id: string,
+  label: string,
+  layout?: LayoutResult,
+): DiagramDocument {
+  const trimmed = label.trim();
+  return changeResourceLabel(doc, [id], layout, (resource) => {
+    const { service: previous, ...rest } = resource.label;
+    // A custom icon without a main label was only "hidden" to protect its secondary one; naming it shows it.
+    if (resource.props.iconAsset && previous === undefined && trimmed) delete rest.hideService;
+    resource.label = trimmed ? { ...rest, service: trimmed } : rest;
+  });
+}
+
+export function setResourceMainLabelHidden(
+  doc: DiagramDocument,
+  id: string,
+  hidden: boolean,
+  layout?: LayoutResult,
+): DiagramDocument {
+  return setResourcesMainLabelHidden(doc, [id], hidden, layout);
+}
+
+export function setResourcesMainLabelHidden(
+  doc: DiagramDocument,
+  ids: readonly string[],
+  hidden: boolean,
+  layout?: LayoutResult,
+): DiagramDocument {
+  return changeResourceLabel(doc, ids, layout, (resource) => {
+    const { hideService: _previous, ...rest } = resource.label;
+    resource.label = hidden ? { ...rest, hideService: true } : rest;
+  });
 }
 
 export function renameGroup(doc: DiagramDocument, id: string, label: string): DiagramDocument {
@@ -1056,7 +1164,9 @@ function deleteOne(doc: DiagramDocument, selection: SelectionItem): DiagramDocum
 
   const ids = new Set([selection.id]);
   if (selection.kind === "group") collectChildren(next, selection.id, ids);
+  const removed = next.resources.filter((resource) => ids.has(resource.id));
   next.resources = next.resources.filter((resource) => !ids.has(resource.id));
+  releaseAssets(next, removed);
   next.groups = next.groups
     .filter((group) => !ids.has(group.id))
     .map((group) => ({
@@ -1071,99 +1181,4 @@ function deleteOne(doc: DiagramDocument, selection: SelectionItem): DiagramDocum
     for (const id of ids) delete view.annotations?.[id];
   }
   return next;
-}
-
-export function alignSelection(
-  doc: DiagramDocument,
-  selection: Selection,
-  layout: LayoutResult,
-  axis: "left" | "center" | "right" | "top" | "middle" | "bottom",
-): DiagramDocument {
-  const annotationBounds = resolveAnnotationBounds(doc, layout);
-  const rects = selection
-    .map((item) => boundsFor(item, layout, annotationBounds))
-    .filter((rect): rect is Rect => Boolean(rect));
-  if (rects.length < 2) return doc;
-  let next = doc;
-  const minX = Math.min(...rects.map((rect) => rect.x));
-  const maxX = Math.max(...rects.map((rect) => rect.x + rect.w));
-  const minY = Math.min(...rects.map((rect) => rect.y));
-  const maxY = Math.max(...rects.map((rect) => rect.y + rect.h));
-  const midX = (minX + maxX) / 2;
-  const midY = (minY + maxY) / 2;
-  for (const item of selection) {
-    const rect = boundsFor(item, layout, annotationBounds);
-    if (!rect) continue;
-    let x = rect.x;
-    let y = rect.y;
-    if (axis === "left") x = minX;
-    if (axis === "center") x = Math.round(midX - rect.w / 2);
-    if (axis === "right") x = maxX - rect.w;
-    if (axis === "top") y = minY;
-    if (axis === "middle") y = Math.round(midY - rect.h / 2);
-    if (axis === "bottom") y = maxY - rect.h;
-    if (item.kind === "group") {
-      const place = getDefaultView(doc).places[item.id];
-      const dx = x - (place?.x ?? rect.x);
-      const dy = y - (place?.y ?? rect.y);
-      next = setGroupPlace(next, item.id, x, y, dx, dy);
-    } else if (item.kind === "resource") {
-      next = setPlace(next, item.id, x, y);
-    } else if (item.kind === "annotation") {
-      next = setAnnotationPlace(next, item.id, x, y);
-    }
-  }
-  return next;
-}
-
-export function distributeSelection(
-  doc: DiagramDocument,
-  selection: Selection,
-  layout: LayoutResult,
-  axis: "horizontal" | "vertical",
-): DiagramDocument {
-  const annotationBounds = resolveAnnotationBounds(doc, layout);
-  const items = selection
-    .map((item) => ({ item, rect: boundsFor(item, layout, annotationBounds) }))
-    .filter((entry): entry is { item: SelectionItem; rect: Rect } => Boolean(entry.rect));
-  if (items.length < 3) return doc;
-  items.sort((a, b) => (axis === "horizontal" ? a.rect.x - b.rect.x : a.rect.y - b.rect.y));
-  const first = items[0]!.rect;
-  const last = items.at(-1)!.rect;
-  const span = axis === "horizontal" ? last.x + last.w - first.x : last.y + last.h - first.y;
-  const totalSize = items.reduce((sum, entry) => sum + (axis === "horizontal" ? entry.rect.w : entry.rect.h), 0);
-  const gap = (span - totalSize) / (items.length - 1);
-  let cursor = axis === "horizontal" ? first.x : first.y;
-  let next = doc;
-  for (const entry of items) {
-    const x = axis === "horizontal" ? cursor : entry.rect.x;
-    const y = axis === "vertical" ? cursor : entry.rect.y;
-    if (entry.item.kind === "group") {
-      const place = getDefaultView(doc).places[entry.item.id];
-      const dx = x - (place?.x ?? entry.rect.x);
-      const dy = y - (place?.y ?? entry.rect.y);
-      next = setGroupPlace(next, entry.item.id, x, y, dx, dy);
-    } else if (entry.item.kind === "resource") {
-      next = setPlace(next, entry.item.id, x, y);
-    } else if (entry.item.kind === "annotation") {
-      next = setAnnotationPlace(next, entry.item.id, x, y);
-    }
-    cursor += (axis === "horizontal" ? entry.rect.w : entry.rect.h) + gap;
-  }
-  return next;
-}
-
-function boundsFor(item: SelectionItem, layout: LayoutResult, annotationBounds: Record<string, Rect>): Rect | null {
-  if (item.kind === "resource") {
-    const node = layout.nodes.find((candidate) => candidate.id === item.id);
-    return node?.obstacle ?? null;
-  }
-  if (item.kind === "group") {
-    const group = layout.groups.find((candidate) => candidate.id === item.id);
-    return group?.bounds ?? null;
-  }
-  if (item.kind === "annotation") {
-    return annotationBounds[item.id] ?? null;
-  }
-  return null;
 }

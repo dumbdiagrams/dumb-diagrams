@@ -15,6 +15,8 @@ export interface WorkspaceTab {
   filename?: string;
   /** A bounded render snapshot used only while the tab is in the recycle bin. */
   previewSvg?: string;
+  /** When the tab was moved to the recycle bin (ms since epoch). */
+  closedAt?: number;
   origin: DocumentOrigin;
   viewport: Viewport;
   viewportCustomized: boolean;
@@ -22,6 +24,7 @@ export interface WorkspaceTab {
 
 export interface WorkspaceState {
   version: 1;
+  revision?: string;
   tabs: WorkspaceTab[];
   activeTabId: string;
   recentlyClosed: WorkspaceTab[];
@@ -163,7 +166,10 @@ export function closeWorkspaceTabs(
         : current.activeTabId;
   const closedIds = new Set(archived.map((tab) => tab.id));
   const recentlyClosed = [
-    ...archived.slice().reverse(),
+    ...archived
+      .slice()
+      .reverse()
+      .map((tab) => ({ ...tab, closedAt: Date.now() })),
     ...current.recentlyClosed.filter((tab) => !closedIds.has(tab.id)),
   ].slice(0, MAX_RECENTLY_CLOSED);
 
@@ -178,7 +184,7 @@ export function restoreWorkspaceTab(current: WorkspaceState, tabId: string): Wor
   if (current.tabs.length >= MAX_WORKSPACE_TABS) return null;
   const index = current.recentlyClosed.findIndex((tab) => tab.id === tabId);
   if (index < 0) return null;
-  const restored = current.recentlyClosed[index]!;
+  const { closedAt: _closedAt, ...restored } = current.recentlyClosed[index]!;
   return {
     ...current,
     tabs: [...current.tabs, { ...restored, viewport: { ...restored.viewport } }],
@@ -217,7 +223,26 @@ export function normalizeWorkspaceState(input: unknown): WorkspaceState | null {
         .filter((tab): tab is WorkspaceTab => Boolean(tab))
     : [];
 
-  return { version: 1, tabs, activeTabId, recentlyClosed };
+  const revision = typeof raw.revision === "string" && raw.revision.length <= 128 ? raw.revision : undefined;
+  return { version: 1, ...(revision ? { revision } : {}), tabs, activeTabId, recentlyClosed };
+}
+
+export function sameWorkspaceDocuments(a: WorkspaceState, b: WorkspaceState): boolean {
+  const sameTabs = (left: WorkspaceTab[], right: WorkspaceTab[]) =>
+    left.length === right.length &&
+    left.every((tab, index) => {
+      const other = right[index]!;
+      return (
+        tab.id === other.id &&
+        tab.source === other.source &&
+        tab.savedSource === other.savedSource &&
+        tab.initialSource === other.initialSource &&
+        tab.filename === other.filename &&
+        tab.origin === other.origin &&
+        tab.closedAt === other.closedAt
+      );
+    });
+  return sameTabs(a.tabs, b.tabs) && sameTabs(a.recentlyClosed, b.recentlyClosed);
 }
 
 export function serializeWorkspace(state: WorkspaceState): string {
@@ -286,6 +311,7 @@ function normalizeTab(input: unknown): WorkspaceTab | null {
     savedSource,
     filename: normalizeSourceFilename(typeof tab.filename === "string" ? tab.filename : undefined),
     ...(previewSvg ? { previewSvg } : {}),
+    ...(typeof tab.closedAt === "number" && Number.isFinite(tab.closedAt) ? { closedAt: tab.closedAt } : {}),
     origin,
     viewport: { panX: viewport.panX, panY: viewport.panY, zoom: viewport.zoom },
     viewportCustomized: tab.viewportCustomized === true,

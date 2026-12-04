@@ -69,7 +69,7 @@ export function validateDocumentConstraints(doc: DiagramDocument): ValidationIss
 
   for (const group of doc.groups) {
     checkText(issues, "group id", group.id, DIAGRAM_LIMITS.idCharacters, group.id, "invalid-id");
-    checkText(issues, "group label", group.label, DIAGRAM_LIMITS.labelCharacters, group.id, "text-limit");
+    checkText(issues, "group label", group.label, DIAGRAM_LIMITS.labelCharacters, group.id, "text-limit", true);
     if (group.labelPosition !== undefined && !isGroupLabelPosition(group.labelPosition)) {
       issues.push({
         level: "error",
@@ -78,7 +78,7 @@ export function validateDocumentConstraints(doc: DiagramDocument): ValidationIss
         id: group.id,
       });
     }
-    if (group.style !== undefined && group.style !== "solid" && group.style !== "dashed") {
+    if (group.style !== undefined && !["solid", "dashed", "none"].includes(group.style)) {
       issues.push({
         level: "error",
         code: "invalid-boundary-style",
@@ -255,13 +255,15 @@ function checkText(
   limit: number,
   id: string,
   code: string,
+  allowEmpty = false,
 ): void {
   const invalidId = code === "invalid-id" && typeof value === "string" && !/^[A-Za-z_./-][A-Za-z0-9_./-]*$/.test(value);
   const multilineOnly = name === "annotation text";
   const invalidLineBreak = !multilineOnly && typeof value === "string" && /[\r\n\t]/.test(value);
+  const mayBeEmpty = multilineOnly || allowEmpty;
   if (
     typeof value !== "string" ||
-    (!value && !multilineOnly) ||
+    (!value && !mayBeEmpty) ||
     characterLength(value) > limit ||
     invalidId ||
     invalidLineBreak ||
@@ -270,7 +272,7 @@ function checkText(
     issues.push(
       limitIssue(
         code,
-        `${name} must be ${multilineOnly ? "" : "non-empty, "}free of control characters, and at most ${limit} characters`,
+        `${name} must be ${mayBeEmpty ? "" : "non-empty, "}free of control characters, and at most ${limit} characters`,
         id,
       ),
     );

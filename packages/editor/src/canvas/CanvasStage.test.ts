@@ -1,16 +1,28 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  DEFAULT_VIEWPORT_RIGHT_MARGIN,
   DEFAULT_VIEWPORT_TOP_MARGIN,
   DEFAULT_VIEWPORT_ZOOM,
   DEFAULT_VIEWPORT_BOTTOM_MARGIN,
-  DEFAULT_EMPTY_CANVAS_HEIGHT,
-  DEFAULT_EMPTY_CANVAS_WIDTH,
   clampZoom,
   defaultViewportForContent,
+  isFileDrag,
   normalizedWheelDelta,
 } from "./CanvasStage.js";
+
+const drag = (types: string[], files = 0) =>
+  ({ types, items: files ? [{ kind: "file" }] : [], files: { length: files } }) as unknown as DataTransfer;
+
+describe("CanvasStage drops", () => {
+  it("treats files from outside as a file drop", () => {
+    expect(isFileDrag(drag(["Files"], 1))).toBe(true);
+  });
+
+  it("keeps a catalog card a catalog card when the browser attaches its picture", () => {
+    const card = ["text/uri-list", "text/html", "application/x-dumb-diagrams-catalog", "text/plain", "Files"];
+    expect(isFileDrag(drag(card, 1))).toBe(false);
+  });
+});
 
 describe("CanvasStage zoom", () => {
   it("clamps zoom between min and max", () => {
@@ -39,7 +51,6 @@ describe("CanvasStage zoom", () => {
       panY: DEFAULT_VIEWPORT_TOP_MARGIN,
       zoom: (800 - DEFAULT_VIEWPORT_TOP_MARGIN - DEFAULT_VIEWPORT_BOTTOM_MARGIN) / 1_200,
     });
-    expect(DEFAULT_VIEWPORT_RIGHT_MARGIN).toBe(40);
   });
 
   it("frames an empty diagram card instead of pushing it to the edge", () => {
@@ -48,7 +59,5 @@ describe("CanvasStage zoom", () => {
       panY: 292,
       zoom: DEFAULT_VIEWPORT_ZOOM,
     });
-    expect(DEFAULT_EMPTY_CANVAS_WIDTH).toBe(480);
-    expect(DEFAULT_EMPTY_CANVAS_HEIGHT).toBe(240);
   });
 });

@@ -6,7 +6,7 @@ import ts from "typescript";
 import { importBoundaryError } from "./lib/import-boundaries.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const sourceExtensions = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
+const sourceExtensions = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".astro"]);
 const builtins = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 
 const scopes = [
@@ -46,9 +46,10 @@ for (const scope of scopes) {
 
   for (const file of scope.files) {
     for (const specifier of importsIn(file)) {
-      const boundaryError = importBoundaryError(root, file, specifier);
+      const cleanSpecifier = stripQuery(specifier);
+      const boundaryError = importBoundaryError(root, file, cleanSpecifier);
       if (boundaryError) errors.push(`${relative(root, file)}: ${boundaryError}`);
-      const packageName = externalPackageName(specifier);
+      const packageName = externalPackageName(cleanSpecifier);
       if (packageName && !declared.has(packageName)) {
         errors.push(
           `${relative(root, file)} imports ${packageName}, but ${relative(root, scope.manifestPath)} does not declare it`,
@@ -105,12 +106,15 @@ function sourceFiles(directory) {
 }
 
 function importsIn(file) {
+  const raw = readFileSync(file, "utf8");
+  const isAstro = file.endsWith(".astro");
+  const text = isAstro ? astroFrontmatter(raw) : raw;
   const source = ts.createSourceFile(
     file,
-    readFileSync(file, "utf8"),
+    text,
     ts.ScriptTarget.Latest,
     true,
-    file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    !isAstro && file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
   const imports = new Set();
 
@@ -141,6 +145,16 @@ function importsIn(file) {
 
   visit(source);
   return imports;
+}
+
+function astroFrontmatter(text) {
+  const match = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/.exec(text);
+  return match?.[1] ?? "";
+}
+
+function stripQuery(specifier) {
+  const queryIndex = specifier.indexOf("?");
+  return queryIndex === -1 ? specifier : specifier.slice(0, queryIndex);
 }
 
 function externalPackageName(specifier) {

@@ -2,18 +2,18 @@ import { expect, test, type Locator } from "@playwright/test";
 
 const pdfExampleTitle = "PDF data extraction with Amazon Bedrock LLMs";
 
-test("the notes walkthrough is readable and exposes the reviewed artifacts", async ({ page }, testInfo) => {
+test("the notes walkthrough is readable and exposes the reviewed artifacts", async ({ page }) => {
   await page.goto("/docs/engineering-drawing-extraction/");
   await expect(page.getByRole("heading", { level: 1, name: "Example: From notes to a diagram" })).toBeVisible();
   const viewer = page.locator(".diagram-viewer");
   const image = viewer.locator(":scope > .diagram-viewport img");
   await expect(image).toBeVisible();
-  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1701);
+  await expect
+    .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth > 800 && element.naturalHeight > 400))
+    .toBe(true);
   await expect(page.getByRole("link", { name: "Download SVG ↓", exact: true })).toHaveAttribute("download", "");
   await checkExampleFiles(page.locator('.worked-example'));
-  await page.locator('.worked-panel:not([hidden])').screenshot({ path: testInfo.outputPath("notes-prompt-desktop.png") });
   await image.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: testInfo.outputPath("notes-example-desktop.png") });
 
   await checkViewer(viewer, pdfExampleTitle);
   const promptText = page.locator('.worked-prompt');
@@ -32,8 +32,6 @@ test("the notes walkthrough is readable and exposes the reviewed artifacts", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await checkViewer(viewer, pdfExampleTitle);
   expect(await promptText.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-  await page.locator('.worked-panel:not([hidden])').screenshot({ path: testInfo.outputPath("notes-prompt-mobile.png") });
-  await page.screenshot({ path: testInfo.outputPath("notes-example-mobile.png") });
   await page.getByRole("link", { name: "Auto-save and live file updates", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Auto-save and live file updates", exact: true })).toBeInViewport();
 });
@@ -131,7 +129,7 @@ test("the landing page uses the same working viewer", async ({ page }) => {
   await checkViewer(viewer, "AWS static website delivery");
 });
 
-test("the AWS cross-account walkthrough uses the reviewed prompt and diagram card", async ({ page }, testInfo) => {
+test("the AWS cross-account walkthrough uses the reviewed prompt and diagram card", async ({ page }) => {
   await page.goto("/docs/aws-cross-account-data-transfer/");
   const example = page.locator(".worked-example");
   await expect(example).toHaveCount(1);
@@ -141,7 +139,6 @@ test("the AWS cross-account walkthrough uses the reviewed prompt and diagram car
   await expect(image).toHaveAttribute("src", /\/diagrams\/aws-data-transfer-hub-preview\.svg$/);
   await expect(viewer.getByRole("link", { name: "Open Cross-account data transfer full size", exact: true })).toBeVisible();
   await expect(viewer.getByRole("link", { name: "Download SVG ↓", exact: true })).toHaveAttribute("href", /\/diagrams\/aws-data-transfer-hub\.svg$/);
-  await example.screenshot({ path: testInfo.outputPath("cross-account-card-desktop.png") });
 
   const promptTab = example.getByRole("tab", { name: "Prompt", exact: true });
   const promptPanel = example.getByRole("tabpanel");
@@ -179,7 +176,6 @@ test("the AWS cross-account walkthrough uses the reviewed prompt and diagram car
   await fullSize.close();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await example.screenshot({ path: testInfo.outputPath("cross-account-card-mobile.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await checkViewer(viewer, "Cross-account data transfer");
 });

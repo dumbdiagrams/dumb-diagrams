@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { DIAGRAM_LIMITS } from "@dumb-diagrams/runtime/core";
 
+import { IconSearch } from "../ui/icons";
 import { Modal } from "../ui/Modal";
+import { Keycaps } from "../ui/Keycaps";
 
 export interface Command {
   id: string;
@@ -11,6 +13,8 @@ export interface Command {
   shortcut?: string;
   disabled?: boolean;
   onSelect: () => void;
+  /** Runs instead when the shortcut of a disabled command is pressed, to say why nothing happened. */
+  onBlocked?: () => void;
 }
 
 export function CommandPalette({
@@ -54,34 +58,38 @@ export function CommandPalette({
       width={560}
     >
       <div className="command-palette">
-        <input
-          data-autofocus
-          type="search"
-          value={query}
-          maxLength={DIAGRAM_LIMITS.searchCharacters}
-          placeholder="Search commands"
-          aria-label="Search commands"
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSelectedIndex(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setSelectedIndex((current) => Math.min(filtered.length - 1, current + 1));
-            } else if (event.key === "ArrowUp") {
-              event.preventDefault();
-              setSelectedIndex((current) => Math.max(0, current - 1));
-            } else if (event.key === "Enter") {
-              event.preventDefault();
-              const command = filtered[selectedIndex];
-              if (command) {
-                command.onSelect();
-                onClose();
+        <div className="command-search">
+          <IconSearch aria-hidden="true" />
+          <input
+            data-autofocus
+            type="search"
+            value={query}
+            maxLength={DIAGRAM_LIMITS.searchCharacters}
+            placeholder="Search commands"
+            aria-label="Search commands"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelectedIndex(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setSelectedIndex((current) => Math.min(filtered.length - 1, current + 1));
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setSelectedIndex((current) => Math.max(0, current - 1));
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                const command = filtered[selectedIndex];
+                if (command) {
+                  command.onSelect();
+                  onClose();
+                }
               }
-            }
-          }}
-        />
+            }}
+          />
+          <Keycaps shortcut="esc" />
+        </div>
         <div className="command-list" role="listbox" aria-label="Commands">
           {filtered.length ? (
             filtered.map((command, index) => (
@@ -101,13 +109,25 @@ export function CommandPalette({
                   <strong>{command.label}</strong>
                   {command.section && <small>{command.section}</small>}
                 </span>
-                {command.shortcut && <kbd>{command.shortcut}</kbd>}
+                {command.shortcut && <Keycaps shortcut={command.shortcut} />}
               </button>
             ))
           ) : (
             <div className="command-empty">No matching commands.</div>
           )}
         </div>
+        <footer className="command-footer">
+          <span>
+            <Keycaps shortcut="↑" />
+            <Keycaps shortcut="↓" /> to move
+          </span>
+          <span>
+            <Keycaps shortcut="↵" /> to run
+          </span>
+          <span className="command-count">
+            {filtered.length} {filtered.length === 1 ? "command" : "commands"}
+          </span>
+        </footer>
       </div>
     </Modal>
   );

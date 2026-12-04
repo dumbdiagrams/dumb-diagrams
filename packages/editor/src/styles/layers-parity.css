@@ -1,0 +1,245 @@
+/* Layers drawer from the Claude Design board. */
+/* Layers: search field, grouping toolbar, collapsible hierarchy, connection rows. */
+.app .layers-panel {
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.app .layers-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  color: var(--muted);
+}
+
+.app .layers-search-field:focus-within {
+  border-color: var(--highlight);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--highlight) 16%, transparent);
+}
+
+.app .layers-search-field > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.app .layers-search-field .layers-search {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+}
+
+.app .layers-toolbar {
+  align-items: center;
+}
+
+.app .layers-toolbar button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.app .layers-toolbar button > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.app .layers-selected-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.app .layers-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.app .layers-section {
+  margin: 10px 0 4px 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app .layers-list {
+  /* Without a bounded column, long or deeply nested rows widen the whole list. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: visible;
+}
+
+.app .layer-row {
+  position: relative;
+  min-height: 40px;
+  padding-right: 4px;
+  gap: 2px;
+}
+
+.app .layer-row.is-hidden-layer .layer-select {
+  opacity: 0.5;
+}
+
+.app .layer-chevron,
+.app .layer-chevron-spacer {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.app .layer-chevron {
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.app .layer-chevron:hover {
+  background: var(--surface-hover);
+}
+
+.app .layer-chevron > svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.12s ease;
+}
+
+.app .layer-chevron[aria-expanded="false"] > svg {
+  transform: rotate(-90deg);
+}
+
+.app .layer-select {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.app .layer-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.app .layer-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+}
+
+.app .layer-icon-note,
+.app .layer-icon-fallback {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.app .layer-icon-note > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app .layer-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app .layer-kind {
+  min-width: 0;
+  /* The type gives way before the name does. */
+  flex: 0 100 auto;
+  max-width: 55%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.app .layer-row-edge .layer-select {
+  padding-left: 6px;
+}
+
+.app .layer-row-edge .layer-kind {
+  flex: 0 1 auto;
+}
+
+.app .layer-step {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--badge-fill);
+  color: var(--badge-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Visibility and lock only show on hover, focus, selection, or when they are not at their default. */
+.app .layer-actions {
+  gap: 0;
+  padding-right: 0;
+}
+
+.app .layer-actions button {
+  width: 28px;
+  height: 28px;
+}
+
+.app .layer-actions button.layer-visibility-toggle:not(.is-hidden),
+.app .layer-actions button.layer-lock-toggle:not(.is-locked) {
+  opacity: 0;
+}
+
+.app .layer-row:hover .layer-actions button,
+.app .layer-row:focus-within .layer-actions button,
+.app .layer-row.is-selected .layer-actions button {
+  opacity: 1;
+}
+
+.app .layer-actions button.layer-lock-toggle.is-locked {
+  color: var(--accent-warm);
+}
+
+@media (hover: none) {
+  .app .layer-actions button {
+    opacity: 1 !important;
+  }
+}

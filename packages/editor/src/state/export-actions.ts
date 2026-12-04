@@ -1,7 +1,7 @@
 import type { DiagramDocument, LayoutResult, Rect } from "@dumb-diagrams/runtime/core";
-import { DIAGRAM_LIMITS, getDefaultView, normalizeSingleLineText } from "@dumb-diagrams/runtime/core";
+import { DIAGRAM_LIMITS, normalizeSingleLineText } from "@dumb-diagrams/runtime/core";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
-import type { PortableSvgError } from "@dumb-diagrams/runtime/render";
+import { resolveAnnotationBounds, type PortableSvgError } from "@dumb-diagrams/runtime/render";
 import { err, ok, ResultAsync, type Result } from "neverthrow";
 
 export type ExportFormat = "png" | "jpeg" | "webp" | "gif" | "svg" | "pdf" | "html" | "xml" | "json" | "dgm";
@@ -260,17 +260,10 @@ export function getExportBounds(
       h: Math.max(...ys) - Math.min(...ys),
     });
   }
-  const view = getDefaultView(doc);
+  const notes = resolveAnnotationBounds(doc, layout);
   for (const annotation of doc.annotations) {
-    if (!included.annotations.has(annotation.id)) continue;
-    const place = view.annotations?.[annotation.id];
-    const dimensions = exportAnnotationDimensions(annotation.style);
-    rects.push({
-      x: place?.x ?? 48,
-      y: place?.y ?? 48,
-      w: place?.w ?? dimensions.w,
-      h: place?.h ?? dimensions.h,
-    });
+    const rect = notes[annotation.id];
+    if (included.annotations.has(annotation.id) && rect) rects.push(rect);
   }
 
   if (!rects.length) {
@@ -287,21 +280,6 @@ export function getExportBounds(
     w: Math.max(1, right - left),
     h: Math.max(1, bottom - top),
   };
-}
-
-function exportAnnotationDimensions(style: string | undefined): { w: number; h: number } {
-  switch (style) {
-    case "text":
-      return { w: 240, h: 48 };
-    case "code":
-      return { w: 300, h: 160 };
-    case "callout":
-      return { w: 280, h: 104 };
-    case "checklist":
-      return { w: 260, h: 152 };
-    default:
-      return { w: 220, h: 96 };
-  }
 }
 
 export function prepareExportSvg(
@@ -469,7 +447,7 @@ interface SelectionEntities {
   annotations: Set<string>;
 }
 
-function collectSelectionEntities(doc: DiagramDocument, selection: ExportSelectionItem[]): SelectionEntities {
+export function collectSelectionEntities(doc: DiagramDocument, selection: ExportSelectionItem[]): SelectionEntities {
   const groups = new Set<string>();
   const resources = new Set<string>();
   const edges = new Set<string>();
@@ -737,17 +715,17 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality: number):
   );
 }
 
-function toDiagramXml(doc: DiagramDocument, source: string): string {
+export function toDiagramXml(doc: DiagramDocument, source: string): string {
   const title = escapeXml(doc.title ?? doc.id);
   const payload = source.replaceAll("]]>", "]]]]><![CDATA[>");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<diagram id="${escapeXml(doc.id)}" title="${title}"><source><![CDATA[${payload}]]></source></diagram>\n`;
 }
 
-function toStandaloneHtml(title: string, svg: string, source?: string): string {
+export function toStandaloneHtml(title: string, svg: string, source?: string): string {
   const sourceBlock = source
     ? `<details><summary>Diagram source</summary><pre>${escapeHtml(source)}</pre></details>`
     : "";
-  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(title)}</title><style>html,body{margin:0;min-height:100%;background:#f4f7fb;color:#172033;font-family:system-ui,sans-serif}main{display:grid;gap:24px;justify-items:center;padding:32px}svg{max-width:100%;height:auto;box-shadow:0 18px 50px rgba(18,32,58,.14);border-radius:12px}details{width:min(1100px,100%);background:#fff;border:1px solid #dbe3ee;border-radius:12px;padding:14px 18px}pre{white-space:pre-wrap;overflow:auto;font:12px/1.5 ui-monospace,monospace}</style></head><body><main>${svg}${sourceBlock}</main></body></html>\n`;
+  return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><title>${escapeHtml(title)}</title><style>html,body{margin:0;min-height:100%;background:#f4f7fb;color:#172033;font-family:system-ui,sans-serif}main{display:grid;gap:24px;justify-items:center;padding:32px}svg{max-width:100%;height:auto;box-shadow:0 18px 50px rgba(18,32,58,.14);border-radius:12px}details{width:min(1100px,100%);background:#fff;border:1px solid #dbe3ee;border-radius:12px;padding:14px 18px}pre{white-space:pre-wrap;overflow:auto;font:12px/1.5 ui-monospace,monospace}</style></head><body><main>${svg}${sourceBlock}</main></body></html>\n`;
 }
 
 function escapeHtml(value: string): string {
@@ -767,7 +745,7 @@ function writeU16(target: number[], value: number): void {
   target.push(value & 0xff, (value >> 8) & 0xff);
 }
 
-function encodeGif(canvas: HTMLCanvasElement): Result<Uint8Array, ExportError> {
+export function encodeGif(canvas: HTMLCanvasElement): Result<Uint8Array, ExportError> {
   const contextResult = captureExport("canvas-context", "Your browser could not create a 2D canvas context.", () =>
     canvas.getContext("2d"),
   );
@@ -811,7 +789,7 @@ function encodeGif(canvas: HTMLCanvasElement): Result<Uint8Array, ExportError> {
   return ok(Uint8Array.from(bytes));
 }
 
-function lzwEncode(values: Uint8Array, minimumCodeSize: number): number[] {
+export function lzwEncode(values: Uint8Array, minimumCodeSize: number): number[] {
   const clear = 1 << minimumCodeSize;
   const end = clear + 1;
   let nextCode = end + 1;
@@ -865,7 +843,7 @@ function lzwEncode(values: Uint8Array, minimumCodeSize: number): number[] {
   return output;
 }
 
-function makeImagePdf(canvas: HTMLCanvasElement, dpi: number): Uint8Array {
+export function makeImagePdf(canvas: HTMLCanvasElement, dpi: number): Uint8Array {
   const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
   const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
   const binary = atob(base64);

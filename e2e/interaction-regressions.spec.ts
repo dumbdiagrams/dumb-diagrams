@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, MOD, entityBox, waitForStudioReady } from "./support/helpers";
+import { ASYNC_DOCS, MOD, entityBox, readPersistedWorkspace, waitForStudioReady } from "./support/helpers";
 
 async function openAsyncDocs(page: Page) {
   await page.goto("/");
@@ -33,7 +33,7 @@ async function worldTransform(page: Page) {
   return page.locator(".canvas-world").getAttribute("style");
 }
 
-test("moving a group moves its children and internal connectors by the same delta", async ({ page }) => {
+test("moving a group moves its children and internal connectors by the same delta @hosted-smoke", async ({ page }) => {
   await openAsyncDocs(page);
 
   const group = await selectGroup(page, "queues");
@@ -219,7 +219,13 @@ test("persists real wheel pan, modifier wheel zoom, and Space drag across tabs a
   await asyncTab.click();
   await expect.poll(() => worldTransform(page)).toBe(persisted);
 
-  await page.waitForTimeout(450);
+  await expect
+    .poll(async () => {
+      const state = await readPersistedWorkspace(page);
+      const active = state?.tabs?.find((tab) => tab.id === state.activeTabId);
+      return active?.viewport ? `${active.viewport.x},${active.viewport.y},${active.viewport.zoom}` : null;
+    })
+    .not.toBeNull();
   await page.reload();
   await waitForStudioReady(page);
   await expect.poll(() => worldTransform(page)).toBe(persisted);

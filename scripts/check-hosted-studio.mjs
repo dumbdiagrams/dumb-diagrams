@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,9 +23,26 @@ assert.match(headers, /form-action 'none'/);
 const connectDirective = headers.match(/connect-src\s+([^;\n]+)/)?.[1] ?? "";
 assert.ok(connectDirective, "connect-src directive is present");
 assert.doesNotMatch(connectDirective, /(?:^|\s)'self'(?:\s|$)/);
-assert.doesNotMatch(html, /googletagmanager|google-analytics|partytown/i);
+const metaCspMatch = html.match(
+  /<meta\b[^>]*\bhttp-equiv=["']Content-Security-Policy["'][^>]*\bcontent=(?:"([^"]+)"|'([^']+)')/i,
+);
+const metaCsp = metaCspMatch?.[1] ?? metaCspMatch?.[2] ?? "";
+assert.ok(metaCsp, "hosted Studio index.html includes a meta Content-Security-Policy");
+assert.doesNotMatch(metaCsp, /\bws:\/\//i, "hosted Studio meta CSP must not allow dev WebSocket connections");
+assert.doesNotMatch(html, /googletagmanager|google-analytics|cloudflareinsights|cf-beacon|partytown/i);
 assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i);
 assert.match(html, /<script[^>]+type=["']module["']/);
+// Studio must never load or send analytics. Enforce it at the browser policy
+// layer (no third-party script sources) and in every shipped file.
+const scriptDirective = headers.match(/script-src\s+([^;\n]+)/)?.[1]?.trim() ?? "";
+assert.equal(scriptDirective, "'self'", "script-src allows only same-origin scripts");
+const forbiddenAnalytics =
+  /googletagmanager\.com|google-analytics\.com|googletagservices\.com|doubleclick\.net|cloudflareinsights\.com|data-cf-beacon|cf-beacon|partytown|\bgtag\s*\(|\bdataLayer\b/;
+const shipped = (await readdir(dist, { recursive: true })).filter((file) => /\.(m?js|css|html|json|txt)$/.test(file));
+for (const file of shipped) {
+  const text = await readFile(join(dist, file), "utf8");
+  assert.doesNotMatch(text, forbiddenAnalytics, `analytics reference found in Studio output: ${file}`);
+}
 assert.ok((await stat(join(dist, "assets"))).isDirectory(), "bundled assets are present");
 assert.ok((await stat(join(dist, "catalog-icons"))).isDirectory(), "catalog icons are present");
 

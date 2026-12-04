@@ -5,6 +5,7 @@ import { GRAMMAR, GROUP_STYLES } from "../grammar-aws/index.js";
 import type { LayoutState } from "./internal.js";
 import { LAYOUT_METRICS } from "./metrics.js";
 import { findDiagramRoots, orderRootsForFlow } from "./roots.js";
+import { estimateTextWidth } from "./text-metrics.js";
 
 export function finalizeAbsoluteLayout(
   doc: DiagramDocument,
@@ -195,7 +196,7 @@ function positionGroupTree(
     w: w - style.padding * 2,
     h: h - style.headerHeight - style.padding * 1.5,
   };
-  const textW = group.label.length * style.fontSize * 0.62;
+  const textW = estimateTextWidth(group.label, style.fontSize, 0.62);
   const labelW = Math.min(w, Math.max(80, style.iconSize + 12 + textW + 12));
   const labelRect = {
     x: labelPosition.endsWith("right") ? x + w - labelW : x,
@@ -348,7 +349,7 @@ function labelRunShortfall(
     const from = left.find((node) => node.id === edge.source || node.id === edge.target);
     const to = right.find((node) => node.id === edge.source || node.id === edge.target);
     if (!from || !to || from.id === to.id) continue;
-    const labelWidth = edge.label ? Math.max(16, edge.label.length * 11 * 0.55) : 0;
+    const labelWidth = edge.label ? Math.max(16, estimateTextWidth(edge.label, 11)) : 0;
     const badgeWidth = edge.step === undefined ? 0 : GRAMMAR.badgeRadius * 2 + 16;
     const start = leftFrame ? leftFrame.x + leftFrame.w : from.icon.x + from.icon.w;
     const end = rightFrame ? rightFrame.x : to.icon.x;

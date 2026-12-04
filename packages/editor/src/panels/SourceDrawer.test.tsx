@@ -32,6 +32,9 @@ describe("source editor diagnostics", () => {
       "aria-label": "Diagram source",
       "aria-describedby": "source-editor-diagnostics",
     });
+    expect(sourceEditorAccessibilityAttributes(false)).toEqual({
+      "aria-label": "Diagram source",
+    });
     expect(sourceEditorAccessibilityExtension(true)).toBeDefined();
 
     const html = renderToStaticMarkup(

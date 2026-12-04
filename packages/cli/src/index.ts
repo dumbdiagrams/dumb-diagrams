@@ -689,6 +689,7 @@ function createInitProject(options: ResolvedInitOptions): Result<number, CliErro
     ".dumbdiagrams/providers/aws.md",
     ".dumbdiagrams/providers/azure.md",
     ".dumbdiagrams/providers/gcp.md",
+    ".dumbdiagrams/providers/sap.md",
     ".dumbdiagrams/providers/cloud-agnostic.md",
     ".dumbdiagrams/requirements.md",
     ".dumbdiagrams/requirements.schema.json",

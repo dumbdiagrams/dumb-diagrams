@@ -1,0 +1,13 @@
+dgm 1
+diagram boundary-and-label-options {
+  grammar aws
+  flow lr
+
+  cloud-agnostic.boundary hidden "" {
+    style none
+    aws.simple-queue-service queue "Queue" { hide-service }
+    aws.aws-lambda worker "Worker"
+  }
+
+  queue -> worker
+}

@@ -51,6 +51,7 @@ brief:
   (First-class).
 - Explicit Azure or Microsoft Azure: `azure` (Experimental).
 - Explicit GCP, Google Cloud, or Google Cloud Platform: `gcp` (Experimental).
+- Explicit SAP, SAP BTP, or SAP S/4HANA: `sap` (Experimental).
 - Explicit cloud-agnostic/provider-neutral language, or no provider signal:
   `cloud-agnostic` (Experimental). Do not ask merely because a provider is
   omitted.

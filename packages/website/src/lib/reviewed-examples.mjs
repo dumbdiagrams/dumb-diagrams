@@ -1,6 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseDgmResult } from '@dumb-diagrams/runtime/dsl';
 
 import { approvedRoot } from './examples.mjs';
@@ -29,10 +28,8 @@ export function loadReviewedExamples() {
           const svg = readFileSync(paths.svg, 'utf8');
           const dimensions = svg.match(/<svg\b[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/);
           if (!dimensions) throw new Error(`${run}/${bundle.id}: SVG has no width and height`);
-          const previewPath = fileURLToPath(new URL(`../../public/reviewed-examples/${run}/${bundle.id}-preview.svg`, import.meta.url));
-          const previewDimensions = existsSync(previewPath)
-            ? readFileSync(previewPath, 'utf8').match(/<svg\b[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/)
-            : undefined;
+          const width = Number(dimensions[1]);
+          const height = Number(dimensions[2]);
           return {
             ...bundle,
             run,
@@ -42,10 +39,10 @@ export function loadReviewedExamples() {
             label: manifest.reasoning ? `${manifest.model} (${manifest.reasoning})` : manifest.model,
             generatedOn: manifest.generatedOn,
             title: parseDgmResult(readFileSync(paths.source, 'utf8')).map(doc => doc.title).unwrapOr(undefined) ?? bundle.id,
-            width: Number(dimensions[1]),
-            height: Number(dimensions[2]),
-            previewWidth: Number(previewDimensions?.[1] ?? dimensions[1]),
-            previewHeight: Number(previewDimensions?.[2] ?? dimensions[2]),
+            width,
+            height,
+            previewWidth: width,
+            previewHeight: height,
             reviewNote: bundle.strictPass
               ? undefined
               : `Strict validation reports ${bundle.routingWarnings} routing findings, mostly plain arrow crossings; accepted in review.`,

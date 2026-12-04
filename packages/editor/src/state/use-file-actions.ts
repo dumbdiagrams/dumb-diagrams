@@ -31,6 +31,7 @@ type FileActionsOptions = {
   onExternalReload: (tabId: string, source: string, filename: string) => void;
   canAutoReloadTab?: (tabId: string) => boolean;
   canAutoSaveTab?: (tabId: string) => boolean;
+  isSwitchingWorkspace?: () => boolean;
 };
 
 const AUTOSAVE_PREFERENCE_KEY = "dumb-diagrams:auto-save:v1";
@@ -43,6 +44,36 @@ function readAutoSavePreference(): boolean {
   }
 }
 
+export function withHandleWrite<T>(
+  writeQueues: Map<FileSystemHandleLike, Promise<void>>,
+  handle: FileSystemHandleLike,
+  operation: () => Promise<T>,
+): Promise<T> {
+  const previous = writeQueues.get(handle) ?? Promise.resolve();
+  const task = previous.catch(() => undefined).then(operation);
+  const queued = task.then(
+    () => undefined,
+    () => undefined,
+  );
+  writeQueues.set(handle, queued);
+  return task.finally(() => {
+    if (writeQueues.get(handle) === queued) writeQueues.delete(handle);
+  });
+}
+
+export function mergeFileSyncStatuses(
+  base: FileSyncByTab,
+  autoStatuses: Readonly<Record<string, AutosaveStatus | undefined>>,
+): FileSyncByTab {
+  const combined: Record<string, { status: (typeof base)[string]["status"]; filename: string }> = { ...base };
+  for (const [tabId, status] of Object.entries(autoStatuses)) {
+    if (!status || !combined[tabId]) continue;
+    if (combined[tabId].status === "conflict" || combined[tabId].status === "invalid") continue;
+    combined[tabId] = { ...combined[tabId], status };
+  }
+  return combined;
+}
+
 export function useFileActions({
   tabs,
   tabLabel,
@@ -53,6 +84,7 @@ export function useFileActions({
   onExternalReload,
   canAutoReloadTab,
   canAutoSaveTab,
+  isSwitchingWorkspace,
 }: FileActionsOptions) {
   const handles = useRef(new Map<string, FileSystemHandleLike>());
   const tabsRef = useRef(tabs);
@@ -67,6 +99,7 @@ export function useFileActions({
     onExternalReload,
     canAutoReloadTab,
     canAutoSaveTab,
+    isSwitchingWorkspace,
   });
   callbacksRef.current = {
     sourceIsValid,
@@ -76,6 +109,7 @@ export function useFileActions({
     onExternalReload,
     canAutoReloadTab,
     canAutoSaveTab,
+    isSwitchingWorkspace,
   };
   const [autoSaveEnabled, setAutoSaveEnabledState] = useState(readAutoSavePreference);
   const [publishedSyncByTab, setFileSyncByTab] = useState<FileSyncByTab>({});
@@ -84,27 +118,11 @@ export function useFileActions({
   const autoStatusRef = useRef<Record<string, AutosaveStatus>>({});
   const writeQueues = useRef(new Map<FileSystemHandleLike, Promise<void>>());
   const permissionRequestGeneration = useRef(0);
-  const withHandleWrite = <T>(handle: FileSystemHandleLike, operation: () => Promise<T>): Promise<T> => {
-    const previous = writeQueues.current.get(handle) ?? Promise.resolve();
-    const task = previous.catch(() => undefined).then(operation);
-    const queued = task.then(
-      () => undefined,
-      () => undefined,
-    );
-    writeQueues.current.set(handle, queued);
-    return task.finally(() => {
-      if (writeQueues.current.get(handle) === queued) writeQueues.current.delete(handle);
-    });
-  };
+  const enqueueHandleWrite = <T>(handle: FileSystemHandleLike, operation: () => Promise<T>): Promise<T> =>
+    withHandleWrite(writeQueues.current, handle, operation);
   const publishStatuses = (base: FileSyncByTab) => {
     syncStatusRef.current = base;
-    const combined: Record<string, { status: (typeof base)[string]["status"]; filename: string }> = { ...base };
-    for (const [tabId, status] of Object.entries(autoStatusRef.current)) {
-      if (!status || !combined[tabId]) continue;
-      if (combined[tabId].status === "conflict" || combined[tabId].status === "invalid") continue;
-      combined[tabId] = { ...combined[tabId], status };
-    }
-    setFileSyncByTab(combined);
+    setFileSyncByTab(mergeFileSyncStatuses(base, autoStatusRef.current));
   };
   const syncRef = useRef<FileSyncController | null>(null);
   if (!syncRef.current) {
@@ -128,7 +146,7 @@ export function useFileActions({
           const handle = handles.current.get(tabId);
           if (!tab || !handle || tab.source !== source || !callbacksRef.current.sourceIsValid(source)) return "stale";
           if ((callbacksRef.current.canAutoSaveTab?.(tabId) ?? true) === false) return "blocked";
-          return withHandleWrite(handle, async () => {
+          return enqueueHandleWrite(handle, async () => {
             const latestTab = tabsRef.current.find((candidate) => candidate.id === tabId);
             if (!latestTab || handles.current.get(tabId) !== handle || latestTab.source !== source) return "stale";
             if ((callbacksRef.current.canAutoSaveTab?.(tabId) ?? true) === false) return "blocked";
@@ -141,7 +159,11 @@ export function useFileActions({
               const result = await saveExistingFileHandle(handle, source, latestTab.savedSource, {
                 isCurrent: () => {
                   const current = tabsRef.current.find((candidate) => candidate.id === tabId);
-                  return handles.current.get(tabId) === handle && current?.source === source;
+                  return (
+                    !callbacksRef.current.isSwitchingWorkspace?.() &&
+                    handles.current.get(tabId) === handle &&
+                    current?.source === source
+                  );
                 },
               });
               if (result.status === "saved" || (result.status === "error" && result.committed)) {
@@ -242,8 +264,11 @@ export function useFileActions({
   useEffect(() => {
     const controller = autosaveRef.current!;
     if (typeof window === "undefined") return;
-    const flush = () => controller.flush();
+    const flush = () => {
+      if (!callbacksRef.current.isSwitchingWorkspace?.()) controller.flush();
+    };
     const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (callbacksRef.current.isSwitchingWorkspace?.()) return;
       const hasLinkedDirty = tabsRef.current.some(
         (tab) => handles.current.has(tab.id) && tab.source !== tab.savedSource,
       );
@@ -290,7 +315,7 @@ export function useFileActions({
     const existingHandle = !requestedFilename ? handles.current.get(tabId) : undefined;
     if (existingHandle) {
       const permissionPromise = requestWritePermission(existingHandle);
-      const result = await withHandleWrite(existingHandle, async () => {
+      const result = await enqueueHandleWrite(existingHandle, async () => {
         if (!(await permissionPromise))
           return {
             status: "error",

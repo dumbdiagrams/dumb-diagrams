@@ -210,6 +210,20 @@ describe("async-docs fixture", () => {
     expect(renderedGroup).not.toContain("<image");
   });
 
+  it("draws no line, fill, or halo for a hidden boundary and round-trips it", () => {
+    const parsed = parseDgmResult(
+      'dgm 1\ndiagram t {\n  grammar aws\n  cloud-agnostic.boundary g "" {\n    style none\n    aws.aws-lambda fn\n  }\n}\n',
+    )._unsafeUnwrap();
+    expect(parsed.groups[0]?.style).toBe("none");
+
+    const compiled = compileDiagram(parsed);
+    expect(compiled.issues.filter((issue) => issue.level === "error")).toEqual([]);
+    expect(compiled.layout!.groups[0]?.labelRect).toMatchObject({ w: 0, h: 0 });
+    const renderedGroup = compiled.svg!.match(/<g id="group-g">([\s\S]*?)<\/g>/)?.[1] ?? "";
+    expect(renderedGroup).toContain('fill="transparent" stroke="none"');
+    expect(renderedGroup).not.toContain("group-border-contrast");
+  });
+
   it("adds a contrast halo for dark structural group strokes without changing the canonical stroke", () => {
     const doc = createEmptyDocument("cloud-contrast");
     doc.groups = [{ id: "cloud", kind: "cloud", label: "AWS Cloud", children: [] }];

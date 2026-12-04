@@ -1,16 +1,14 @@
 import { build } from "esbuild";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { repoRoot } from "./lib/example-manifest.mjs";
-import { copySourceManifest } from "./lib/source-manifest.mjs";
 
 const root = repoRoot();
 const cliPackageRoot = join(root, "packages/cli");
 const cliDist = join(cliPackageRoot, "dist");
 const editorDist = join(root, "packages/editor/dist");
 const standaloneEditor = join(cliDist, "studio");
-const sourceSnapshot = join(cliDist, "source");
 const packagedExamples = join(cliDist, "templates/examples");
 const projectTemplatesSource = join(cliPackageRoot, "templates/project");
 const projectTemplatesTarget = join(cliDist, "templates/project");
@@ -63,11 +61,10 @@ copyFiles(projectTemplatesSource, projectTemplatesTarget, [
   ".dumbdiagrams/providers/azure.md",
   ".dumbdiagrams/providers/cloud-agnostic.md",
   ".dumbdiagrams/providers/gcp.md",
+  ".dumbdiagrams/providers/sap.md",
 ]);
 
 rmSync(packagedExamples, { recursive: true, force: true });
-
-buildSourceSnapshot();
 
 for (const legalFile of ["LICENSE", "ICON-NOTICES.md"]) {
   const source = join(root, legalFile);
@@ -83,7 +80,6 @@ for (const legalFile of ["LICENSE", "ICON-NOTICES.md"]) {
 console.log("Prepared DumbDiagrams package assets:");
 console.log(`  CLI:    ${entry} (bundled runtime)`);
 console.log(`  Studio: ${standaloneEditor}`);
-console.log(`  Source: ${sourceSnapshot}`);
 console.log(`  Templates: ${projectTemplatesTarget}`);
 
 function cleanupDistArtifacts(distDir) {
@@ -91,40 +87,6 @@ function cleanupDistArtifacts(distDir) {
     if (fileName === "index.js") continue;
     rmSync(join(distDir, fileName), { recursive: true, force: true });
   }
-}
-
-function buildSourceSnapshot() {
-  rmSync(sourceSnapshot, { recursive: true, force: true });
-  copySourceManifest(root, sourceSnapshot);
-  const npmrcSource = existsSync(join(root, ".npmrc")) ? join(root, ".npmrc") : join(root, "registry.npmrc");
-  if (existsSync(npmrcSource)) {
-    cpSync(npmrcSource, join(sourceSnapshot, "registry.npmrc"));
-  }
-  writeFileSync(
-    join(sourceSnapshot, "CORRESPONDING_SOURCE.md"),
-    `# Corresponding source
-
-This directory contains the source corresponding to the bundled DumbDiagrams
-CLI and Studio in this npm package.
-
-The vendored catalog source files are included under \`assets/catalog/sources\`
-and remain subject to \`ICON-NOTICES.md\`. Rebuild everything with the pinned
-package manager:
-
-\`\`\`bash
-cp registry.npmrc .npmrc
-pnpm install --frozen-lockfile
-pnpm build
-\`\`\`
-
-The explicit copy must happen before dependency resolution. The \`preinstall\`
-hook cannot do this for a clean install because package managers resolve and
-download dependencies before running it. npm tarballs cannot ship the
-dot-prefixed file directly.
-
-Requires Node.js 24 or newer.
-`,
-  );
 }
 
 function copyFiles(sourceRoot, destinationRoot, files) {

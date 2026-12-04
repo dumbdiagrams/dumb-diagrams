@@ -92,10 +92,25 @@ The website documents the source format, layout, routing, Studio, and exports.
 The repository's `CONTRIBUTING.md` covers building and testing this package
 from source.
 
-## License and source
+## Support
 
-Licensed under the [GNU AGPL v3.0 only](./LICENSE). The package includes the
-buildable corresponding source under `dist/source/`, including the vendored
-catalog under `assets/catalog/`. npm omits dotfiles, so `registry.npmrc` ships
-in place of `.npmrc`: run `cp registry.npmrc .npmrc` and then
-`pnpm install --frozen-lockfile` before rebuilding.
+If Dumb Diagrams is useful to you, you can
+[support development with a tip on Ko-fi](https://ko-fi.com/P5P31WH7UZ).
+
+## License and Corresponding Source (AGPL-3.0 §6(d))
+
+Licensed under the [GNU Affero General Public License v3.0 only](./LICENSE).
+Provider catalog icons retain their upstream terms; see
+[ICON-NOTICES.md](./ICON-NOTICES.md).
+
+Under AGPL-3.0 §6(d), the complete Corresponding Source for each published
+release is publicly available at no charge from the
+[dumbdiagrams/dumb-diagrams](https://github.com/dumbdiagrams/dumb-diagrams)
+repository on GitHub at the matching release tag:
+
+`https://github.com/dumbdiagrams/dumb-diagrams/releases/tag/v<version>`
+
+Each npm release is published with cryptographic `--provenance` attestations
+linking the package directly to the exact public source commit and build
+workflow. To rebuild from source, clone or download the matching tag and run
+`pnpm install --frozen-lockfile && pnpm build` (Node.js 24 or newer).

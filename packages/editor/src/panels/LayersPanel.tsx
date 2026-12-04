@@ -1,9 +1,14 @@
+import { useState } from "react";
+
 import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { DIAGRAM_LIMITS, getDefaultView } from "@dumb-diagrams/runtime/core";
 
+import { displayNames } from "../model/display-names";
+import { customIconUrl } from "../model/resource-display";
 import type { Selection, SelectionItem } from "../model/types";
 import { selectionModeForModifiers, type SelectionMode } from "../interactions/selection-targeting";
-import { IconEye, IconEyeOff } from "../ui/icons";
+import { IconCaret, IconEye, IconEyeOff, IconGroups, IconSearch, IconUngroup } from "../ui/icons";
+import { LayerIcon } from "../ui/LayerIcon";
 
 export function LayersPanel({
   doc,
@@ -32,46 +37,127 @@ export function LayersPanel({
 }) {
   const view = getDefaultView(doc);
   const needle = query.trim().toLowerCase();
-  const rows: Array<{ item: SelectionItem; label: string; depth: number }> = [];
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const matches = (label: string, id: string) => !needle || label.toLowerCase().includes(needle) || id.includes(needle);
 
-  for (const group of doc.groups) {
-    const label = group.label;
-    if (needle && !label.toLowerCase().includes(needle) && !group.id.includes(needle)) {
-      continue;
+  const names = displayNames(doc);
+  const labelOf = (id: string): string => names.get(id) ?? id;
+
+  type Row = {
+    item: SelectionItem;
+    label: string;
+    type: string;
+    depth: number;
+    iconType?: string;
+    iconSrc?: string;
+    expandable: boolean;
+  };
+  const rows: Row[] = [];
+  const childrenOf = (parent: string | undefined): Row[] => [
+    ...doc.groups
+      .filter((group) => group.parent === parent)
+      .map(
+        (group): Row => ({
+          item: { kind: "group", id: group.id },
+          label: labelOf(group.id),
+          type: "Group",
+          depth: 0,
+          iconType: group.type,
+          expandable: true,
+        }),
+      ),
+    ...doc.resources
+      .filter((resource) => resource.parent === parent)
+      .map((resource): Row => {
+        return {
+          item: { kind: "resource", id: resource.id },
+          label: labelOf(resource.id),
+          type: resource.label.role && resource.label.service ? resource.label.service : "Resource",
+          depth: 0,
+          iconType: resource.type,
+          iconSrc: customIconUrl(doc, resource),
+          expandable: false,
+        };
+      }),
+  ];
+  const walk = (parent: string | undefined, depthLevel: number) => {
+    for (const row of childrenOf(parent)) {
+      const hasChildren = row.item.kind === "group" && childrenOf(row.item.id).length > 0;
+      if (matches(row.label, row.item.id)) rows.push({ ...row, depth: depthLevel, expandable: hasChildren });
+      if (row.item.kind === "group" && (needle || !collapsed.has(row.item.id))) walk(row.item.id, depthLevel + 1);
     }
-    rows.push({ item: { kind: "group", id: group.id }, label, depth: depth(doc, group.id) });
-  }
-  for (const resource of doc.resources) {
-    const label = resource.label.role ?? resource.label.service ?? resource.id;
-    if (needle && !label.toLowerCase().includes(needle) && !resource.id.includes(needle)) {
-      continue;
-    }
-    rows.push({ item: { kind: "resource", id: resource.id }, label, depth: depth(doc, resource.id) });
-  }
-  for (const edge of doc.edges) {
-    const label = edge.label ?? edge.id;
-    if (needle && !label.toLowerCase().includes(needle) && !edge.id.includes(needle)) {
-      continue;
-    }
-    rows.push({ item: { kind: "edge", id: edge.id }, label, depth: 0 });
-  }
+  };
+  walk(undefined, 0);
   for (const annotation of doc.annotations) {
-    if (needle && !annotation.text.toLowerCase().includes(needle) && !annotation.id.includes(needle)) {
-      continue;
-    }
-    rows.push({ item: { kind: "annotation", id: annotation.id }, label: annotation.text, depth: 0 });
+    if (!matches(labelOf(annotation.id), annotation.id)) continue;
+    rows.push({
+      item: { kind: "annotation", id: annotation.id },
+      label: labelOf(annotation.id),
+      type: "Note",
+      depth: 0,
+      expandable: false,
+    });
   }
+  const canvasCount = doc.groups.length + doc.resources.length + doc.annotations.length;
+  const edgeRows = doc.edges
+    .map((edge, index) => ({ edge, step: edge.step ?? index + 1 }))
+    .filter(({ edge }) => matches(labelOf(edge.id), edge.id));
+
+  const toggleCollapsed = (id: string) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const renderActions = (item: SelectionItem) => {
+    const place = item.kind === "annotation" ? view.annotations?.[item.id] : view.places[item.id];
+    return (
+      <div className="layer-actions">
+        <button
+          type="button"
+          className={`layer-visibility-toggle${place?.visible === false ? " is-hidden" : ""}`}
+          data-layer-visibility={item.id}
+          data-visible={place?.visible === false ? "false" : "true"}
+          aria-label={place?.visible === false ? "Show" : "Hide"}
+          title={place?.visible === false ? "Show layer" : "Hide layer"}
+          onClick={() => onToggleVisible(item)}
+        >
+          {place?.visible === false ? (
+            <IconEyeOff className="layer-visibility-icon" />
+          ) : (
+            <IconEye className="layer-visibility-icon" />
+          )}
+        </button>
+        <button
+          type="button"
+          className={`layer-lock-toggle${place?.locked ? " is-locked" : ""}`}
+          data-layer-lock={item.id}
+          data-locked={place?.locked ? "true" : "false"}
+          aria-label={place?.locked ? "Unlock" : "Lock"}
+          title={place?.locked ? "Unlock position" : "Lock position"}
+          onClick={() => onToggleLocked(item)}
+        >
+          <LockIcon locked={place?.locked === true} />
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className="layers-panel">
-      <input
-        className="layers-search"
-        value={query}
-        maxLength={DIAGRAM_LIMITS.searchCharacters}
-        onChange={(event) => onQuery(event.target.value)}
-        placeholder="Search layers"
-        aria-label="Search layers"
-      />
+      <label className="layers-search-field">
+        <IconSearch aria-hidden="true" />
+        <input
+          className="layers-search"
+          value={query}
+          maxLength={DIAGRAM_LIMITS.searchCharacters}
+          onChange={(event) => onQuery(event.target.value)}
+          placeholder="Search layers"
+          aria-label="Search layers"
+        />
+      </label>
       <div className="layers-toolbar" role="toolbar" aria-label="Layer grouping controls">
         <button
           type="button"
@@ -79,68 +165,101 @@ export function LayersPanel({
           disabled={!canGroup}
           title={canGroup ? "Group selected layers" : "Select at least two sibling resources or groups"}
         >
+          <IconGroups aria-hidden="true" />
           Group
         </button>
         <button
           type="button"
           onClick={onUngroup}
           disabled={!canUngroup}
-          title={canUngroup ? "Remove the selected group boundary" : "Select one group to ungroup"}
+          title={canUngroup ? "Release items from the selected boundaries" : "Select a boundary that contains items"}
         >
+          <IconUngroup aria-hidden="true" />
           Ungroup
         </button>
+        <span className="layers-selected-count" aria-live="polite">
+          {selection.length ? `${selection.length} selected` : ""}
+        </span>
       </div>
-      <div className="layers-list" role="listbox">
-        {rows.map((row) => {
-          const place = row.item.kind === "annotation" ? view.annotations?.[row.item.id] : view.places[row.item.id];
-          const selected = selection.some((item) => item.kind === row.item.kind && item.id === row.item.id);
-          return (
-            <div
-              key={`${row.item.kind}-${row.item.id}`}
-              className={`layer-row${selected ? " is-selected" : ""}`}
-              style={{ paddingLeft: `${12 + row.depth * 14}px` }}
-              role="option"
-              aria-selected={selected}
-            >
-              <button
-                type="button"
-                className="layer-select"
-                onClick={(event) => onSelect(row.item, selectionModeForModifiers(event))}
+      <div className="layers-scroll">
+        <h3 className="layers-section">Canvas · {canvasCount}</h3>
+        <div className="layers-list" role="listbox" aria-label="Canvas items" aria-multiselectable="true">
+          {rows.map((row) => {
+            const place = row.item.kind === "annotation" ? view.annotations?.[row.item.id] : view.places[row.item.id];
+            const selected = selection.some((item) => item.kind === row.item.kind && item.id === row.item.id);
+            const isCollapsed = row.item.kind === "group" && collapsed.has(row.item.id);
+            return (
+              <div
+                key={`${row.item.kind}-${row.item.id}`}
+                className={`layer-row${selected ? " is-selected" : ""}${place?.visible === false ? " is-hidden-layer" : ""}`}
+                style={{ paddingLeft: `${8 + row.depth * 22}px` }}
+                role="option"
+                aria-selected={selected}
+                data-layer-kind={row.item.kind}
               >
-                <span className="layer-kind">{row.item.kind}</span>
-                <span className="layer-label">{row.label}</span>
-              </button>
-              <div className="layer-actions">
+                {row.expandable ? (
+                  <button
+                    type="button"
+                    className="layer-chevron"
+                    aria-label={isCollapsed ? `Expand ${row.label}` : `Collapse ${row.label}`}
+                    aria-expanded={!isCollapsed}
+                    onClick={() => toggleCollapsed(row.item.id)}
+                  >
+                    <IconCaret aria-hidden="true" />
+                  </button>
+                ) : (
+                  <span className="layer-chevron-spacer" aria-hidden="true" />
+                )}
                 <button
                   type="button"
-                  className={`layer-visibility-toggle${place?.visible === false ? " is-hidden" : ""}`}
-                  data-layer-visibility={row.item.id}
-                  data-visible={place?.visible === false ? "false" : "true"}
-                  aria-label={place?.visible === false ? "Show" : "Hide"}
-                  title={place?.visible === false ? "Show layer" : "Hide layer"}
-                  onClick={() => onToggleVisible(row.item)}
+                  className="layer-select"
+                  onClick={(event) => onSelect(row.item, selectionModeForModifiers(event))}
                 >
-                  {place?.visible === false ? (
-                    <IconEyeOff className="layer-visibility-icon" />
-                  ) : (
-                    <IconEye className="layer-visibility-icon" />
-                  )}
+                  <LayerIcon type={row.iconType} src={row.iconSrc} kind={row.item.kind} />
+                  <span className="layer-label">{row.label}</span>
+                  <span className="layer-kind">{row.type}</span>
                 </button>
-                <button
-                  type="button"
-                  className={`layer-lock-toggle${place?.locked ? " is-locked" : ""}`}
-                  data-layer-lock={row.item.id}
-                  data-locked={place?.locked ? "true" : "false"}
-                  aria-label={place?.locked ? "Unlock" : "Lock"}
-                  title={place?.locked ? "Unlock position" : "Lock position"}
-                  onClick={() => onToggleLocked(row.item)}
-                >
-                  <LockIcon locked={place?.locked === true} />
-                </button>
+                {renderActions(row.item)}
               </div>
+            );
+          })}
+        </div>
+        {edgeRows.length > 0 && (
+          <>
+            <h3 className="layers-section">Connections · {doc.edges.length}</h3>
+            <div className="layers-list" role="listbox" aria-label="Connections" aria-multiselectable="true">
+              {edgeRows.map(({ edge, step }) => {
+                const item: SelectionItem = { kind: "edge", id: edge.id };
+                const place = view.places[edge.id];
+                const selected = selection.some((candidate) => candidate.kind === "edge" && candidate.id === edge.id);
+                return (
+                  <div
+                    key={`edge-${edge.id}`}
+                    className={`layer-row layer-row-edge${selected ? " is-selected" : ""}${place?.visible === false ? " is-hidden-layer" : ""}`}
+                    role="option"
+                    aria-selected={selected}
+                    data-layer-kind="edge"
+                  >
+                    <button
+                      type="button"
+                      className="layer-select"
+                      onClick={(event) => onSelect(item, selectionModeForModifiers(event))}
+                    >
+                      <span className="layer-step" aria-hidden="true">
+                        {step}
+                      </span>
+                      <span className="layer-label">{labelOf(edge.id)}</span>
+                      <span className="layer-kind">
+                        {edge.label ? `${labelOf(edge.source)} → ${labelOf(edge.target)}` : "Connector"}
+                      </span>
+                    </button>
+                    {renderActions(item)}
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
+          </>
+        )}
       </div>
     </div>
   );
@@ -167,11 +286,4 @@ function LockIcon({ locked }: { locked: boolean }) {
       <path className="lock-keyhole-stem" d="M12 15.25v2" />
     </svg>
   );
-}
-
-function depth(doc: DiagramDocument, id: string): number {
-  const resource = doc.resources.find((candidate) => candidate.id === id);
-  const group = doc.groups.find((candidate) => candidate.id === id);
-  const parent = resource?.parent ?? group?.parent;
-  return parent ? 1 + depth(doc, parent) : 0;
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { catalogIconUrl, type CatalogEntry } from "@dumb-diagrams/runtime/catalog";
 
 import { CATALOG_DRAG_MIME, serializeCatalogDragPayload } from "../catalog-dnd";
+import { cardClick } from "./card-activation";
 import { ProviderMark } from "./ProviderMark";
 
 const ICON_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000] as const;
@@ -13,13 +14,17 @@ export function CatalogAssetCard({
   isFavorite,
   variant = "service",
   onActivate,
+  onDragHint,
   onToggleFavorite,
+  unavailableReason,
 }: {
+  unavailableReason?: string;
   entry: CatalogEntry;
   providerLabel: string;
   isFavorite: boolean;
   variant?: "service" | "group";
   onActivate: () => void;
+  onDragHint: () => void;
   onToggleFavorite: () => void;
 }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "retrying" | "error">("loading");
@@ -57,7 +62,7 @@ export function CatalogAssetCard({
 
   return (
     <div
-      className={`palette-card${variant === "group" ? " is-group" : ""}`}
+      className={`palette-card${variant === "group" ? " is-group" : ""}${unavailableReason ? " is-unavailable" : ""}`}
       data-catalog-type={entry.type}
       data-provider={entry.provider}
       data-asset-kind={variant === "group" ? "group" : "resource"}
@@ -67,14 +72,16 @@ export function CatalogAssetCard({
       <button
         type="button"
         className="palette-item"
-        onClick={onActivate}
-        draggable
+        // Clicking a card that cannot be placed still runs the add, which explains why.
+        onClick={unavailableReason ? onActivate : cardClick(onActivate, onDragHint)}
+        draggable={!unavailableReason}
+        aria-disabled={unavailableReason ? true : undefined}
         onDragStart={(event) => {
           event.dataTransfer.effectAllowed = "copy";
           event.dataTransfer.setData(CATALOG_DRAG_MIME, serializeCatalogDragPayload(entry));
           event.dataTransfer.setData("text/plain", entry.type);
         }}
-        title={`${entry.name} · ${entry.type} · Click to add or drag to the canvas`}
+        title={unavailableReason ?? `${entry.name} · ${entry.type} · Drag onto the canvas`}
         aria-label={`Add ${entry.name}`}
       >
         <span className="palette-thumb">
@@ -92,6 +99,8 @@ export function CatalogAssetCard({
               ref={iconRef}
               src={iconSrc}
               alt=""
+              // The card is what gets dragged. A draggable picture would add itself to the drag as a file.
+              draggable={false}
               width={iconSize}
               height={iconSize}
               // The catalog is already rendered inside its own scroll grid. Native lazy
@@ -121,6 +130,17 @@ export function CatalogAssetCard({
           </span>
         )}
       </button>
+      {!unavailableReason && (
+        <button
+          type="button"
+          className="palette-add"
+          aria-label={`Add ${entry.name} to canvas`}
+          title={`Add ${entry.name} to the canvas`}
+          onClick={onActivate}
+        >
+          Add
+        </button>
+      )}
       <button
         type="button"
         className={`favorite-toggle${isFavorite ? " is-active" : ""}`}

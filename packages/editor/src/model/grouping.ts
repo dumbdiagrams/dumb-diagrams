@@ -3,6 +3,7 @@ import { getDefaultView } from "@dumb-diagrams/runtime/core";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
 
 import { cloneDocument, collectChildren, uniqueId } from "./document-structure";
+import { grownBoundary } from "./placement";
 import type { Selection, SelectionItem } from "./types";
 
 /** Move an item between semantic groups while leaving all authored geometry absolute. */
@@ -42,18 +43,20 @@ export function reparentPreservingAbsolutePosition(
 /**
  * Group a set of direct siblings using their rendered geometry.
  *
- * A selected group that fully encloses the other items becomes their parent;
- * otherwise the items are wrapped in a new logical group. Grouping is a
- * hierarchy-only operation: selected items and their laid-out descendants are
- * pinned to their current absolute geometry before their parent changes.
+ * A new logical group is created only when the selection includes no boundary
+ * and none already encloses it. Otherwise the items move into an existing
+ * boundary, following how the selected boundaries are drawn inside each other,
+ * and a boundary grows if one of its new members sticks out. Selected items and
+ * their laid-out descendants are pinned to their current absolute geometry
+ * before their parent changes.
  */
 export function groupSelection(
   doc: DiagramDocument,
   selection: Selection,
   layout: LayoutResult,
-  label = "Group",
+  label = "",
 ): { doc: DiagramDocument; id: string } | null {
-  if (!canGroupSelection(doc, selection)) return null;
+  if (!canGroupSelection(doc, selection, layout)) return null;
   const normalized = normalizeGroupingSelection(doc, selection);
   if (!normalized) return null;
 
@@ -74,9 +77,7 @@ export function groupSelection(
       ];
   const order = new Map(siblingOrder.map((id, index) => [id, index]));
   const selectionIndex = new Map(normalized.map((item, index) => [item.id, index]));
-  const layoutById = new Map<string, Rect>();
-  for (const group of layout.groups) layoutById.set(group.id, group.bounds);
-  for (const node of layout.nodes) layoutById.set(node.id, node.obstacle);
+  const layoutById = rectsById(layout);
   const selectedIds = [...ids].sort((a, b) => {
     const aRect = layoutById.get(a);
     const bRect = layoutById.get(b);
@@ -128,36 +129,38 @@ export function groupSelection(
         };
   }
 
-  // If one selected sibling group already encloses every other selected item,
-  // treat that boundary as the intended parent.
-  const enclosingGroup = records
-    .filter((record): record is typeof record & { group: NonNullable<typeof record.group> } => Boolean(record.group))
-    .filter((record) => {
-      const outer = layoutById.get(record.group.id)!;
-      return records.every(
-        (candidate) =>
-          candidate.item.id === record.group.id || rectContainsRect(outer, layoutById.get(candidate.item.id)!),
-      );
-    })
-    .sort((a, b) => {
-      const aBounds = layoutById.get(a.group.id)!;
-      const bBounds = layoutById.get(b.group.id)!;
-      return aBounds.w * aBounds.h - bBounds.w * bBounds.h;
-    })[0];
-
-  if (enclosingGroup) {
-    const destinationId = enclosingGroup.group.id;
+  const plan = planGrouping(doc, normalized, layoutById);
+  if (plan.kind === "adopt") {
+    const { destinationId } = plan;
     const adoptedIds = selectedIds.filter((id) => id !== destinationId);
     for (const candidate of next.groups) {
       candidate.children = candidate.children.filter((id) => !adoptedIds.includes(id));
       candidate.borderChildren = candidate.borderChildren?.filter((child) => !adoptedIds.includes(child.id));
     }
-    const destination = next.groups.find((group) => group.id === destinationId)!;
-    destination.children = [...destination.children.filter((id) => !adoptedIds.includes(id)), ...adoptedIds];
-    for (const record of records) {
-      if (record.item.id === destinationId) continue;
-      if (record.group) next.groups.find((group) => group.id === record.group!.id)!.parent = destinationId;
-      else next.resources.find((resource) => resource.id === record.resource!.id)!.parent = destinationId;
+    const nestable = selection
+      .filter((item) => item.kind === "group" && item.id !== destinationId && descendantIds.has(item.id))
+      .map((item) => item.id);
+    const members = new Map<string, string[]>();
+    for (const id of adoptedIds) {
+      const parentOfId = innermostBoundaryAround(doc, id, nestable, layoutById) ?? destinationId;
+      members.set(parentOfId, [...(members.get(parentOfId) ?? []), id]);
+    }
+    for (const [boundaryId, memberIds] of members) {
+      const boundary = next.groups.find((group) => group.id === boundaryId)!;
+      boundary.children = [...boundary.children.filter((id) => !memberIds.includes(id)), ...memberIds];
+      for (const id of memberIds) {
+        const member = next.groups.find((group) => group.id === id) ?? next.resources.find((item) => item.id === id)!;
+        member.parent = boundaryId;
+      }
+    }
+    // Innermost first, so that each outer boundary measures its members at their grown size.
+    const rects = new Map(layoutById);
+    const innerFirst = [...members.keys()].sort(
+      (a, b) => Number(a === destinationId) - Number(b === destinationId) || area(rects.get(a)) - area(rects.get(b)),
+    );
+    for (const boundaryId of innerFirst) {
+      const held = members.get(boundaryId)!.map((id) => rects.get(id)!);
+      growBoundariesAround(next, boundaryId, held, rects);
     }
     return { doc: next, id: destinationId };
   }
@@ -196,7 +199,7 @@ export function groupSelection(
   const newGroup = {
     id: groupId,
     kind: "logical" as const,
-    label: label.trim() || "Group",
+    label: label.trim(),
     parent: parentId,
     children: selectedIds,
   };
@@ -218,9 +221,147 @@ export function groupSelection(
   return { doc: next, id: groupId };
 }
 
-/** Return whether a selection can be grouped or adopted by an enclosing group. */
-export function canGroupSelection(doc: DiagramDocument, selection: Selection): boolean {
-  return normalizeGroupingSelection(doc, selection) !== null;
+/**
+ * Return whether a selection can be grouped or moved into a boundary. Pass the layout to also reject
+ * selections holding several boundaries where none of them is the obvious destination.
+ */
+export function canGroupSelection(doc: DiagramDocument, selection: Selection, layout?: LayoutResult): boolean {
+  const normalized = normalizeGroupingSelection(doc, selection);
+  if (!normalized) return false;
+  return !layout || planGrouping(doc, normalized, rectsById(layout)).kind !== "ambiguous";
+}
+
+type GroupingPlan = { kind: "create" } | { kind: "adopt"; destinationId: string } | { kind: "ambiguous" };
+
+/** Decide where normalized sibling roots should go. */
+function planGrouping(
+  doc: DiagramDocument,
+  roots: readonly SelectionItem[],
+  layoutById: ReadonlyMap<string, Rect>,
+): GroupingPlan {
+  const rootIds = new Set(roots.map((item) => item.id));
+  const selectedBoundaries = roots.filter((item) => item.kind === "group");
+  const size = (id: string) => area(layoutById.get(id));
+  const holdsRoots = (id: string, contains: (outer: Rect, inner: Rect) => boolean) => {
+    const outer = layoutById.get(id);
+    return (
+      outer !== undefined &&
+      roots.every((item) => {
+        const inner = layoutById.get(item.id);
+        return item.id === id || (inner !== undefined && contains(outer, inner));
+      })
+    );
+  };
+
+  // A selected boundary holding the others is the destination. Centers are compared, so a label
+  // poking over the edge does not disqualify it; the outermost match wins.
+  const holder = selectedBoundaries
+    .filter((boundary) => holdsRoots(boundary.id, rectContainsCenter))
+    .sort((a, b) => size(b.id) - size(a.id))[0];
+  if (holder) return { kind: "adopt", destinationId: holder.id };
+
+  // An unselected sibling boundary that already encloses every selected item is the intended parent.
+  // Only same-level siblings qualify, so existing nesting is kept; the innermost one wins.
+  const first = roots[0]!.id;
+  const parentId = [...doc.resources, ...doc.groups].find((candidate) => candidate.id === first)?.parent;
+  const encloser = doc.groups
+    .filter((candidate) => candidate.parent === parentId && !rootIds.has(candidate.id))
+    .filter((candidate) => holdsRoots(candidate.id, rectContainsRect))
+    .sort((a, b) => size(a.id) - size(b.id))[0];
+  if (encloser) return { kind: "adopt", destinationId: encloser.id };
+
+  // A selection that includes a boundary never gets another one wrapped around it. Boundaries drawn
+  // inside another selected one do not compete with it for the other items.
+  const boundaryIds = selectedBoundaries.map((boundary) => boundary.id);
+  const outermost = boundaryIds.filter((id) => !innermostBoundaryAround(doc, id, boundaryIds, layoutById));
+  if (outermost.length === 1) return { kind: "adopt", destinationId: outermost[0]! };
+  return outermost.length ? { kind: "ambiguous" } : { kind: "create" };
+}
+
+/** The smallest candidate boundary drawn around an item's center. A boundary only fits in a larger one. */
+function innermostBoundaryAround(
+  doc: DiagramDocument,
+  id: string,
+  candidateIds: readonly string[],
+  layoutById: ReadonlyMap<string, Rect>,
+): string | undefined {
+  const rect = layoutById.get(id);
+  if (!rect) return undefined;
+  const isBoundary = doc.groups.some((group) => group.id === id);
+  const own = new Set<string>([id]);
+  collectChildren(doc, id, own);
+  return candidateIds
+    .filter((candidateId) => {
+      const outer = layoutById.get(candidateId);
+      if (!outer || own.has(candidateId)) return false;
+      return rectContainsCenter(outer, rect) && (!isBoundary || area(outer) > area(rect));
+    })
+    .sort((a, b) => area(layoutById.get(a)) - area(layoutById.get(b)))[0];
+}
+
+function area(rect: Rect | undefined): number {
+  return rect ? rect.w * rect.h : 0;
+}
+
+/** Grow boundaries, and those around them, until the items just placed in them are held. */
+export function growToHold(
+  doc: DiagramDocument,
+  placed: ReadonlyArray<{ parent: string | undefined; rect: Rect }>,
+  layout: LayoutResult,
+): DiagramDocument {
+  const next = cloneDocument(doc);
+  const rects = rectsById(layout);
+  const depth = (id: string | undefined): number => {
+    const seen = new Set<string>();
+    for (let current = id; current && !seen.has(current); current = next.groups.find((g) => g.id === current)?.parent)
+      seen.add(current);
+    return seen.size;
+  };
+  const parents = [...new Set(placed.flatMap((item) => (item.parent ? [item.parent] : [])))];
+  // Innermost first, so that each outer boundary measures its members at their grown size.
+  for (const parent of parents.sort((a, b) => depth(b) - depth(a))) {
+    const contents = placed.filter((item) => item.parent === parent).map((item) => item.rect);
+    growBoundariesAround(next, parent, contents, rects);
+  }
+  return next;
+}
+
+/** Widen the destination, then its ancestors, on any side an adopted item sticks out of. */
+function growBoundariesAround(
+  doc: DiagramDocument,
+  destinationId: string,
+  held: readonly Rect[],
+  layoutById: Map<string, Rect>,
+): void {
+  const view = getDefaultView(doc);
+  let contents = held;
+  let group = doc.groups.find((candidate) => candidate.id === destinationId);
+  const visited = new Set<string>();
+  while (group && !visited.has(group.id)) {
+    visited.add(group.id);
+    const current = layoutById.get(group.id);
+    if (!current || contents.every((rect) => rectContainsRect(current, rect))) return;
+    const grown = grownBoundary(group.kind, current, contents);
+    // Pin existing contents so that moving the boundary's origin leaves them where they are.
+    for (const id of collectDescendantIds(doc, group.id)) {
+      const rect = layoutById.get(id);
+      if (!rect || view.places[id]?.pin) continue;
+      const size = doc.groups.some((candidate) => candidate.id === id) ? { w: rect.w, h: rect.h } : {};
+      view.places[id] = { ...view.places[id], x: rect.x, y: rect.y, ...size, pin: true, manual: true };
+    }
+    view.places[group.id] = { ...view.places[group.id], ...grown, pin: true, manual: true };
+    layoutById.set(group.id, grown);
+    contents = [grown];
+    const parentId: string | undefined = group.parent;
+    group = doc.groups.find((candidate) => candidate.id === parentId);
+  }
+}
+
+function rectsById(layout: LayoutResult): Map<string, Rect> {
+  const rects = new Map<string, Rect>();
+  for (const group of layout.groups) rects.set(group.id, group.bounds);
+  for (const node of layout.nodes) rects.set(node.id, node.obstacle);
+  return rects;
 }
 
 function projectGroupingCandidates(doc: DiagramDocument, selection: Selection): SelectionItem[] {
@@ -272,6 +413,106 @@ function normalizeGroupingSelection(doc: DiagramDocument, selection: Selection):
   if (records.some((record) => record.parent !== parentId)) return null;
   if (parentId && !doc.groups.some((group) => group.id === parentId)) return null;
   return normalized;
+}
+
+/** Explain why several selected resources or groups cannot be grouped, or null when there is nothing to explain. */
+export function groupingBlocker(doc: DiagramDocument, selection: Selection, layout?: LayoutResult): string | null {
+  if (canGroupSelection(doc, selection, layout)) return null;
+  const items = selection.filter((item) =>
+    item.kind === "group"
+      ? doc.groups.some((group) => group.id === item.id)
+      : item.kind === "resource" && doc.resources.some((resource) => resource.id === item.id),
+  );
+  if (new Set(items.map((item) => item.id)).size < 2) return null;
+  const selectedGroups = new Set(items.filter((item) => item.kind === "group").map((item) => item.id));
+  const roots = items.filter((item) => !hasSelectedGroupAncestor(doc, item.id, selectedGroups));
+  if (roots.length === 1) {
+    const label = doc.groups.find((group) => group.id === roots[0]!.id)?.label.trim();
+    return `Already grouped in ${label || "this group"}`;
+  }
+  if (canGroupSelection(doc, selection)) return "Select only one boundary to group into";
+  return "Can't group across different groups";
+}
+
+/**
+ * Resolve what a canvas drag moves. Dragging a boundary that sits inside others moves the outermost
+ * one, so grouped boundaries stay together. Option/Alt moves only the grabbed boundary. A locked
+ * boundary stays put, so its contents can still be rearranged inside it.
+ */
+export function dragSelection(
+  doc: DiagramDocument,
+  selection: Selection,
+  target: SelectionItem,
+  independently = false,
+): Selection {
+  const grabbed = selection.some((item) => item.kind === target.kind && item.id === target.id) ? selection : [target];
+  if (independently) return target.kind === "group" ? [target] : grabbed;
+  const moving = new Map<string, SelectionItem>();
+  for (const item of grabbed) {
+    const moved: SelectionItem =
+      item.kind === "group" ? { kind: "group", id: outermostMovableBoundary(doc, item.id) } : item;
+    moving.set(`${moved.kind}:${moved.id}`, moved);
+  }
+  return [...moving.values()];
+}
+
+/** Climb from a boundary to its highest ancestor, stopping below anything locked. */
+export function outermostMovableBoundary(doc: DiagramDocument, groupId: string): string {
+  const { places } = getDefaultView(doc);
+  const visited = new Set<string>();
+  let current = doc.groups.find((group) => group.id === groupId);
+  while (current && !places[current.id]?.locked && !visited.has(current.id)) {
+    visited.add(current.id);
+    const parentId: string | undefined = current.parent;
+    const parent = doc.groups.find((group) => group.id === parentId);
+    if (!parent || places[parent.id]?.locked) break;
+    current = parent;
+  }
+  return current?.id ?? groupId;
+}
+
+/**
+ * The boundaries one Ungroup acts on: every selected boundary with contents, outermost first level
+ * only, so nested ones stay intact until the command runs again.
+ */
+export function ungroupTargets(doc: DiagramDocument, selection: Selection): string[] {
+  const candidates = new Set(
+    selection
+      .filter((item) => item.kind === "group")
+      .map((item) => item.id)
+      .filter(
+        (id) =>
+          doc.groups.some((group) => group.parent === id) ||
+          doc.resources.some((resource) => resource.parent === id) ||
+          doc.groups.some(
+            (group) => group.id === id && (group.children.length > 0 || Boolean(group.borderChildren?.length)),
+          ),
+      ),
+  );
+  return [...candidates].filter((id) => !hasSelectedGroupAncestor(doc, id, candidates));
+}
+
+/**
+ * Release one level of every targeted boundary. Released members become selected and the rest of the
+ * selection is kept, so repeating the command peels the next level.
+ */
+export function ungroupSelection(
+  doc: DiagramDocument,
+  selection: Selection,
+  layout?: LayoutResult,
+): { doc: DiagramDocument; selection: Selection; boundaries: number; released: number } | null {
+  const targets = ungroupTargets(doc, selection);
+  if (targets.length === 0) return null;
+  let next = doc;
+  const released: Selection = [];
+  for (const id of targets) {
+    const result = ungroup(next, id, layout);
+    next = result.doc;
+    released.push(...result.selection);
+  }
+  const kept = selection.filter((item) => item.kind !== "group" || !targets.includes(item.id));
+  const merged = new Map([...kept, ...released].map((item) => [`${item.kind}:${item.id}`, item]));
+  return { doc: next, selection: [...merged.values()], boundaries: targets.length, released: released.length };
 }
 
 /** Remove a group's boundary while promoting its direct members. */
@@ -454,6 +695,10 @@ function isDescendant(doc: DiagramDocument, ancestorId: string, candidateId: str
   const descendants = new Set<string>();
   collectChildren(doc, ancestorId, descendants);
   return descendants.has(candidateId);
+}
+
+function rectContainsCenter(outer: Rect, inner: Rect): boolean {
+  return rectContainsRect(outer, { x: inner.x + inner.w / 2, y: inner.y + inner.h / 2, w: 0, h: 0 });
 }
 
 function rectContainsRect(outer: Rect, inner: Rect, tolerance = 0.001): boolean {

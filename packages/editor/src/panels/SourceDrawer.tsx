@@ -5,6 +5,8 @@ import { searchKeymap } from "@codemirror/search";
 import { keymap } from "@codemirror/view";
 import { defaultKeymap } from "@codemirror/commands";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { IconBraces, IconCopy, IconReset } from "../ui/icons";
+import { dgmLanguage, dgmLightHighlighting } from "./dgm-language";
 
 export type SourceLocation = Readonly<{
   offset: number;
@@ -126,13 +128,16 @@ export function SourceDrawer({
     <div className="source-drawer">
       <div className="code-actions">
         <button type="button" onClick={onFormat} disabled={!canFormat}>
+          <IconBraces />
           Format
         </button>
         <button type="button" onClick={onCopy}>
+          <IconCopy />
           Copy
         </button>
         {onReset && (
           <button type="button" onClick={onReset}>
+            <IconReset />
             Reset example
           </button>
         )}
@@ -169,13 +174,20 @@ export function SourceDrawer({
             highlightActiveLine: true,
           }}
           extensions={[
-            EditorView.lineWrapping,
+            dgmLanguage,
+            ...(resolvedTheme === "dark" ? [] : [dgmLightHighlighting]),
             sourceEditorAccessibilityExtension(diagnostics.length > 0),
             keymap.of([...defaultKeymap, ...searchKeymap]),
           ]}
           onChange={onChange}
           onBlur={onCommit}
         />
+      </div>
+      <div className={`source-status${diagnostics.length > 0 ? " source-status--error" : ""}`} aria-live="polite">
+        <span className="source-status__dot" aria-hidden="true" />
+        {diagnostics.length > 0
+          ? `${diagnostics.length} ${diagnostics.length === 1 ? "error" : "errors"} · Canvas keeps the last valid version`
+          : "Valid · Synced to canvas"}
       </div>
     </div>
   );

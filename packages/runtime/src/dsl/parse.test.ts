@@ -10,6 +10,14 @@ const parseDgm = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 const parseError = (source: string) => formatParseError(parseDgmResult(source)._unsafeUnwrapErr());
 
 describe("parseDgm / printDgm round-trip", () => {
+  it("round-trips a renamed and hidden main label", () => {
+    const source = 'diagram d {\n  aws.aws-lambda fn "Sub label" { service "FN" hide-service }\n}';
+    const doc = parseDgm(source);
+    expect(doc.resources[0]?.label).toEqual({ role: "Sub label", service: "FN", hideService: true });
+    expect(printDgm(doc)).toContain("hide-service");
+    expect(parseDgm(printDgm(doc)).resources[0]?.label.hideService).toBe(true);
+  });
+
   it.each([6, 8, 8.5, 13.25, 64, 96])("round-trips custom annotation font size %s for every style", (fontSize) => {
     for (const style of ["text", "paper", "code", "callout", "checklist"]) {
       const doc = parseDgm(`diagram sizes { annotation n "Custom size" { style ${style} size ${fontSize} } }`);
@@ -54,7 +62,7 @@ describe("parseDgm / printDgm round-trip", () => {
     [
       "resource option typo",
       "diagram d {\n  aws.aws-lambda fn { rolee secondary }\n}",
-      '2:23 Unknown resource option "rolee"; expected service, label-position, role, icon',
+      '2:23 Unknown resource option "rolee"; expected service, hide-service, label-position, role, icon',
     ],
     [
       "edge option typo",
@@ -214,7 +222,7 @@ describe("parseDgm / printDgm round-trip", () => {
     expect(result.error.code).toBe("source-too-large");
   });
 
-  it.each(["aws", "azure", "gcp", "cloud-agnostic"] as const)("retains and prints the %s grammar", (grammar) => {
+  it.each(["aws", "azure", "gcp", "sap", "cloud-agnostic"] as const)("retains and prints the %s grammar", (grammar) => {
     const source = `diagram ${grammar.replace(/-/g, "_")} {
   grammar ${grammar}
   flow lr
@@ -232,7 +240,7 @@ describe("parseDgm / printDgm round-trip", () => {
       parseError(`diagram unsupported {
   grammar digitalocean
 }`),
-    ).toBe('2:11 Invalid grammar "digitalocean"; expected aws, azure, gcp, cloud-agnostic');
+    ).toBe('2:11 Invalid grammar "digitalocean"; expected aws, azure, gcp, sap, cloud-agnostic');
   });
 
   it("keeps nested logical groups and their children", () => {
