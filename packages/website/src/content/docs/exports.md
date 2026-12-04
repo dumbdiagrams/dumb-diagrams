@@ -32,7 +32,7 @@ For a pull request, include the `.dgm` change and, when the image matters to the
 <summary>Image size limits</summary>
 
 <figure class="mechanic-figure compact-doc-visual" aria-labelledby="export-meter-title">
-  <div class="figure-heading"><div><span class="figure-kicker">RASTER ALLOCATION</span><h3 id="export-meter-title">Check both axes and total pixels</h3></div></div>
+  <div class="figure-heading"><div><span class="figure-kicker">Raster allocation</span><h3 id="export-meter-title">Check both axes and total pixels</h3></div></div>
   <div class="export-meter"><span><b>width × scale</b>≤ 16,384</span><span><b>height × scale</b>≤ 16,384</span><span><b>output width × output height</b>≤ 16,777,216</span></div>
   <figcaption>Vector SVG remains sharp without allocating a raster canvas. PNG and PDF raster paths apply scale or DPI before enforcing the limits.</figcaption>
 </figure>

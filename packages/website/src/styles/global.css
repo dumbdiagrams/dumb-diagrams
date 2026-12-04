@@ -112,7 +112,7 @@
   .closing { display: flex; align-items: center; justify-content: space-between; gap: 40px; padding: 48px; background: var(--brand-navy-soft); border-top: 3px solid var(--brand-coral); }
   .closing .eyebrow { color: var(--muted); }
   .closing h2 { font-size: 47px; margin-top: 19px; color: var(--brand-navy); }
-  .closing h2 em { font: italic 1.04em/1.2 var(--serif); letter-spacing: -.04em; }
+  .closing h2 em { font: inherit; letter-spacing: inherit; }
   .closing-cta { display: flex; align-items: center; justify-content: space-between; gap: 32px; border: 1px solid #16396455; padding: 20px 24px; color: var(--brand-navy); font-size: 13px; font-weight: 650; }
   .closing-cta span { display: inline-block; font-size: 24px; font-weight: 400; }
 }

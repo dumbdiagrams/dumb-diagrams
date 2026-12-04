@@ -1,31 +1,37 @@
 @layer pages {
   body .manual-studio {
     display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
     align-items: center;
-    gap: clamp(24px, 5vw, 72px);
+    gap: clamp(28px, 5vw, 72px);
     border-top: 1px solid var(--rule);
   }
   body .manual-studio-copy em {
     display: block;
-    font: italic 400 1.12em/1.02 var(--serif);
-    letter-spacing: -.015em;
+    font: inherit;
+    letter-spacing: inherit;
     color: var(--brand-coral);
   }
-  body .manual-studio-copy > p:not(.eyebrow) { max-width: 46ch; }
-  body .manual-studio-copy .button { margin-top: 22px; }
-  body .manual-studio-demo {
-    display: block;
+  body .manual-studio-copy > p:not(.eyebrow) { max-width: 44ch; font-size: 16px; line-height: 1.65; }
+  body .manual-studio-points { display: grid; gap: 10px; max-width: 44ch; margin: 22px 0 0; padding: 0; list-style: none; color: var(--ink); font-size: 14.5px; line-height: 1.5; }
+  body .manual-studio-points li { position: relative; padding-left: 22px; }
+  body .manual-studio-points li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 9px; height: 5px; border-left: 2px solid var(--orange); border-bottom: 2px solid var(--orange); transform: rotate(-45deg); }
+  body .manual-studio-points code { font-size: .88em; }
+  body .manual-studio-copy .button { margin-top: 28px; }
+  body .manual-studio-demo { margin: 0; min-width: 0; }
+  body .manual-studio-frame {
     overflow: hidden;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--paper-card);
+    border: 1px solid #ddd5c9;
+    border-radius: 12px;
+    background: #f2ede5;
+    box-shadow: 0 1px 2px #11264214, 0 32px 64px -36px #112d5199;
   }
-  body .manual-studio-demo img { width: 100%; height: auto; }
+  body .manual-studio-frame video { display: block; width: 100%; height: auto; aspect-ratio: 1600 / 956; }
+  body .manual-studio-demo figcaption { margin-top: 14px; color: var(--text-soft); font-size: 13px; line-height: 1.5; }
 }
 
 @layer responsive {
-  @media (max-width: 800px) {
+  @media (max-width: 900px) {
     body .manual-studio { grid-template-columns: minmax(0, 1fr); }
   }
 }

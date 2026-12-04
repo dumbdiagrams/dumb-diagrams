@@ -1,0 +1,119 @@
+---
+import agentDemo from '../../../../../assets/readme-demo.mp4?url';
+import agentPoster from '../../assets/agent-demo-poster.webp?url';
+import manualDemoMp4 from '../../assets/studio-manual.mp4?url';
+import manualDemoWebm from '../../assets/studio-manual.webm?url';
+import manualPoster from '../../assets/studio-manual-poster.webp?url';
+---
+<section class="qs-modes" aria-label="Two ways to make a diagram" data-qs-modes>
+  <div class="qs-modes__tabs" role="tablist" aria-label="Choose a mode">
+    <button type="button" role="tab" id="qs-tab-agent" aria-controls="qs-panel-agent" aria-selected="true">
+      <span class="qs-modes__num">01</span>
+      <span><strong>With your coding agent</strong><small>AI-native</small></span>
+    </button>
+    <button type="button" role="tab" id="qs-tab-manual" aria-controls="qs-panel-manual" aria-selected="false" tabindex="-1">
+      <span class="qs-modes__num">02</span>
+      <span><strong>By hand in Studio</strong><small>The analog way</small></span>
+    </button>
+  </div>
+
+  <div class="qs-modes__panel" role="tabpanel" id="qs-panel-agent" aria-labelledby="qs-tab-agent">
+    <div class="qs-modes__frame">
+      <video data-qs-video width="1236" height="928" poster={agentPoster} muted loop playsinline preload="none" aria-label="A coding agent writes a .dgm file for an image thumbnail pipeline, then Studio opens a diagram and re-routes its connections as a service is moved.">
+        <source src={agentDemo} type="video/mp4" />
+      </video>
+    </div>
+    <div class="qs-modes__copy">
+      <p>Describe the system in plain words. Your agent writes a small <code>.dgm</code> file, the engine places and routes everything, and you review the result in Studio. Best when the architecture already lives in notes, tickets or your head.</p>
+      <p class="qs-modes__links"><a href="#mode-1-with-a-coding-agent">Set up a project <span aria-hidden="true">↓</span></a></p>
+    </div>
+  </div>
+
+  <div class="qs-modes__panel" role="tabpanel" id="qs-panel-manual" aria-labelledby="qs-tab-manual" hidden>
+    <div class="qs-modes__frame">
+      <video data-qs-video width="1600" height="956" poster={manualPoster} muted loop playsinline preload="none" aria-label="Building a small AWS diagram by hand in Studio: an AWS Cloud boundary and four services are dragged onto the canvas, Lambda and DynamoDB are grouped, and the services are connected with arrows.">
+        <source src={manualDemoWebm} type="video/webm" />
+        <source src={manualDemoMp4} type="video/mp4" />
+      </video>
+    </div>
+    <div class="qs-modes__copy">
+      <p>No agent, no prompt. Drag services onto the canvas, draw boundaries, group and connect them. The same engine keeps the arrows tidy, and the hosted Studio needs no install.</p>
+      <p class="qs-modes__links"><a href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio <span aria-hidden="true">↗</span></a><a href="#mode-2-by-hand-in-studio">Walk through it <span aria-hidden="true">↓</span></a></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-qs-modes]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let visible = false;
+    const panelOf = (tab: HTMLButtonElement) => root.querySelector<HTMLElement>(`#${tab.getAttribute('aria-controls')}`)!;
+    const sync = () => {
+      for (const tab of tabs) {
+        const video = panelOf(tab).querySelector<HTMLVideoElement>('video');
+        if (!video) continue;
+        if (tab.getAttribute('aria-selected') === 'true' && visible && !calm) {
+          video.preload = 'auto';
+          video.play().catch(() => {});
+        } else video.pause();
+      }
+    };
+    const select = (next: HTMLButtonElement) => {
+      for (const tab of tabs) {
+        const on = tab === next;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        panelOf(tab).hidden = !on;
+      }
+      const video = panelOf(next).querySelector<HTMLVideoElement>('video');
+      if (video) video.currentTime = 0;
+      sync();
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        next.focus();
+        select(next);
+      });
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }, { threshold: 0.3 }).observe(root);
+    }
+  }
+</script>
+
+<style>
+  .qs-modes { margin: 8px 0 40px; border: 1px solid var(--rule, #e0d9ce); border-radius: 14px; background: var(--paper-card, #fffefa); overflow: hidden; }
+  .qs-modes__tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule, #e0d9ce); }
+  .qs-modes__tabs button {
+    display: flex; align-items: center; gap: 12px; margin: 0; padding: 16px 20px;
+    border: 0; border-radius: 0; background: transparent; color: var(--text-soft, #566679);
+    font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 -2px 0 transparent;
+    transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  }
+  .qs-modes__tabs button + button { border-left: 1px solid var(--rule, #e0d9ce); }
+  .qs-modes__tabs button:hover { background: #f7982c0d; }
+  .qs-modes__tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--orange); }
+  .qs-modes__tabs button:focus-visible { outline: 2px solid var(--orange); outline-offset: -4px; }
+  .qs-modes__tabs strong { display: block; font-size: 15px; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; }
+  .qs-modes__tabs small { display: block; margin-top: 2px; color: var(--text-soft, #566679); font: 600 12.5px/1.3 var(--sans); }
+  .qs-modes__num { flex: none; font: 600 12px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--text-soft, #566679); }
+  .qs-modes__tabs button[aria-selected="true"] .qs-modes__num { color: var(--brand-coral, var(--orange)); }
+  .qs-modes__panel { padding: 18px; }
+  .qs-modes__frame { aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid #ddd5c9; border-radius: 10px; background: var(--brand-paper, #f6f3ee); }
+  .qs-modes__frame video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .qs-modes__copy { padding: 16px 4px 2px; }
+  .qs-modes__copy p { margin: 0; }
+  .qs-modes__links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px !important; }
+  .qs-modes__links a { font-weight: 650; }
+  @media (max-width: 640px) {
+    .qs-modes__tabs button { padding: 14px; gap: 8px; }
+    .qs-modes__num { display: none; }
+    .qs-modes__panel { padding: 12px; }
+  }
+</style>

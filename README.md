@@ -4,7 +4,7 @@
 
 Dumb Diagrams is the bridge: write a simple, declarative `.dgm` brief (low token cost), let our deterministic engine route it to strict AWS/Cloud guidelines, and refine the result in a highly-polished local Studio.
 
-**Or skip the AI entirely.** Open the Studio, ignore the LLM, and use our opinionated routing guardrails to manually snap beautiful, compliant architectures into place. No fighting with overlapping arrows, no endless grid alignments—just enterprise-grade diagrams in a fraction of the time.
+**Or skip the AI entirely.** Open Studio and build the diagram by hand. It's the same engine with the same rules: drop in services, draw boundaries, connect them, and the arrows route themselves around everything else.
 
 [Open Studio](https://studio.dumbdiagrams.com) · [Quick start](https://dumbdiagrams.com/docs/quick-start/) · [Documentation](https://dumbdiagrams.com/docs/) · [Official website](https://dumbdiagrams.com)
 
@@ -23,15 +23,25 @@ Dumb Diagrams is the bridge: write a simple, declarative `.dgm` brief (low token
 The before image is an anonymised output from an earlier project. The thumbnail
 pipeline is a separate example.
 
-## 15-second demo
+## See it in action
+
+Two ways to the same kind of diagram.
+
+### With your coding agent
 
 [![An illustrated agent drafts a .dgm file, then Studio renders the architecture and reroutes connections during a manual drag](assets/readme-demo.webp)](assets/readme-demo.mp4)
 
-The opening illustrates an agent drafting the thumbnail pipeline. The Studio
-recording opens an AWS web app diagram and follows the connections as an API
-Gateway node moves.
+An agent drafts the `.dgm` source for the thumbnail pipeline. Studio then opens
+an AWS web app diagram and re-routes the connections as an API Gateway node
+moves. [Open the MP4](assets/readme-demo.mp4)
 
-[Open the MP4](assets/readme-demo.mp4)
+### By hand in Studio
+
+[![Building a small AWS diagram by hand in Studio: an AWS Cloud boundary and four services are dragged in, Lambda and DynamoDB are grouped, and the services are connected](assets/studio-manual-demo.webp)](assets/studio-manual-demo.mp4)
+
+No agent and no prompt. Drag an AWS Cloud boundary and four services onto the
+canvas, group Lambda and DynamoDB, and draw the arrows. Recorded in the real
+Studio. [Open the MP4](assets/studio-manual-demo.mp4)
 
 ## How it works
 
@@ -139,7 +149,7 @@ dumbdiagrams render diagrams/payments/diagram.dgm -o payments.svg
 
 Normal validation checks source, requirements, and provider findings.
 `--strict` also fails on routing findings. See the
-[quick start](packages/website/src/content/docs/quick-start.md),
+[quick start](packages/website/src/content/docs/quick-start.mdx),
 [agent workflow](packages/website/src/content/docs/agent-workflow.md), and
 [`.dgm` format reference](packages/website/src/content/docs/source-format.md)
 for the full workflow and syntax.

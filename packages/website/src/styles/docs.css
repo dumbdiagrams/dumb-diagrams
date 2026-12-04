@@ -43,7 +43,7 @@
   .prose li::marker { color: var(--orange); }
   .prose :not(pre) > code { padding: 2px 5px; background: var(--brand-navy-soft); border-radius: 3px; font-size: .82em; color: var(--brand-navy-deep); }
   .prose pre { position: relative; border: 1px solid var(--line); background: #fbfcf8 !important; padding: 22px 54px 22px 20px; font-size: 11px; line-height: 1.85; overflow-x: auto; overflow-wrap: normal; border-radius: 3px; }
-  .code-copy { position: absolute; top: 7px; right: 7px; font: 9px var(--mono); border: 1px solid var(--line); background: var(--paper); color: var(--muted); padding: 4px 6px; border-radius: 2px; }
+  .code-copy { position: absolute; top: 7px; right: 7px; font: 9px var(--sans); border: 1px solid var(--line); background: var(--paper); color: var(--muted); padding: 4px 6px; border-radius: 2px; }
   .prose blockquote { border-left: 2px solid var(--orange); background: var(--brand-navy-soft); padding: 16px 20px; font-size: 13px; color: #42566d; }
   .prose blockquote > p:last-child { margin: 0; }
   .prose table { width: 100%; border-collapse: collapse; font-size: 11px; display: block; overflow-x: auto; }
@@ -63,14 +63,14 @@
   .doc-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   .doc-pagination > a { border: 1px solid var(--line); padding: 18px; display: grid; gap: 7px; }
   .doc-pagination > a:last-child { text-align: right; }
-  .doc-pagination span { font: 9px var(--mono); color: var(--muted); }
+  .doc-pagination span { font: 9px var(--sans); color: var(--muted); }
   .doc-pagination strong { font-size: 12px; font-weight: 600; }
   .search-dialog { padding: 0; width: min(640px, calc(100% - 32px)); max-height: 75vh; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 100px #0003; }
   .search-dialog::backdrop { background: #112d5188; backdrop-filter: blur(5px); }
   .search-dialog-head { display: flex; padding: 20px; border-bottom: 1px solid var(--line); gap: 15px; }
   .search-dialog input { flex: 1; min-width: 0; border: 0; font-size: 15px; background: transparent; outline: 0; color: var(--ink); }
   .search-dialog-head:focus-within { box-shadow: inset 0 -2px var(--orange); }
-  .search-dialog-head button { background: transparent; border: 1px solid var(--line); padding: 2px 6px; font: 10px var(--mono); }
+  .search-dialog-head button { background: transparent; border: 1px solid var(--line); padding: 2px 6px; font: 10px var(--sans); }
   .search-results { padding: 15px; max-height: 50vh; overflow-y: auto; }
   .search-results > p { padding: 15px 5px; color: var(--muted); font-size: 13px; }
   .search-results a { display: grid; gap: 6px; padding: 16px 12px; border-bottom: 1px solid var(--line); }
@@ -132,7 +132,7 @@
   .prose blockquote { border-left: 3px solid var(--orange); background: #fff; font-size: 15px; }
   .prose table { font-size: 13.5px; }
   .prose th { background: #fff; border-bottom: 2px solid var(--ink); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-  .docs-toc > span { color: var(--ink); font: 700 11px var(--mono); letter-spacing: .1em; }
+  .docs-toc > span { color: var(--ink); font: 700 11px var(--sans); }
   .docs-toc a { font-size: 13px; line-height: 1.5; }
   .docs-toc nav { border-left: 1px solid var(--line); }
   .doc-pagination > a { padding: 22px; background: #fff; transition: border-color .2s, transform .2s, box-shadow .2s; }

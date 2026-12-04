@@ -47,11 +47,11 @@ const noteStyles: Array<[string, string, string]> = [
   ["checklist", "Checklist", "Actionable items"],
 ];
 const noteSamples: Record<string, string> = {
-  paper: "Remember to resize large uploads",
+  paper: "Confirm alert thresholds with the plant team",
   text: "Plain editable text",
   code: "dumbdiagrams validate",
-  callout: "ⓘ Thumbnails are generated async",
-  checklist: "☑ Upload\n☐ Resize\n☐ Serve",
+  callout: "ⓘ Readings are normalized before storage",
+  checklist: "☑ Ingest\n☐ Normalize\n☐ Alert",
 };
 const noteColours = ["#f7982c", "#f0531e", "#2f86d6", "#3a9d63", "#7a5cd6"];
 const exportFormats: Array<[string, string, string]> = [
@@ -425,7 +425,7 @@ export function mountStudioMock(root: HTMLElement) {
     // SVG and source are real files shipped with the site; the rest need the editor.
     const file = extension === "svg" ? root.dataset.svg : extension === "dgm" ? root.dataset.dgm : undefined;
     if (file) {
-      const link = h("a", { href: file, download: `image-thumbnail-pipeline.${extension}` }, ...content);
+      const link = h("a", { href: file, download: `factory-iot-telemetry.${extension}` }, ...content);
       link.addEventListener("click", () => {
         closeMenu();
         say(`Downloading the ${label} file.`);

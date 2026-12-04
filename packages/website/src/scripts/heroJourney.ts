@@ -224,7 +224,7 @@ journeys.forEach((journey) => {
         const markup = source
           .replace(
             /<svg\b([^>]*?)\swidth="\d+"\s+height="\d+"/,
-            '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS image thumbnail pipeline diagram" preserveAspectRatio="xMidYMid meet"',
+            '<svg$1 class="studio-diagram" role="img" aria-label="Rendered AWS factory IoT telemetry diagram" preserveAspectRatio="xMidYMid meet"',
           )
           .replace(
             /(<g id="edge-[^"]*" class="edge[^"]*">\s*)<path /g,

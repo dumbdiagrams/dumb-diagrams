@@ -33,17 +33,17 @@
   html body .route-clear .route-verdict { background: #fff1ea; border-color: #f7c9b3; }
   html body .route-verdict strong { font: 700 16px var(--sans); color: var(--ink); }
   html body .route-verdict p { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-soft); }
-  html body .route-verdict > span { display: grid; justify-items: end; font: 750 22px var(--mono); letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+  html body .route-verdict > span { display: grid; justify-items: end; font: 750 22px var(--sans); letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
   html body .route-verdict small { font: 700 11.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
 
   /* Cost breakdown: formula chips, then a four-up ledger */
   html body .formula { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 22px; background: var(--brand-paper); border-bottom: 1px solid var(--rule); }
-  html body .formula span { padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: 9px; background: #fff; font: 600 13.5px var(--mono); color: var(--ink); }
+  html body .formula span { padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: 9px; background: #fff; font: 600 13.5px var(--sans); color: var(--ink); }
   html body .formula b { color: var(--orange); font: 700 16px var(--sans); }
   html body .cost-ledger { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 18px 22px 22px; }
   html body .cost-ledger div { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-card); }
   html body .cost-ledger span { font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
-  html body .cost-ledger strong { font: 750 26px var(--mono); letter-spacing: -.03em; color: var(--ink); }
+  html body .cost-ledger strong { font: 750 26px var(--sans); letter-spacing: -.03em; color: var(--ink); }
   html body .cost-ledger .cost-total { border-color: #f7c9b3; background: #fff1ea; }
   html body .cost-ledger .cost-total strong { color: var(--x-keep); }
 
@@ -87,7 +87,7 @@
   html body .decision-flow span { display: none; }
   html body .decision-flow strong { margin: 0; font: 700 16px var(--sans); color: var(--ink); }
   html body .decision-flow small { font-size: 13.5px; line-height: 1.5; color: var(--text-soft); }
-  html body .strategy-rail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 22px 4px !important; background: none !important; font: 600 13px var(--mono); text-align: left; }
+  html body .strategy-rail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 22px 4px !important; background: none !important; font: 600 13px var(--sans); text-align: left; }
   html body .strategy-rail > * { padding: 7px 12px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper-card); color: var(--ink); }
   html body .strategy-rail b { padding: 0 6px 0 0; border: 0; background: none; font: 700 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
   html body .outcome-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px 22px !important; }
@@ -171,3 +171,5 @@
   html body .prose .swatch strong { font: 700 17px/1.2 var(--sans); letter-spacing: -.01em; color: inherit; }
   html body .prose .swatch code { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: 600 20px/1 var(--mono); letter-spacing: -.01em; color: inherit; opacity: .92; }
 }
+/* The result panel's heading is a plain label; only the source panel's file name stays monospace. */
+html body .diagram-panel-heading:has(a) > strong { font-family: var(--sans); }

@@ -1,0 +1,53 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/site';
+import articleSource from '../../content/blog/i-didnt-become-a-solutions-architect-to-move-rectangles.md?raw';
+import titleCard from '../../../../../article-assets/title-card.png?url';
+import authorPhoto from '../../../../editor/public/creator.jpg';
+import '../../styles/blog.css';
+
+const articlePath = 'blog/i-didnt-become-a-solutions-architect-to-move-rectangles/';
+const articleTitle = "I Didn't Become a Solutions Architect to Move Rectangles";
+const articleDescription = 'A practical account of why deterministic layout matters when an AI coding agent turns architecture notes into diagrams.';
+const words = articleSource.split('\n').filter((line) => !line.startsWith('![')).join(' ').split(/\s+/).filter(Boolean).length;
+const readingMinutes = Math.max(1, Math.round(words / 230));
+const structuredData = Astro.site ? {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: 'Dumb Diagrams blog',
+  url: new URL(url('blog/'), Astro.site).href,
+  blogPost: [{
+    '@type': 'BlogPosting',
+    headline: articleTitle,
+    description: articleDescription,
+    url: new URL(url(articlePath), Astro.site).href,
+    image: new URL(titleCard, Astro.site).href,
+  }],
+} : undefined;
+---
+
+<Base title="Blog" description="Stories and opinions about architecture diagrams, deterministic layout, and building with AI coding agents." structuredData={structuredData} blog>
+  <main id="main" class="blog-index section">
+    <header class="blog-index__header">
+      <p class="blog-kicker"><i aria-hidden="true"></i>Notes from the drawing board</p>
+      <h1>Blog<span class="blog-index__period">.</span></h1>
+      <p class="blog-index__lede">Stories about the systems we design, the diagrams we use to explain them, and the tools that help us get to a useful picture faster.</p>
+    </header>
+    <section class="blog-list" aria-labelledby="blog-list-title">
+      <h2 id="blog-list-title" class="sr-only">Articles</h2>
+      <a class="blog-card blog-card--featured" href={url(articlePath)}>
+        <div class="blog-card__media"><img src={titleCard} width="2400" height="1260" alt="A Dumb Diagrams social card alongside a rendered AWS factory IoT telemetry diagram." /></div>
+        <div class="blog-card__copy">
+          <p class="blog-kicker"><i aria-hidden="true"></i>Essay <span aria-hidden="true">·</span> {readingMinutes} min read</p>
+          <h2>{articleTitle}</h2>
+          <p>{articleDescription}</p>
+          <div class="blog-card__foot">
+            <span class="blog-card__author"><Image src={authorPhoto} width={28} height={28} densities={[1, 2]} format="webp" alt="" />Alex Sadowski</span>
+            <span class="blog-card__read u-link">Read the essay <span aria-hidden="true">→</span></span>
+          </div>
+        </div>
+      </a>
+    </section>
+  </main>
+</Base>

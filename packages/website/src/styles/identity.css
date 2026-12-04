@@ -156,7 +156,7 @@
   body .manifesto-head { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: end; gap: 32px clamp(32px, 6vw, 96px); }
   body .manifesto .eyebrow { margin-bottom: 20px; color: rgba(255,255,255,.75); font-size: 13px; }
   body .manifesto h2 { margin: 0; font-size: clamp(40px, 4vw, 58px); line-height: 1.04; letter-spacing: -.042em; color: #fff; }
-  body .manifesto h2 em { display: block; font: italic 400 1.12em/1.02 var(--serif); letter-spacing: -.015em; color: var(--orange); }
+  body .manifesto h2 em { display: block; font: inherit; letter-spacing: inherit; color: var(--orange); }
   body .manifesto-lede { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; padding-bottom: 6px; }
   body .manifesto-lede > p { margin: 0; max-width: 460px; font-size: 17px; line-height: 1.6; color: rgba(255,255,255,.8); }
   body .manifesto-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 clamp(24px, 3vw, 44px); }
@@ -193,7 +193,7 @@
   body .closing { position: relative; margin-bottom: 24px; padding: 64px 56px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; gap: 40px; }
   body .closing .eyebrow { color: rgba(255,255,255,.75); }
   body .closing h2 { margin: 18px 0 0; font-size: clamp(40px, 4.2vw, 60px); line-height: 1.02; color: #fff; }
-  body .closing h2 em { font: italic 400 1.12em/1 var(--serif); letter-spacing: -.015em; color: var(--orange); white-space: nowrap; }
+  body .closing h2 em { font: inherit; letter-spacing: inherit; color: var(--orange); white-space: nowrap; }
   body .closing-actions { display: flex; flex: none; gap: 10px; flex-wrap: nowrap; }
   body .closing > div:first-child { min-width: 0; }
   body .closing-cta { gap: 12px; justify-content: center; height: 48px; padding: 0 20px; background: var(--paper-card); color: var(--ink); border: 1px solid var(--paper-card); }

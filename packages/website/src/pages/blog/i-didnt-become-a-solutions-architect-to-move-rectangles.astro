@@ -32,8 +32,13 @@ for (const [filename, assetUrl] of Object.entries(assetUrls)) {
 }
 const examplesReadme = `${repository.replace(/\/$/, '')}/blob/main/examples/README.md`;
 articleBody = articleBody.replaceAll('(examples/README.md)', `(${examplesReadme})`);
-const markdown = await createMarkdownProcessor({ smartypants: false });
-const { code: articleHtml } = await markdown.render(articleBody);
+// Prose only: skip image lines so alt text does not inflate the estimate.
+const words = articleBody.split('\n').filter((line) => !line.startsWith('![')).join(' ').split(/\s+/).filter(Boolean).length;
+const readingMinutes = Math.max(1, Math.round(words / 230));
+const markdown = await createMarkdownProcessor({ smartypants: true });
+const { code: renderedHtml } = await markdown.render(articleBody);
+// Outbound links open in a new tab; the rest of the essay stays put.
+const articleHtml = renderedHtml.replace(/<a href="(https?:\/\/[^"]+)"/g, '<a href="$1" target="_blank" rel="noopener noreferrer"');
 const canonical = Astro.site ? new URL(url(`blog/${slug}/`), Astro.site).href : undefined;
 const structuredData = canonical ? {
   '@context': 'https://schema.org',
@@ -41,6 +46,7 @@ const structuredData = canonical ? {
   headline: title,
   author: { '@type': 'Person', name: author },
   description,
+  wordCount: words,
   mainEntityOfPage: canonical,
   image: new URL(titleCardPng, Astro.site).href,
   publisher: { '@type': 'Organization', name: 'Dumb Diagrams', url: new URL(url(), Astro.site).href },
@@ -48,11 +54,14 @@ const structuredData = canonical ? {
 ---
 
 <Base title={title} description={description} structuredData={structuredData} ogType="article" socialImage={titleCardPng} socialImageAlt="A Dumb Diagrams social card alongside a rendered AWS factory IoT telemetry diagram." blog>
+  <div class="blog-progress" aria-hidden="true"></div>
   <main id="main" class="blog-article" data-pagefind-body>
-    <div class="blog-article__crumb"><a href={url('blog/')}>Blog</a></div>
+    <nav class="blog-article__crumb" aria-label="Breadcrumb"><a href={url('blog/')}><span aria-hidden="true">←</span> All posts</a></nav>
     <article class="blog-article__layout">
       <header class="blog-article__header">
+        <p class="blog-kicker"><i aria-hidden="true"></i>Essay <span aria-hidden="true">·</span> {readingMinutes} min read</p>
         <h1>{title}</h1>
+        <p class="blog-article__dek">{description}</p>
         <div class="blog-byline">
           <Image src={authorPhoto} width={44} height={44} densities={[1, 2]} format="webp" alt="" loading="eager" />
           <div>
@@ -62,6 +71,15 @@ const structuredData = canonical ? {
         </div>
       </header>
       <div class="blog-prose" set:html={articleHtml} />
+      <footer class="blog-article__end">
+        <p class="blog-kicker"><i aria-hidden="true"></i>Try it yourself</p>
+        <h2>Turn your notes into a first draft.</h2>
+        <p>Install the CLI, point your coding agent at the generated instructions, and open the result in Studio. Free, open source, and nothing leaves your machine.</p>
+        <div class="blog-article__actions">
+          <a class="button" href={url('docs/quick-start/')}>Read the quick start <span aria-hidden="true">→</span></a>
+          <a class="u-link" href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio <span aria-hidden="true">↗</span></a>
+        </div>
+      </footer>
     </article>
   </main>
 </Base>

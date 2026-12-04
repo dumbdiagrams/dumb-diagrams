@@ -1,11 +1,21 @@
 ---
 title: Quick start
-description: Install the CLI, create a project, and open your first diagram in Studio.
+description: Two ways to start. Let a coding agent draft your first diagram, or build it by hand in Studio.
 seoTitle: Getting Started with Diagrams as Code
-seoDescription: Install the Dumb Diagrams CLI, create a diagram project, and open your first diagram in Studio.
+seoDescription: Create your first architecture diagram with Dumb Diagrams, either by asking your coding agent or by building it by hand in Studio.
 section: Start here
 order: 1
 ---
+import QuickStartModes from '../../components/docs/QuickStartModes.astro';
+
+Dumb Diagrams is AI-native: it's built so a coding agent can draft a clean diagram cheaply and reliably. But Studio is a full editor in its own right, so if you'd rather do it the analog way, homo sapiens are very welcome too.
+
+Both modes produce the same portable `.dgm` file, so you can mix them. Let an agent draft and finish by hand, or sketch by hand and ask an agent to extend it.
+
+<QuickStartModes />
+
+## Mode 1: with a coding agent
+
 You need **Node.js 24 or newer**. Check your version with `node --version`. The install command below uses npm, which comes with Node.js.
 
 Install `create-dumb-diagrams` once to add the `dumbdiagrams` command.
@@ -23,6 +33,18 @@ dumbdiagrams studio
 `init` asks for a project name and creates that folder in the current directory. Leave the name blank to use a timestamped folder. Open the new folder in your AI-enabled editor or coding agent, then give the agent your diagram prompt; the generated project instructions explain how to create the diagram. Once the agent creates a `.dgm` file, run `dumbdiagrams studio` to start the local visual editor, then choose **Open** to select the file. Opening Studio is a separate step from opening your AI editor. Keep Studio running while you work and stop it with `Ctrl+C`.
 
 Google Chrome is recommended for the smoothest Studio file workflow.
+
+## Mode 2: by hand in Studio
+
+No install and no agent needed. Open the [hosted Studio](https://studio.dumbdiagrams.com), where diagrams stay in your browser's storage and are never uploaded. If you'd rather work on `.dgm` files on disk, run `dumbdiagrams studio` from Mode 1 instead.
+
+1. **Add a boundary.** Open **Boundaries** in the left toolbar and drag one, such as **AWS Cloud**, onto the canvas. Pull a corner handle to make it bigger.
+2. **Add services.** Open **Resources**, search for a service, and drag its card onto the canvas. Drop it inside a boundary to put it there.
+3. **Group.** Select services with <kbd>Shift</kbd>+click and press <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>G</kbd>. Name the group in the Inspector on the right.
+4. **Connect.** Select a service, then drag from one of the dots around its icon to another service. Studio routes the arrow and re-routes it whenever you move something.
+5. **Save and export.** Press <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>S</kbd> to save a `.dgm` file, or use **Export** for SVG, PNG or PDF.
+
+The engine's rules apply here too: icons snap to the grid, arrows avoid icons and each other, and **Auto-fix** can repair crowded routes and positions. [Using Studio](../studio/) covers every panel and shortcut.
 
 ## What the project contains
 

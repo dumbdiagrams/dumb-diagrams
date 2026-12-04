@@ -13,14 +13,14 @@ import { approvedRun } from '../lib/examples.mjs';
 import '../styles/hero-journey.css';
 import '../styles/studio-mock.css';
 
-const heroBundle = resolve(approvedRun(), 'aws-medium-image-thumbnail-pipeline');
+const heroBundle = resolve(approvedRun(), 'aws-medium-factory-iot-telemetry');
 const prompt = readFileSync(resolve(heroBundle, 'user-prompt.md'), 'utf8').trimEnd();
 const source = readFileSync(resolve(heroBundle, 'diagram.dgm'), 'utf8').trimEnd();
 // Each source line carries its index so the editor can reveal them one after another.
 const lineIndex = [{ line(node: { properties: Record<string, unknown> }, line: number) { node.properties.style = `--i: ${line - 1}`; } }];
-const preview = readFileSync(resolve('public/diagrams/aws-medium-image-thumbnail-pipeline-preview.svg'), 'utf8');
+const preview = readFileSync(resolve('public/diagrams/aws-medium-factory-iot-telemetry-preview.svg'), 'utf8');
 const dimensions = preview.match(/<svg\b[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/);
-if (!dimensions) throw new Error('Missing Image thumbnail pipeline preview dimensions');
+if (!dimensions) throw new Error('Missing factory IoT telemetry preview dimensions');
 const previewWidth = Number(dimensions[1]);
 const previewHeight = Number(dimensions[2]);
 ---
@@ -73,7 +73,7 @@ const previewHeight = Number(dimensions[2]);
           <aside class="ide-agent" aria-label="Agent chat">
             <div class="ide-agent-head"><JourneyIcon name="spark" size={15} stroke={2} /> <strong>New agent</strong><span>auto</span></div>
             <div class="ide-prompt-card">
-              <div class="ide-prompt-label">Image thumbnail pipeline</div>
+              <div class="ide-prompt-label">Factory IoT telemetry</div>
               <pre class="ide-prompt" data-editor-prompt aria-label="Prompt sent to the coding agent">{prompt}</pre>
             </div>
             <ol class="ide-agent-steps" aria-label="What the agent does">
@@ -88,14 +88,14 @@ const previewHeight = Number(dimensions[2]);
     </section>
 
     <section id="journey-stage-studio" class="journey-stage-panel" role="tabpanel" aria-labelledby="journey-stage-tab-2" data-stage-panel="2" aria-hidden="true">
-      <div class="studio-window" role="group" aria-label="Interactive Dumb Diagrams Studio preview" data-svg={url('diagrams/aws-medium-image-thumbnail-pipeline.svg')} data-dgm={url('diagrams/aws-medium-image-thumbnail-pipeline.dgm')}>
+      <div class="studio-window" role="group" aria-label="Interactive Dumb Diagrams Studio preview" data-svg={url('diagrams/aws-medium-factory-iot-telemetry.svg')} data-dgm={url('diagrams/aws-medium-factory-iot-telemetry.dgm')}>
         <div class="studio-tabstrip">
           <span class="studio-brand"><Image src={logo} width={28} alt="" loading="lazy" decoding="async" /> <span class="dd-wordmark">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span></span>
-          <span class="studio-tabs"><button type="button" class="studio-tab" data-act="tab">Async docs</button><span class="studio-tab studio-tab-active">Image thumbnail pipeline</span><button type="button" class="studio-tab-new" data-act="new-tab" aria-label="New diagram"><JourneyIcon name="plus" size={14} /></button></span>
+          <span class="studio-tabs"><button type="button" class="studio-tab" data-act="tab">Async docs</button><span class="studio-tab studio-tab-active">Factory IoT telemetry</span><button type="button" class="studio-tab-new" data-act="new-tab" aria-label="New diagram"><JourneyIcon name="plus" size={14} /></button></span>
           <span class="studio-title-actions"><button type="button" data-act="theme" aria-label="Dark theme" aria-pressed="false"><JourneyIcon name="sun" size={16} /></button></span>
         </div>
         <div class="studio-toolbar">
-          <span class="studio-doc"><strong>Image thumbnail pipeline</strong><span class="studio-file-name">diagram.dgm</span></span>
+          <span class="studio-doc"><strong>Factory IoT telemetry</strong><span class="studio-file-name">diagram.dgm</span></span>
           <span class="studio-toolbar-spacer"></span>
           <span class="studio-pill studio-live"><i></i>Live</span>
           <span class="studio-pill studio-valid"><JourneyIcon name="check" size={13} stroke={2.4} />Valid</span>
@@ -115,7 +115,7 @@ const previewHeight = Number(dimensions[2]);
             <button type="button" class="studio-source-tool" data-tool="code" aria-label="Source" aria-pressed="false" title="Source"><JourneyIcon name="code" size={18} /></button>
           </div>
           <div class="studio-canvas">
-            <div class="studio-artboard"><img class="studio-diagram" data-studio-diagram src={url('diagrams/aws-medium-image-thumbnail-pipeline-preview.svg')} width={previewWidth} height={previewHeight} loading="lazy" alt="Rendered AWS image thumbnail pipeline diagram" /></div>
+            <div class="studio-artboard"><img class="studio-diagram" data-studio-diagram src={url('diagrams/aws-medium-factory-iot-telemetry-preview.svg')} width={previewWidth} height={previewHeight} loading="lazy" alt="Rendered AWS factory IoT telemetry diagram" /></div>
             <div class="studio-zoom"><button type="button" data-act="zoom-out" aria-label="Zoom out"><JourneyIcon name="minus" size={14} /></button><span class="studio-zoom-readout">100%</span><button type="button" data-act="zoom-in" aria-label="Zoom in"><JourneyIcon name="plus" size={14} /></button><button type="button" class="studio-zoom-fit" data-act="zoom-fit" aria-label="Fit to screen"><JourneyIcon name="fit" size={14} /></button></div>
           </div>
         </div>

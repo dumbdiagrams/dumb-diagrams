@@ -428,7 +428,7 @@ test('architecture-as-code metadata, structured data, and production rendering s
   assert.match(html, /<meta name="description" content="Create architecture diagrams as code with your coding agent\. Automatic layout, local visual editing, and SVG, PNG or PDF exports\. Free and open source\."/);
   assert.match(html, /<h1 id="hero-title">A little opinionated\.<br\s*\/?><span>A lot clearer<span class="hero-period">\.<\/span><\/span><\/h1>/);
   assert.match(html, /Architecture diagrams as code for AI coding agents\. Plus, a butter-smooth, opinionated Studio for humans/);
-  assert.match(html, /Or skip the LLM and do it yourself\. <em>Beautifully\.<\/em>/);
+  assert.match(html, /Rather drag the boxes yourself\? <em>Fair enough\.<\/em>/);
   assert.match(html, /LLM-first architecture diagrams/);
   assert.match(html, /dumb<span class="dd-wordmark__light">diagrams<\/span>/);
   assert.match(html, /No, but that’s how we mean it to be used/);
@@ -623,7 +623,7 @@ test('terminal fallback contains the real CLI banner and runnable package comman
 
 test('hero journey preserves the canonical CLI, agent prompt, and Studio result', async () => {
   const html = await readFile(join(dist, 'index.html'), 'utf8');
-  const prompt = await readFile(join(approvedRun(), 'aws-medium-image-thumbnail-pipeline/user-prompt.md'), 'utf8');
+  const prompt = await readFile(join(approvedRun(), 'aws-medium-factory-iot-telemetry/user-prompt.md'), 'utf8');
   const escapedPrompt = prompt.trimEnd().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   assert.match(html, /data-hero-journey/);
   assert.match(html, /Create project/);
@@ -632,7 +632,7 @@ test('hero journey preserves the canonical CLI, agent prompt, and Studio result'
   assert.match(html, /Open project with agent/);
   assert.ok(html.includes(escapedPrompt), 'agent stage contains the canonical prompt');
   assert.match(html, /data-terminal-final="true"/);
-  assert.match(html, /aws-medium-image-thumbnail-pipeline-preview\.svg/);
+  assert.match(html, /data-studio-diagram[^>]*src="[^"]*aws-medium-factory-iot-telemetry-preview\.svg"/);
   assert.match(html, /width="\d+" height="\d+" loading="lazy"/);
   assert.match(html, /aria-live="polite"/);
 });

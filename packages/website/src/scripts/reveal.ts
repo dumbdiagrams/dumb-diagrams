@@ -63,6 +63,16 @@ else {
     .forEach((element) => observer.observe(element));
 }
 
+// Demo videos play only while on screen, and never for people who asked for less motion.
+if (!reduced.matches) {
+  const watch = new IntersectionObserver((entries) =>
+    entries.forEach(({ target, isIntersecting }) =>
+      isIntersecting ? (target as HTMLVideoElement).play().catch(() => {}) : (target as HTMLVideoElement).pause(),
+    ),
+  );
+  document.querySelectorAll("video[data-autoplay]").forEach((video) => watch.observe(video));
+}
+
 reduced.addEventListener("change", () => {
   if (reduced.matches) {
     root.classList.remove("motion-ok");
