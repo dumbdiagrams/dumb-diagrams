@@ -1,0 +1,128 @@
+---
+import { routePathBaseCost, ROUTE_PATH_COSTS } from '@dumb-diagrams/runtime/route';
+// Same scenario as the routing docs, scored by the real cost model (docs-scale coordinates).
+const clear = routePathBaseCost([{ x: 0, y: 0 }, { x: 0, y: -40 }, { x: 160, y: -40 }, { x: 160, y: 0 }]);
+const straight = routePathBaseCost([{ x: 0, y: 0 }, { x: 160, y: 0 }]);
+const crossing = straight.score + ROUTE_PATH_COSTS.crossing;
+const fmt = (n: number) => n.toLocaleString('en-US');
+const bendCost = clear.bends * ROUTE_PATH_COSTS.bend;
+const detourCost = clear.excessLength * ROUTE_PATH_COSTS.excessLengthMultiplier;
+---
+<figure class="engine-exhibit" data-engine-exhibit aria-labelledby="engine-exhibit-title">
+  <figcaption>
+    <span id="engine-exhibit-title" class="engine-exhibit__title">How the engine picks a route</span>
+    <button type="button" class="engine-exhibit__replay" data-exhibit-replay hidden aria-label="Replay the routing example"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Replay</button>
+  </figcaption>
+  <p class="engine-exhibit__brief">Connect <b>Client</b> to <b>Storage</b>. A <b>Worker</b> sits in the way and <b>Queue → Worker</b> is already drawn. The engine scores each candidate and keeps the cheapest.</p>
+  <div class="engine-board">
+    <svg viewBox="0 0 560 284" role="img" aria-label="Three candidate routes from Client to Storage. Route 1 runs through the Worker and is rejected. Route 2 goes straight across but crosses the Queue to Worker connection, so it costs far more. Route 3 goes over the top with two bends, avoids both, and is kept.">
+      <defs>
+        <marker id="ex-arrow" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#163964" /></marker>
+        <marker id="ex-arrow-keep" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" refX="9" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#f0531e" /></marker>
+        <marker id="ex-arrow-dim" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#8b9bb0" /></marker>
+        <marker id="ex-arrow-bad" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#d64545" /></marker>
+      </defs>
+
+      <g class="ex-node" transform="translate(24 128)"><rect width="96" height="44" rx="8" /><rect class="ex-icon" x="8" y="8" width="28" height="28" rx="6" fill="#3b48cc" /><path class="ex-glyph" d="M15 15h14v10H15zM20 29h4M22 25v4" /><text x="44" y="27">Client</text></g>
+      <g class="ex-node" transform="translate(232 52)"><rect width="96" height="44" rx="8" /><rect class="ex-icon" x="8" y="8" width="28" height="28" rx="6" fill="#e7157b" /><path class="ex-glyph" d="M15 17h14M15 22h14M15 27h14" /><text x="44" y="27">Queue</text></g>
+      <g class="ex-node ex-node--obstacle" transform="translate(232 214)"><rect width="96" height="44" rx="8" /><rect class="ex-icon" x="8" y="8" width="28" height="28" rx="6" fill="#ed7100" /><path class="ex-glyph" d="M17 28l5-13 5 13M18.8 24h6.4" /><text x="44" y="27">Worker</text></g>
+      <g class="ex-node" transform="translate(440 128)"><rect width="96" height="44" rx="8" /><rect class="ex-icon" x="8" y="8" width="28" height="28" rx="6" fill="#7aa116" /><path class="ex-glyph" d="M15 16c0-2 14-2 14 0v12c0 2-14 2-14 0zM15 16c0 2 14 2 14 0" /><text x="44" y="27">Storage</text></g>
+
+      <path class="ex-existing" d="M280 96V212" marker-end="url(#ex-arrow)" />
+
+      <g class="ex-candidate ex-candidate--blocked" data-candidate="1">
+        <path class="ex-path" pathLength="1" d="M72 174V238H488V176" marker-end="url(#ex-arrow-bad)" />
+        <g class="ex-badge" transform="translate(150 238)"><circle r="10" /><text y="4">1</text></g>
+        <g class="ex-hit" transform="translate(232 238)"><circle r="13" /><path d="M-5 -5l10 10M5 -5l-10 10" /></g>
+      </g>
+      <g class="ex-candidate ex-candidate--crossing" data-candidate="2">
+        <path class="ex-path" pathLength="1" d="M122 150H438" marker-end="url(#ex-arrow-dim)" />
+        <g class="ex-badge" transform="translate(190 150)"><circle r="10" /><text y="4">2</text></g>
+        <g class="ex-hit" transform="translate(280 150)"><circle r="12" /><path d="M-4.5 -4.5l9 9M4.5 -4.5l-9 9" /></g>
+      </g>
+      <g class="ex-candidate ex-candidate--kept" data-candidate="3">
+        <path class="ex-path" pathLength="1" d="M72 126V24H488V124" marker-end="url(#ex-arrow-keep)" />
+        <g class="ex-badge" transform="translate(170 24)"><circle r="10" /><text y="4">3</text></g>
+      </g>
+
+    </svg>
+  </div>
+  <ol class="engine-ledger">
+    <li data-row="1">
+      <span class="ledger-num">1</span>
+      <span class="ledger-copy"><b>Underneath</b><small>Runs through the Worker. Paths may not cross a service.</small></span>
+      <span class="ledger-score ledger-score--bad">Rejected</span>
+    </li>
+    <li data-row="2">
+      <span class="ledger-num">2</span>
+      <span class="ledger-copy"><b>Straight across</b><small>Shortest, but crosses Queue → Worker: +{fmt(ROUTE_PATH_COSTS.crossing)}</small></span>
+      <span class="ledger-score" data-score={crossing}>{fmt(crossing)}</span>
+    </li>
+    <li data-row="3" class="is-kept">
+      <span class="ledger-num">3</span>
+      <span class="ledger-copy"><b>Over the top</b><small>{clear.bends} bends {fmt(bendCost)} · length {fmt(clear.length)} · detour {fmt(detourCost)}</small></span>
+      <span class="ledger-score" data-score={clear.score}>{fmt(clear.score)}<em>kept</em></span>
+    </li>
+  </ol>
+  <p class="engine-exhibit__foot">Lowest score wins: a crossing costs as much as hundreds of bends, so the clean detour beats the short line.</p>
+</figure>
+<style>
+  .engine-exhibit { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto; align-content: center; grid-template-areas: "board cap" "board brief" "board ledger" "board foot"; align-items: start; padding: 18px; --ex-navy: #163964; margin: 0; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: rgba(8,21,37,.4); overflow: hidden; }
+  .engine-exhibit figcaption { grid-area: cap; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 0 24px; }
+  .engine-exhibit__title { color: var(--brand-orange); font: 650 13px var(--sans); letter-spacing: .01em; }
+  .engine-exhibit__replay { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 7px; background: transparent; color: #d5dfeb; font: 600 12px var(--sans); transition: background .2s, border-color .2s; }
+  .engine-exhibit__brief { grid-area: brief; margin: 8px 0 14px 24px; color: #b6c6da; font-size: 13.5px; line-height: 1.55; }
+  .engine-exhibit__brief b { color: #fff; font-weight: 600; }
+
+  /* The board mirrors Studio's artboard: white card with the 24/120px line grid. */
+  .engine-board { grid-area: board; align-self: stretch; display: grid; align-items: center; margin: 0; border-radius: 10px; background-color: #fff; background-image: linear-gradient(to right, #ddd3c733 1px, transparent 1px), linear-gradient(to bottom, #ddd3c733 1px, transparent 1px), linear-gradient(to right, #ddd3c755 1px, transparent 1px), linear-gradient(to bottom, #ddd3c755 1px, transparent 1px); background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px; box-shadow: 0 16px 40px -18px rgba(0,0,0,.55); }
+  .engine-board svg { display: block; width: 100%; height: auto; }
+  .ex-node rect:first-child { fill: #fff; stroke: #cfd8e3; stroke-width: 1.2; }
+  .ex-glyph { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ex-node text { fill: #1d2b3d; font: 600 12.5px var(--sans); }
+  .ex-node--obstacle rect:first-child { transition: stroke .3s, fill .3s; }
+  .ex-existing { fill: none; stroke: var(--ex-navy); stroke-width: 1.6; }
+  .ex-path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .ex-candidate--blocked .ex-path { stroke: #d64545; stroke-dasharray: .011 .011; } /* pathLength=1 units */
+  .ex-candidate--crossing .ex-path { stroke: #8b9bb0; }
+  .ex-candidate--kept .ex-path { stroke: #f0531e; stroke-width: 2.6; }
+  .ex-badge circle { fill: var(--ex-navy); }
+  .ex-candidate--blocked .ex-badge circle { fill: #d64545; }
+  .ex-candidate--crossing .ex-badge circle { fill: #8b9bb0; }
+  .ex-candidate--kept .ex-badge circle { fill: #f0531e; }
+  .ex-badge text { fill: #fff; font: 700 11px var(--sans); text-anchor: middle; }
+  .ex-hit circle { fill: #fff; stroke-width: 1.8; }
+  .ex-hit path { fill: none; stroke-width: 2; stroke-linecap: round; }
+  .ex-candidate--blocked .ex-hit :is(circle, path) { stroke: #d64545; }
+  .ex-candidate--crossing .ex-hit :is(circle, path) { stroke: #e0a100; }
+
+  .engine-ledger { grid-area: ledger; display: grid; gap: 2px; margin: 0 0 0 24px; padding: 6px 0; list-style: none; border-top: 1px solid rgba(255,255,255,.1); }
+  .engine-ledger li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 8px; color: #b6c6da; transition: background .4s var(--motion-ease), opacity .4s var(--motion-ease); }
+  .ledger-num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #8b9bb0; color: #fff; font: 700 11px var(--sans); }
+  [data-row="1"] .ledger-num { background: #d64545; }
+  [data-row="3"] .ledger-num { background: #f0531e; }
+  .ledger-copy { display: grid; gap: 1px; min-width: 0; }
+  .ledger-copy b { color: #fff; font-size: 14px; font-weight: 600; }
+  .ledger-copy small { font-size: 12.5px; line-height: 1.4; color: #93a7bf; }
+  .ledger-score { font: 600 13px var(--mono); color: #d5dfeb; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ledger-score--bad { color: #f08a8a; }
+  .ledger-score em { margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: #f0531e; color: #fff; font: 700 11px var(--sans); font-style: normal; }
+  .engine-ledger .is-kept { background: rgba(240,83,30,.12); box-shadow: inset 0 0 0 1px rgba(240,83,30,.35); }
+  .engine-ledger .is-kept .ledger-score { color: #ffb48f; }
+  .engine-exhibit__foot { grid-area: foot; margin: 0 0 0 24px; padding: 8px 0 0; color: #93a7bf; font-size: 12.5px; line-height: 1.5; }
+
+  /* Played sequence (scripted): each candidate draws in turn, then the losers fade. */
+  [data-armed] .ex-candidate, [data-armed] .engine-ledger li { opacity: 0; }
+  [data-armed] .ex-path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  [data-armed] .ex-candidate:not(.is-drawn) .ex-path { marker-end: none; }
+  [data-armed] .ex-candidate--blocked.is-drawn .ex-path { stroke-dasharray: .011 .011; }
+  [data-armed] .ex-candidate:is(.is-on, .is-drawn) { opacity: 1; }
+  [data-armed] .ex-candidate.is-faded { opacity: .42; transition: opacity .6s var(--motion-ease); }
+  [data-armed] .engine-ledger li.is-on { opacity: 1; }
+  [data-armed] .engine-ledger li.is-faded { opacity: .72; }
+  [data-armed] .engine-ledger li.is-kept:not(.is-final) { background: transparent; box-shadow: none; }
+  [data-armed] .engine-ledger li.is-kept:not(.is-final) em { opacity: 0; }
+  .ex-node--obstacle.is-hit rect:first-child { stroke: #d64545; fill: #fdecec; }
+  @media (max-width: 900px) { .engine-exhibit { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "cap" "brief" "board" "ledger" "foot"; padding: 14px; } .engine-exhibit figcaption, .engine-exhibit__brief, .engine-ledger, .engine-exhibit__foot { margin-left: 0; padding-left: 0; } .engine-exhibit__brief { margin-bottom: 14px; } .engine-ledger { margin-top: 12px; } }
+  @media (max-width: 560px) { .engine-ledger li { gap: 10px; } .ledger-copy small { font-size: 11.5px; } }
+</style>

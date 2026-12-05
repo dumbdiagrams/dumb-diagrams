@@ -5,6 +5,8 @@ import Search from '../../components/Search.astro';
 import { orderDocs, sections, url, repository } from '../../lib/site';
 import '../../styles/docs.css';
 import '../../styles/docs-visuals.css';
+import '../../styles/docs-identity.css';
+import '../../styles/docs-exhibits.css';
 export async function getStaticPaths() {
   return (await getCollection('docs')).map(entry => ({ params: { slug: entry.id === 'index' ? undefined : entry.id }, props: { entry } }));
 }
@@ -31,14 +33,14 @@ const structuredData = Astro.site ? {
   <div class="docs-layout">
     <aside class="docs-sidebar" aria-label="Documentation navigation">
       <details class="docs-navigation" open><summary>Explore the docs <span aria-hidden="true">↓</span></summary><nav>{sections.map(section => <div class="nav-group"><h2>{section}</h2>{allDocs.filter(doc => doc.data.section === section).map(doc => <a href={docUrl(doc.id)} aria-current={doc.id === entry.id ? 'page' : undefined}>{doc.data.title}</a>)}</div>)}</nav></details>
-      <div class="sidebar-note"><span class="mono">SOURCE YOU CAN REVIEW</span><p>Start with the system, then draw the diagram.</p><a href={url('llms.txt')}>Agent reference ↗</a></div>
+      <div class="sidebar-note"><strong>Source you can review</strong><p>Start with the system, then draw the diagram.</p><a href={url('llms.txt')}>Agent reference ↗</a></div>
     </aside>
     <main id="main" class="doc-main" data-pagefind-body>
-      <header class="doc-header"><span class="eyebrow">{entry.data.section}</span><h1 data-pagefind-meta="title">{entry.data.title}</h1><p>{entry.data.description}</p></header>
+      <header class="doc-header"><p class="eyebrow"><i></i><span data-pagefind-meta="section">{entry.data.section}</span></p><h1 data-pagefind-meta="title">{entry.data.title}</h1><p>{entry.data.description}</p></header>
       <article class="prose"><Content /></article>
       {repository && <div class="doc-source" data-pagefind-ignore><a href={`${repository.replace(/\/$/, '')}/blob/main/packages/website/src/content/docs/${entry.id}.${sourceExtension}`}>Edit this page ↗</a></div>}
       <nav class="doc-pagination" aria-label="More documentation" data-pagefind-ignore>{previous ? <a href={docUrl(previous.id)}><span>← Previous</span><strong>{previous.data.title}</strong></a> : <div />}{next && <a href={docUrl(next.id)}><span>Next →</span><strong>{next.data.title}</strong></a>}</nav>
     </main>
-    <aside class="docs-toc" aria-label="On this page"><span class="mono">ON THIS PAGE</span><nav>{headings.filter(heading => heading.depth === 2).map(heading => <a href={`#${heading.slug}`}>{heading.text}</a>)}</nav><a class="toc-top" href="#main">Back to top ↑</a></aside>
+    <aside class="docs-toc" aria-label="On this page"><span class="toc-title">On this page</span><nav>{headings.filter(heading => heading.depth === 2).map(heading => <a href={`#${heading.slug}`}>{heading.text}</a>)}</nav><a class="toc-top" href="#main">Back to top ↑</a></aside>
   </div>
 </Base>

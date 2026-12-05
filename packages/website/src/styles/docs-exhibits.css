@@ -1,0 +1,175 @@
+/* Docs showcases: the same language as the homepage routing exhibit.
+   Rounded cards, Studio's line-grid board, 13px+ type, orange for the kept choice, red for rejected. */
+@layer pages {
+  html body .mechanic-figure { --x-red: #d64545; --x-grey: #8b9bb0; --x-keep: #f0531e; margin: 32px 0; overflow: hidden; border-radius: 16px; box-shadow: 0 1px 0 rgba(17,45,81,.04), 0 18px 40px -28px rgba(17,45,81,.35); }
+  html body .mechanic-figure .figure-heading { padding: 18px 22px; }
+  html body .mechanic-figure .figure-heading h3 { font-size: 20px; }
+  html body .mechanic-figure > figcaption { font-size: 13.5px; line-height: 1.55; color: var(--text-soft); background: var(--brand-paper); }
+
+  /* Tabs: one pill row, numbered chip + label */
+  html body .route-controls, html body .quality-controls { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding: 14px 22px; }
+  html body .route-controls button, html body .quality-controls button { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; min-height: 46px; padding: 0 14px; border: 1px solid var(--rule-strong); border-radius: 10px; background: var(--paper-card); color: var(--ink); font: 650 14px var(--sans); box-shadow: none; transition: background .2s, border-color .2s, color .2s; }
+  html body .route-controls button span, html body .quality-controls button span { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--tint, #eef1f5); color: var(--text-soft); font: 800 11.5px var(--sans); letter-spacing: 0; }
+  html body .route-controls button[aria-selected="true"], html body .quality-controls button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: none; }
+  html body .route-controls button[aria-selected="true"] span, html body .quality-controls button[aria-selected="true"] span { background: var(--orange); color: var(--brand-navy-deep); }
+
+  /* Route board */
+  html body .route-panel svg { display: block; width: calc(100% - 44px); height: auto; margin: 18px 22px 0; border: 1px solid var(--rule); border-radius: 12px; background-color: #fff; background-image: linear-gradient(to right, #ddd3c733 1px, transparent 1px), linear-gradient(to bottom, #ddd3c733 1px, transparent 1px), linear-gradient(to right, #ddd3c755 1px, transparent 1px), linear-gradient(to bottom, #ddd3c755 1px, transparent 1px); background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px; }
+  html body .diagram-node rect { fill: #fff; stroke: #cfd8e3; stroke-width: 1.2; rx: 10px; filter: drop-shadow(0 3px 6px rgba(17,45,81,.08)); }
+  html body .diagram-node text { fill: #1d2b3d; font: 650 12.5px var(--sans); text-anchor: middle; }
+  html body .obstacle-node rect { stroke: #e9a38f; fill: #fff6f2; stroke-dasharray: none; }
+  html body .existing-path { stroke: #163964; stroke-width: 1.8; stroke-dasharray: none; }
+  html body .existing-dot { fill: #163964; }
+  html body .rejected-path { stroke: var(--x-red); stroke-width: 2; stroke-dasharray: 5 5; }
+  html body .costly-path { stroke: var(--x-grey); stroke-width: 2.2; }
+  html body .clear-path { stroke: var(--x-keep); stroke-width: 2.8; }
+  html body .route-panel marker path { fill: currentColor; }
+  html body .route-blocked marker path { fill: var(--x-red); }
+  html body .route-crossing marker path { fill: var(--x-grey); }
+  html body .route-clear marker path { fill: var(--x-keep); }
+  html body .crossing-mark { fill: #fff; stroke: #e0a100; stroke-width: 2; }
+  html body .route-verdict { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 22px 22px; padding: 14px 16px; border-radius: 12px; background: var(--brand-paper); border: 1px solid var(--rule); }
+  html body .route-blocked .route-verdict { background: #fdecec; border-color: #f2c4c4; }
+  html body .route-clear .route-verdict { background: #fff1ea; border-color: #f7c9b3; }
+  html body .route-verdict strong { font: 700 16px var(--sans); color: var(--ink); }
+  html body .route-verdict p { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-soft); }
+  html body .route-verdict > span { display: grid; justify-items: end; font: 750 22px var(--sans); letter-spacing: -.02em; color: var(--ink); white-space: nowrap; }
+  html body .route-verdict small { font: 700 11.5px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
+
+  /* Cost breakdown: formula chips, then a four-up ledger */
+  html body .formula { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 22px; background: var(--brand-paper); border-bottom: 1px solid var(--rule); }
+  html body .formula span { padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: 9px; background: #fff; font: 600 13.5px var(--sans); color: var(--ink); }
+  html body .formula b { color: var(--orange); font: 700 16px var(--sans); }
+  html body .cost-ledger { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 18px 22px 22px; }
+  html body .cost-ledger div { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-card); }
+  html body .cost-ledger span { font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
+  html body .cost-ledger strong { font: 750 26px var(--sans); letter-spacing: -.03em; color: var(--ink); }
+  html body .cost-ledger .cost-total { border-color: #f7c9b3; background: #fff1ea; }
+  html body .cost-ledger .cost-total strong { color: var(--x-keep); }
+
+  /* Quality comparison */
+  html body .quality-panel { padding: 20px 22px; }
+  html body .quality-panel .panel-context { margin: 0 0 14px; font: 700 15px var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+  html body .candidate-thumbnails { gap: 12px; margin-bottom: 14px; }
+  html body .candidate-card { display: grid; gap: 6px; padding: 16px 18px; }
+  html body .candidate-card > strong { font: 800 11.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+  html body .decision-label { font: 800 11px var(--sans); letter-spacing: .05em; }
+  html body .candidate-card { border-radius: 12px; }
+  html body .candidate-card > span { font: 700 13px var(--sans); letter-spacing: 0; text-transform: none; }
+  html body .candidate-finding { font-size: 14px; line-height: 1.5; }
+  html body .tuple-table { border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+  html body .tuple-table span, html body .tuple-table strong { font-size: 13.5px; }
+  html body .tuple-head span { font: 700 12.5px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
+  html body .quality-verdict { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #fff1ea; border: 1px solid #f7c9b3; font-size: 15px; line-height: 1.5; color: var(--ink); }
+  html body .quality-verdict span { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--x-keep); color: #fff; font: 800 13px var(--sans); }
+
+  /* Layout cutaway + comparison */
+  html body .layout-cutaway { margin: 18px 22px 0; padding: 22px; border: 1px solid var(--rule); border-radius: 12px; background-color: #fff; background-image: linear-gradient(to right, #ddd3c733 1px, transparent 1px), linear-gradient(to bottom, #ddd3c733 1px, transparent 1px); background-size: 24px 24px; }
+  html body .cutaway-boundary, html body .cutaway-region, html body .cutaway-app, html body .resource-obstacle { border-radius: 12px; }
+  html body .cutaway-label, html body .measure { padding: 3px 8px; border-radius: 6px; font: 700 12px var(--sans); letter-spacing: 0; text-transform: none; }
+  html body .resource-icon { border-radius: 8px; font: 800 12px var(--sans); }
+  html body .resource-obstacle strong { font: 700 14px var(--sans); }
+  html body .layout-comparison { margin: 14px 22px 22px; gap: 12px; border: 0; background: none; }
+  html body .layout-comparison section, html body .layout-comparison section + section { padding: 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-card); }
+  html body .layout-comparison section > span:first-child { display: inline-block; margin-bottom: 10px; font: 700 12.5px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
+  html body .layout-comparison p { margin: 12px 0 0; font-size: 14px; line-height: 1.55; }
+  html body .mini-flow { gap: 10px; }
+  html body .mini-flow i { padding: 7px 10px; border: 1px solid var(--rule-strong); border-radius: 8px; background: #fff; font: 600 12px var(--sans); font-style: normal; color: var(--ink); }
+  html body .mini-flow-pin i:nth-child(2) { border-color: var(--x-keep); background: #fff1ea; }
+
+  /* Auto-fix: stepper cards, strategy chips, outcome pills */
+  html body .decision-flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px !important; padding: 22px 22px 8px !important; margin: 0 !important; background: none !important; list-style: none; counter-reset: step; }
+  html body .decision-flow li { position: relative; display: grid; align-content: start; gap: 8px; min-height: 0; padding: 16px !important; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-card) !important; counter-increment: step; }
+  html body .decision-flow li::before { content: counter(step); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font: 800 12px var(--sans); }
+  html body .decision-flow li::after, html body .decision-flow li:nth-child(3)::after, html body .decision-flow li:last-child::after { content: none !important; }
+  html body .decision-flow li:last-child { border-color: #f7c9b3; background: #fff1ea !important; }
+  html body .decision-flow li:last-child::before { background: var(--x-keep); }
+  html body .decision-flow span { display: none; }
+  html body .decision-flow strong { margin: 0; font: 700 16px var(--sans); color: var(--ink); }
+  html body .decision-flow small { font-size: 13.5px; line-height: 1.5; color: var(--text-soft); }
+  html body .strategy-rail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 22px 4px !important; background: none !important; font: 600 13px var(--sans); text-align: left; }
+  html body .strategy-rail > * { padding: 7px 12px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--paper-card); color: var(--ink); }
+  html body .strategy-rail b { padding: 0 6px 0 0; border: 0; background: none; font: 700 13px var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-soft); }
+  html body .outcome-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px 22px !important; }
+  html body .outcome-strip span { padding: 8px 14px; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--brand-paper); color: var(--text-soft); font: 650 13.5px var(--sans); }
+  html body .outcome-strip .outcome-good { border-color: #b7dcc7; background: #e3f1ea; color: var(--go); }
+  html body .outcome-strip .outcome-stop { border-color: #f2c4c4; background: #fdecec; color: var(--x-red); }
+
+  /* Pipeline rail: bigger sketch cards on one tidy row */
+  html body .pipeline-controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  html body .pipeline-controls button { justify-content: center; font-size: 13.5px; }
+  html body .source-sheet, html body .output-sheet, html body .stage-machine { width: min(200px, 28%); height: 120px; font-size: 13px; }
+  html body .figure-facts dt { font-size: 13px; }
+  html body .figure-facts dd { font-size: 15.5px; }
+}
+@layer responsive {
+  @media (max-width: 760px) {
+    html body .cost-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    html body .decision-flow { grid-template-columns: 1fr; }
+    html body .outcome-strip, html body .strategy-rail { padding-inline: 16px !important; }
+    html body .route-controls, html body .quality-controls { grid-auto-flow: row; grid-auto-columns: auto; }
+    html body .pipeline-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html body .route-verdict { flex-direction: column; align-items: flex-start; }
+    html body .route-verdict > span { justify-items: start; }
+  }
+}
+
+/* Source panel: the editor scrolls both ways; the code block no longer clips it. */
+@layer pages {
+  html body .diagram-source-editor { overflow: auto; overscroll-behavior: contain; }
+  html body .diagram-source-editor .code-figure { overflow: visible; width: max-content; min-width: 100%; }
+  html body .diagram-source-editor pre { overflow: visible; width: max-content; min-width: 100%; font-size: 12px; line-height: 1.7; }
+  html body .diagram-source-editor:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+}
+@layer pages {
+  html body .diagram-workspace { align-items: start; }
+  html body .diagram-source-editor { height: 360px; }
+  html body .diagram-preview-canvas { min-height: 0; height: 100%; padding: 12px; }
+  html body .diagram-preview-canvas img { max-height: none; }
+}
+@layer responsive {
+  @container (max-width: 44rem) { html body .diagram-preview-canvas { min-height: 0; } html body .diagram-source-editor { height: 300px; } }
+}
+
+/* Source-to-diagram figure: homepage night source pane, numbered chips, sentence-case labels. */
+@layer pages {
+  html body .diagram-asset .figure-kicker { margin-bottom: 6px; font: 700 13px/1.4 var(--sans); letter-spacing: 0; color: var(--text-soft); }
+  html body .diagram-asset .figure-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  html body .diagram-asset .figure-chip { height: 34px; padding: 0 12px; border: 1px solid var(--rule-strong); border-radius: 7px; background: var(--paper-card); color: var(--ink); font: 700 12.5px var(--sans); text-decoration: none; }
+  html body .diagram-source-panel, html body .diagram-output-panel { border-color: var(--rule); border-radius: 10px; background: var(--paper-card); }
+  html body .diagram-source-panel { border-color: #22364d; background: var(--night); color: #dfe6ee; }
+  html body .diagram-panel-heading { gap: 10px; min-height: 46px; padding: 0 14px; border-color: var(--rule); }
+  html body .diagram-source-panel .diagram-panel-heading { border-color: #ffffff1f; }
+  html body .diagram-asset .diagram-panel-heading > span, html body .diagram-process span { display: flex; align-items: center; flex: none; gap: 8px; font: 700 13px var(--sans); letter-spacing: 0; color: var(--ink); }
+  html body .diagram-asset .diagram-source-panel .diagram-panel-heading > span { color: #fff; }
+  html body .diagram-asset .diagram-panel-heading b, html body .diagram-process b { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--orange); color: var(--brand-navy-deep); font: 800 11.5px var(--sans); }
+  html body .diagram-panel-heading > strong { font: 500 11.5px var(--mono); color: var(--text-soft); }
+  html body .diagram-source-panel .diagram-panel-heading > strong { color: #9fb0c6; }
+  html body .diagram-asset .diagram-panel-heading > a { flex: none; font-size: 12.5px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  html body .diagram-asset .diagram-source-editor { scrollbar-color: #2a4261 transparent; }
+  html body .diagram-asset .diagram-source-editor pre { background: transparent !important; color: #dfe6ee; }
+  html body .diagram-panel-note { padding: 10px 14px; border-color: var(--rule); font-size: 12.5px; color: var(--text-soft); }
+  html body .diagram-source-panel .diagram-panel-note { border-color: #ffffff1f; color: #9fb0c6; }
+  html body .diagram-transform { align-self: center; color: var(--ink); }
+  html body .diagram-transform span { font: 700 12px var(--sans); letter-spacing: 0; color: var(--text-soft); }
+  html body .diagram-process { gap: 8px; margin: 0 24px 22px; border: 0; background: none; }
+  html body .diagram-process > div { padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-card); }
+  html body .diagram-process > div:last-child { border-right: 1px solid var(--rule); }
+  html body .prose .diagram-process p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text-soft); }
+}
+@layer responsive {
+  @container (max-width: 44rem) {
+    html body .diagram-process { grid-template-columns: 1fr; margin: 0 16px 16px; }
+    html body .diagram-transform span { writing-mode: horizontal-tb; transform: none; }
+  }
+}
+
+/* Brand swatches: plain, larger type, no chip borders, one shared left edge. */
+@layer pages {
+  html body .brand-swatches { border-radius: 14px; overflow: hidden; }
+  html body .swatch { min-height: 132px; padding: 20px 22px; align-items: flex-start; gap: 8px; text-align: left; }
+  html body .prose .swatch strong { font: 700 17px/1.2 var(--sans); letter-spacing: -.01em; color: inherit; }
+  html body .prose .swatch code { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: 600 20px/1 var(--mono); letter-spacing: -.01em; color: inherit; opacity: .92; }
+}
+/* The result panel's heading is a plain label; only the source panel's file name stays monospace. */
+html body .diagram-panel-heading:has(a) > strong { font-family: var(--sans); }

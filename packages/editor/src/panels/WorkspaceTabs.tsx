@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { numberDuplicates } from "../model/number-duplicates";
 import type { WorkspaceTab } from "../state/workspace";
-import { IconClose, IconPlus } from "../ui/icons";
+import { IconClose, IconFile, IconPlus } from "../ui/icons";
+
+const UNNAMED = { name: "Untitled diagram", number: "", full: "Untitled diagram" };
 
 export function WorkspaceTabs({
   tabs,
@@ -53,8 +56,16 @@ export function WorkspaceTabs({
       if (!openTabIds.has(id)) cache.delete(id);
     }
 
-    return next;
+    const numbered = numberDuplicates(tabs.map((tab) => [next.get(tab.id)!, tab.filename ?? ""]));
+    return new Map(
+      tabs.map((tab, index) => {
+        const name = next.get(tab.id)!;
+        return [tab.id, { name, number: numbered[index]!.slice(name.length), full: numbered[index]! }];
+      }),
+    );
   }, [getLabel, tabs]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState({ start: false, end: false, left: 0, right: 0 });
   const atTabLimit = tabs.length >= tabLimit;
   const newTabLabel = atTabLimit
     ? `Maximum reached: ${tabLimit} open diagrams. Close a tab to create another.`
@@ -79,8 +90,49 @@ export function WorkspaceTabs({
     if (!tab) return;
     // A smooth scroll here competes with the tab's own layout animation and is
     // especially visible as a hitch on high-refresh-rate displays.
-    tab.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+    const reveal = () => tab.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+    reveal();
+    // The tab and the strip both change width (new-tab animation, window resize).
+    const observer = new ResizeObserver(reveal);
+    observer.observe(tab);
+    if (tab.parentElement) observer.observe(tab.parentElement);
+    return () => observer.disconnect();
   }, [activeTabId, tabs.length]);
+
+  useEffect(() => {
+    const strip = scrollRef.current;
+    if (!strip) return;
+    const measure = () => {
+      const next = {
+        start: strip.scrollLeft > 1,
+        end: strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1,
+        left: strip.offsetLeft,
+        right: strip.offsetLeft + strip.clientWidth,
+      };
+      setHidden((current) =>
+        current.start === next.start &&
+        current.end === next.end &&
+        current.left === next.left &&
+        current.right === next.right
+          ? current
+          : next,
+      );
+    };
+    measure();
+    strip.addEventListener("scroll", measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(strip);
+    for (const tab of strip.children) observer.observe(tab);
+    return () => {
+      strip.removeEventListener("scroll", measure);
+      observer.disconnect();
+    };
+  }, [tabs.length]);
+
+  const scrollTabs = (direction: -1 | 1) => {
+    const strip = scrollRef.current;
+    strip?.scrollBy({ left: direction * Math.max(120, strip.clientWidth * 0.8), behavior: "smooth" });
+  };
 
   useLayoutEffect(() => {
     const knownTabIds = knownTabIdsRef.current;
@@ -124,11 +176,37 @@ export function WorkspaceTabs({
 
   return (
     <div className="workspace-tabs" role="tablist" aria-label="Open diagrams">
-      <div className="workspace-tab-scroll">
+      {hidden.start && (
+        <button
+          type="button"
+          className="workspace-tab-more is-start"
+          style={{ left: hidden.left }}
+          tabIndex={-1}
+          aria-label="Show earlier tabs"
+          title="Show earlier tabs"
+          onClick={() => scrollTabs(-1)}
+        >
+          ‹
+        </button>
+      )}
+      {hidden.end && (
+        <button
+          type="button"
+          className="workspace-tab-more is-end"
+          style={{ left: hidden.right - 30 }}
+          tabIndex={-1}
+          aria-label="Show later tabs"
+          title="Show later tabs"
+          onClick={() => scrollTabs(1)}
+        >
+          ›
+        </button>
+      )}
+      <div className="workspace-tab-scroll" ref={scrollRef}>
         {tabs.map((tab) => {
           const active = tab.id === activeTabId;
           const closing = tab.id === closingTabId;
-          const label = labels.get(tab.id) ?? "Untitled diagram";
+          const { name, number, full: label } = labels.get(tab.id) ?? UNNAMED;
           return (
             <div
               key={tab.id}
@@ -214,9 +292,12 @@ export function WorkspaceTabs({
                 title={tab.filename ?? label}
               >
                 {tab.source !== tab.savedSource && (
-                  <span className="workspace-tab-dirty" aria-label="Unsaved changes" />
+                  <span className="workspace-tab-dirty" role="img" aria-label="Unsaved changes" />
                 )}
-                <span className="workspace-tab-label">{label}</span>
+                <IconFile className="workspace-tab-icon" aria-hidden="true" />
+                <span className="workspace-tab-label">{name}</span>
+                {/* Kept apart from the name, so a narrow tab shortens the name and not the number. */}
+                {number && <span className="workspace-tab-number">{number}</span>}
                 {tab.filename && <span className="workspace-tab-filename">{tab.filename}</span>}
               </button>
               {canCloseTab(tab) && (

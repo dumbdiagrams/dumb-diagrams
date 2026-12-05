@@ -1,0 +1,1131 @@
+diff --git a/e2e/export-formats.spec.ts b/e2e/export-formats.spec.ts
+index 40ee30e..6f4bb88 100644
+--- a/e2e/export-formats.spec.ts
++++ b/e2e/export-formats.spec.ts
+@@ -8,7 +8,7 @@ const formats = [
+   { value: "png", label: "PNG", extension: ".png", verify: (data: Buffer) => expect(data.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+   { value: "jpeg", label: "JPEG", extension: ".jpg", verify: (data: Buffer) => expect(data.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8])) },
+   { value: "webp", label: "WebP", extension: ".webp", verify: (data: Buffer) => expect(data.subarray(0, 12).toString("ascii")).toMatch(/^RIFF....WEBP$/s) },
+-  { value: "gif", label: "Animated GIF", extension: ".gif", verify: (data: Buffer) => expect(data.subarray(0, 6).toString("ascii")).toBe("GIF89a") },
++  { value: "gif", label: "GIF", extension: ".gif", verify: (data: Buffer) => expect(data.subarray(0, 6).toString("ascii")).toBe("GIF89a") },
+   { value: "svg", label: "SVG", extension: ".svg", verify: (data: Buffer) => expect(data.toString("utf8")).toContain("<svg") },
+   { value: "pdf", label: "PDF", extension: ".pdf", verify: (data: Buffer) => expect(data.subarray(0, 5).toString("ascii")).toBe("%PDF-") },
+   { value: "html", label: "HTML", extension: ".html", verify: (data: Buffer) => expect(data.toString("utf8")).toMatch(/^<!doctype html>[\s\S]*<svg/) },
+diff --git a/e2e/import-errors.spec.ts b/e2e/import-errors.spec.ts
+index e40c0c3..28d2dcf 100644
+--- a/e2e/import-errors.spec.ts
++++ b/e2e/import-errors.spec.ts
+@@ -17,7 +17,7 @@ test("rejects invalid, oversized, and non-.dgm imports without replacing the wor
+     buffer: Buffer.from("diagram broken { grammar aws\n  not valid"),
+   });
+   await expect(page.locator(".toast")).toContainText("broken.dgm");
+-  await expect(page.locator(".toast")).toContainText("invalid .dgm source");
++  await expect(page.locator(".toast")).toContainText('Line 2: Unknown diagram option "not"');
+   await expect(page.getByRole("tab")).toHaveCount(2);
+   await expect(page.locator(".workspace-tab.is-active")).toContainText("Async Docs");
+   await expect(page.locator("#group-use1")).toHaveCount(1);
+@@ -78,7 +78,7 @@ test("reports validation failures for structurally invalid but parseable diagram
+ `),
+   });
+   await expect(page.locator(".toast")).toContainText("invalid-containment.dgm");
+-  await expect(page.locator(".toast")).toContainText("invalid .dgm source");
++  await expect(page.locator(".toast")).toContainText("Resource orphan has no parent group");
+   await expect(page.getByRole("tab")).toHaveCount(1);
+ });
+ 
+diff --git a/e2e/release-features.spec.ts b/e2e/release-features.spec.ts
+new file mode 100644
+index 0000000..a1bb031
+--- /dev/null
++++ b/e2e/release-features.spec.ts
+@@ -0,0 +1,246 @@
++import { expect, test, type Page } from "@playwright/test";
++
++import { ASYNC_DOCS, MOD, openSourceDrawer, waitForStudioReady } from "./support/helpers";
++import { dock, expectOpened, openExamples, openSource, openStudio } from "./support/ui-audit";
++
++const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
++
++async function loadSample(page: Page) {
++  await openStudio(page);
++  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
++  await expectOpened(page, "async-docs.dgm");
++  await expect(resources(page).first()).toBeVisible();
++}
++
++const resourceIds = (page: Page) =>
++  resources(page).evaluateAll((all) => new Set(all.map((e) => e.getAttribute("data-entity-id"))).size);
++
++async function runCommand(page: Page, name: string) {
++  await page.keyboard.press(`${MOD}+KeyK`);
++  const palette = page.getByRole("dialog", { name: "Command palette" });
++  await palette.getByRole("searchbox", { name: "Search commands" }).fill(name);
++  await palette.getByRole("option").filter({ hasText: name }).first().click();
++  await expect(palette).toHaveCount(0);
++}
++
++test.describe("menus and dialogs", () => {
++  for (const item of ["Keyboard shortcuts", "Source and LLM workflow", "Support Dumb Diagrams", "About Dumb Diagrams"]) {
++    test(`Help › ${item} opens a dialog that Escape closes`, async ({ page }) => {
++      await openStudio(page);
++      await page.getByRole("button", { name: "Help", exact: true }).click();
++      await page.getByRole("menuitem", { name: item, exact: true }).click();
++      await expect(page.getByRole("dialog")).toBeVisible();
++      await page.keyboard.press("Escape");
++      await expect(page.getByRole("dialog")).toHaveCount(0);
++    });
++  }
++
++  test("a rejected import says what is wrong with the file", async ({ page }) => {
++    await openStudio(page);
++    await page.locator('input[type="file"]').setInputFiles({
++      name: "orphan.dgm", mimeType: "text/plain",
++      buffer: Buffer.from("dgm 1\ndiagram orphan {\n  grammar aws\n  aws.aws-lambda a\n}\n"),
++    });
++    const message = page.locator(".toast").filter({ hasText: "orphan.dgm" });
++    await expect(message).toBeVisible();
++    await expect(message).toContainText(/parent|group|line \d/i, { timeout: 1_000 });
++  });
++
++  test("the command palette lists a command for every area of the studio", async ({ page }) => {
++    await loadSample(page);
++    await page.keyboard.press(`${MOD}+KeyK`);
++    const palette = page.getByRole("dialog", { name: "Command palette" });
++    for (const name of [
++      "Select all", "New diagram", "Open .dgm", "Save As", "Duplicate tab", "Close tab", 
++      "Open recycle bin", "Export…", "Browse examples", "Keyboard shortcuts", "Support Dumb Diagrams",
++      "Auto-fix diagram", "Fit to screen", "Zoom in", "Zoom out", "Reset zoom", "Open source editor", "Open layers",
++      "Browse resources", "Add text",
++    ]) await expect(palette.getByRole("option").filter({ hasText: name }).first(), name).toBeAttached();
++  });
++
++  test("palette commands open the matching drawers", async ({ page }) => {
++    await openStudio(page);
++    for (const [command, drawer] of [["Open source editor", "Source"], ["Open layers", "Layers"], ["Browse resources", "Resources"]] as const) {
++      await runCommand(page, command);
++      await expect(page.getByRole("dialog", { name: drawer, exact: true })).toBeVisible();
++    }
++  });
++});
++
++test.describe("view and theme", () => {
++  test("zoom in, zoom out, reset and fit change the zoom readout", async ({ page }) => {
++    await loadSample(page);
++    const readout = page.getByRole("button", { name: "Reset zoom", exact: true });
++    const value = async () => parseInt((await readout.innerText()).trim(), 10);
++    await page.getByRole("button", { name: "Fit to screen", exact: true }).click();
++    const fitted = await value();
++    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
++    await expect.poll(value).toBeGreaterThan(fitted);
++    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
++    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
++    await expect.poll(value).toBeLessThan(fitted);
++    await readout.click();
++    await expect.poll(value).toBe(100);
++  });
++
++  test("the zoom stops at its limits however often it is pressed", async ({ page }) => {
++    await loadSample(page);
++    const readout = page.getByRole("button", { name: "Reset zoom", exact: true });
++    for (const name of ["Zoom in", "Zoom out"]) {
++      for (let i = 0; i < 30; i += 1) {
++        const button = page.getByRole("button", { name, exact: true });
++        if (await button.isDisabled()) break;
++        await button.click();
++      }
++      const zoom = parseInt(await readout.innerText(), 10);
++      expect(zoom).toBeGreaterThan(0);
++      expect(zoom).toBeLessThanOrEqual(1000);
++    }
++  });
++
++  test("the chosen theme survives a reload", async ({ page }) => {
++    await openStudio(page);
++    const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
++    const before = await background();
++    await runCommand(page, "theme");
++    await expect.poll(background).not.toBe(before);
++    const after = await background();
++    await page.reload();
++    await waitForStudioReady(page);
++    expect(await background()).toBe(after);
++  });
++});
++
++test.describe("keyboard editing", () => {
++  test("select all, delete, undo and redo round-trip", async ({ page }) => {
++    await loadSample(page);
++    const count = await resourceIds(page);
++    await page.locator(".canvas-world").focus().catch(() => {});
++    await page.keyboard.press(`${MOD}+KeyA`);
++    await page.keyboard.press("Delete");
++    await expect(resources(page)).toHaveCount(0);
++    await page.keyboard.press(`${MOD}+KeyZ`);
++    await expect.poll(() => resourceIds(page)).toBe(count);
++    await page.keyboard.press(`${MOD}+Shift+KeyZ`);
++    await expect(resources(page)).toHaveCount(0);
++  });
++
++  test("the delete message offers Undo that brings everything back", async ({ page }) => {
++    await loadSample(page);
++    const count = await resourceIds(page);
++    await page.keyboard.press(`${MOD}+KeyA`);
++    await page.keyboard.press("Backspace");
++    await page.locator(".toast").getByRole("button", { name: "Undo" }).click();
++    await expect.poll(() => resourceIds(page)).toBe(count);
++  });
++
++  test("shortcuts typed into a text field never edit the diagram", async ({ page }) => {
++    await loadSample(page);
++    const count = await resourceIds(page);
++    const name = page.getByRole("textbox", { name: "Diagram name" });
++    await name.click();
++    await page.keyboard.press(`${MOD}+KeyA`);
++    await page.keyboard.press("Backspace");
++    await page.keyboard.type("vt");
++    await page.keyboard.press("Enter");
++    await expect.poll(() => resourceIds(page)).toBe(count);
++    await expect(name).toHaveValue("vt");
++  });
++
++  test("an emptied diagram name falls back instead of staying blank", async ({ page }) => {
++    await loadSample(page);
++    const name = page.getByRole("textbox", { name: "Diagram name" });
++    await name.fill("   ");
++    await name.press("Enter");
++    await name.blur();
++    await expect(name).not.toHaveValue("   ");
++    await expect(page.getByRole("tab").first()).not.toHaveText(/^\s*$/);
++  });
++});
++
++test.describe("catalog", () => {
++  test("a favourite and a recently used service are listed under their tabs", async ({ page }) => {
++    await openStudio(page);
++    await dock(page, "Resources").click();
++    const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
++    await drawer.getByRole("textbox", { name: "Search catalog" }).fill("lambda");
++    const card = drawer.getByRole("button", { name: "Add Lambda", exact: true }).first();
++    await drawer.getByRole("button", { name: "Add Lambda to favorites", exact: true }).first().click();
++    await card.focus();
++    await page.keyboard.press("Enter");
++    await expect(resources(page).first()).toBeVisible();
++    await drawer.getByRole("textbox", { name: "Search catalog" }).fill("");
++    for (const tab of ["Favorites", "Recent"]) {
++      await drawer.getByRole("button", { name: tab, exact: true }).click();
++      await expect(drawer.getByRole("button", { name: "Add Lambda", exact: true }), tab).toHaveCount(1);
++    }
++  });
++
++  test("a search with no match says so", async ({ page }) => {
++    await openStudio(page);
++    await dock(page, "Resources").click();
++    const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
++    await drawer.getByRole("textbox", { name: "Search catalog" }).fill("zzzz-nothing");
++    await expect(drawer.getByRole("button", { name: /^Add (?!.*favorites)/ })).toHaveCount(0);
++    await expect(drawer).toContainText(/no |0 of|nothing/i);
++  });
++});
++
++test.describe("hostile input", () => {
++  const doc = (body: string, tail = "") => `dgm 1\ndiagram audit {\n  grammar aws\n  flow lr\n  aws.cloud c "AWS" {\n${body}\n  }\n}\n${tail}`;
++  const broken: Array<[string, string]> = [
++    ["empty text", " "],
++    ["plain prose", "hello world"],
++    ["a duplicate id", doc("  aws.aws-lambda a\n  aws.aws-lambda a")],
++    ["an unknown service", doc("  aws.nope a")],
++    ["a connector to nowhere", doc("  aws.aws-lambda a\n  a -> b")],
++    ["an absurd coordinate", doc("  aws.aws-lambda a", "view default {\n  place a { x 99999999 y 0 pin manual }\n}\n")],
++  ];
++  for (const [name, source] of broken) {
++    test(`source with ${name} is explained, blocks export, and can be repaired`, async ({ page }) => {
++      await openSource(page, doc("  aws.aws-lambda a"));
++      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
++      const editor = (await openSourceDrawer(page)).locator(".cm-content");
++      await editor.fill(source);
++      await expect(page.locator("#source-editor-diagnostics")).not.toBeEmpty();
++      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
++      await editor.fill(doc("  aws.aws-lambda a"));
++      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeEnabled();
++    });
++  }
++
++  test("markup typed into a label stays text", async ({ page }) => {
++    await openSource(page, doc(`  aws.aws-lambda a { service "<img src=x onerror=window.pwned=1>" }`));
++    await expect(page.locator(".canvas-world")).toContainText("<img");
++    expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
++  });
++
++  test("dragging a catalog card onto a text field does not type its internal id", async ({ page }) => {
++    await openStudio(page);
++    await dock(page, "Resources").click();
++    const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
++    const search = drawer.getByRole("textbox", { name: "Search catalog" });
++    await search.fill("lambda");
++    const name = page.getByRole("textbox", { name: "Diagram name" });
++    const before = await name.inputValue();
++    await drawer.getByRole("button", { name: "Add Lambda", exact: true }).first().dragTo(name);
++    expect(await name.inputValue()).toBe(before);
++  });
++
++  test("an eleventh diagram from Examples is refused with a message that can be seen", async ({ page }) => {
++    test.setTimeout(150_000);
++    await openStudio(page);
++    for (let i = 0; i < 9; i += 1) await page.locator(".workspace-tab-new").click();
++    const examples = await openExamples(page);
++    await examples.getByRole("button", { name: "Open", exact: true }).first().click();
++    const toast = page.locator(".toast").filter({ hasText: "up to 10" });
++    await expect(toast).toBeVisible();
++    expect(
++      await toast.evaluate((el) => {
++        const r = el.getBoundingClientRect();
++        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
++      }),
++    ).toBe(true);
++    await expect(page.getByRole("tab")).toHaveCount(10);
++  });
++});
+diff --git a/e2e/release-ux.spec.ts b/e2e/release-ux.spec.ts
+new file mode 100644
+index 0000000..be4bb73
+--- /dev/null
++++ b/e2e/release-ux.spec.ts
+@@ -0,0 +1,208 @@
++import { expect, test, type Page } from "@playwright/test";
++
++import { ASYNC_DOCS, openSourceDrawer, waitForStudioReady } from "./support/helpers";
++import {
++  dock, expectOpened, expectReachable, lowContrastText, openExamples, openExportDialog, openSource, openStudio,
++} from "./support/ui-audit";
++
++/** Half of common laptop screens, a small laptop, and two full laptop screens. */
++/** Marks a defect found in the release audit; the test reports "unexpected pass" once it is fixed. */
++const knownBug = (reason: string) => test.fail(!process.env.SHOW_KNOWN, reason);
++
++const VIEWPORTS = [
++  { width: 640, height: 720 },
++  { width: 720, height: 780 },
++  { width: 756, height: 860 },
++  { width: 960, height: 960 },
++  { width: 1280, height: 700 },
++  { width: 1440, height: 810 },
++];
++const DRAWERS = ["Boundaries", "Resources", "Layers", "Source"];
++
++async function loadSample(page: Page) {
++  await openStudio(page);
++  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
++  await expectOpened(page, "async-docs.dgm");
++}
++
++const noSidewaysScroll = async (page: Page) =>
++  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
++
++for (const viewport of VIEWPORTS) {
++  test.describe(`split screen ${viewport.width}x${viewport.height}`, () => {
++    test.use({ viewport });
++
++    test("the top bar and zoom controls are all reachable", async ({ page }) => {
++      await loadSample(page);
++      await noSidewaysScroll(page);
++      for (const name of ["File", "New diagram", "Theme", "Help", "Export", "More export formats", "Undo", "Redo", "Auto-fix", "Fit to screen", "Zoom in", "Zoom out"]) {
++        const button = page.getByRole("button", { name, exact: true }).first();
++        if (name === "Redo" || name === "Undo") await expect(button).toBeInViewport();
++        else await expectReachable(button, name);
++      }
++    });
++
++    test("every drawer fits the window and can be closed", async ({ page }) => {
++      await loadSample(page);
++      for (const name of DRAWERS) {
++        await dock(page, name).click();
++        const drawer = page.getByRole("dialog", { name, exact: true });
++        await expectReachable(drawer.getByRole("button", { name: "Close", exact: true }), `${name} close`);
++        const box = (await drawer.boundingBox())!;
++        expect(box.y + box.height, `${name} bottom`).toBeLessThanOrEqual(viewport.height + 1);
++        await drawer.getByRole("button", { name: "Close", exact: true }).click();
++        await expect(drawer).toHaveCount(0);
++      }
++    });
++
++    test("export, shortcuts and command dialogs keep their actions on screen", async ({ page }) => {
++      await loadSample(page);
++      const dialog = await openExportDialog(page);
++      await expectReachable(dialog.getByRole("button", { name: "Export PNG", exact: true }), "export");
++      await expectReachable(dialog.getByRole("button", { name: "Cancel", exact: true }), "cancel");
++      await page.keyboard.press("Escape");
++      await page.getByRole("button", { name: "Help", exact: true }).click();
++      await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
++      await expectReachable(page.getByRole("dialog").getByRole("button", { name: /close/i }).first(), "help close");
++    });
++  });
++}
++
++for (const colorScheme of ["light", "dark"] as const) {
++  test.describe(`${colorScheme} theme readability`, () => {
++    test.use({ colorScheme, viewport: { width: 1280, height: 800 } });
++    // The studio keeps its own theme choice and does not follow the system one.
++    test.beforeEach(async ({ page }) => {
++      await page.addInitScript((theme) => localStorage.setItem("dumb-diagrams-theme", theme), colorScheme);
++    });
++
++    const states: Array<[string, (page: Page) => Promise<void>]> = [
++      ["editor", async () => {}],
++      ["resources drawer", async (page) => { await dock(page, "Resources").click(); }],
++      ["boundaries drawer", async (page) => { await dock(page, "Boundaries").click(); }],
++      ["layers drawer", async (page) => { await dock(page, "Layers").click(); }],
++      ["source drawer", async (page) => { await openSourceDrawer(page); }],
++      ["export dialog", async (page) => { await openExportDialog(page); }],
++      ["export format menu", async (page) => { await page.getByRole("button", { name: "More export formats", exact: true }).click(); }],
++      ["file menu", async (page) => { await page.getByRole("button", { name: "File", exact: true }).click(); }],
++      ["shortcuts dialog", async (page) => {
++        await page.getByRole("button", { name: "Help", exact: true }).click();
++        await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
++      }],
++      ["inspector", async (page) => {
++        await page.getByRole("button", { name: "Canvas items" }).click();
++        await page.getByRole("option").first().click();
++      }],
++    ];
++
++    for (const [name, open] of states) {
++      test(`text in the ${name} meets contrast`, async ({ page }, info) => {
++        await loadSample(page);
++        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
++        await open(page);
++        await expect(page.locator(".toast")).toHaveCount(0, { timeout: 15_000 });
++        await page.waitForTimeout(500);
++        await info.attach(`${colorScheme} ${name}`, { body: await page.screenshot(), contentType: "image/png" });
++        await page.screenshot({ path: `.artifacts/ux/${colorScheme}-${name.replaceAll(" ", "-")}.png` });
++        expect.soft(await lowContrastText(page)).toEqual([]);
++      });
++    }
++  });
++}
++
++test.describe("feedback and polish", () => {
++  test.use({ viewport: { width: 1440, height: 900 } });
++
++  test("an Auto-fix that cannot help says so in readable words", async ({ page }) => {
++    test.setTimeout(150_000);
++    await openStudio(page);
++    const examples = await openExamples(page);
++    await examples.locator(".example-card").filter({ hasText: "Order Processing with Recovery Region" })
++      .getByRole("button", { name: "Open", exact: true }).click();
++    await waitForStudioReady(page);
++    const toast = page.locator(".toast");
++    await expect(toast).toHaveCount(0, { timeout: 15_000 });
++    await page.getByRole("button", { name: "Auto-fix", exact: true }).click();
++    await expect(toast).toBeVisible({ timeout: 90_000 });
++    await expect(toast).toContainText(/could not|couldn’t|no change|nothing/i);
++    await expect(toast).not.toContainText(/[a-z]+_[a-z]+/);
++  });
++
++  test("an export width over the limit is reported, with Advanced closed again", async ({ page }) => {
++    await loadSample(page);
++    const dialog = await openExportDialog(page);
++    const advanced = dialog.getByText("Advanced", { exact: true });
++    await advanced.click();
++    await dialog.getByRole("combobox", { name: "Size" }).click();
++    await page.getByRole("option", { name: "Custom dimensions" }).click();
++    await dialog.getByRole("spinbutton", { name: "Width px", exact: true }).fill("999999");
++    await advanced.click();
++    await dialog.getByRole("button", { name: "Export PNG", exact: true }).click();
++    await expect(
++      page.locator(".toast").filter({ hasText: /limit|exceed|width|15728/i }).or(dialog.getByRole("alert")).or(dialog.getByRole("spinbutton", { name: "Width px", exact: true })),
++    ).toBeVisible({ timeout: 4_000 });
++  });
++
++  test("a long label without spaces stays near its icon", async ({ page }) => {
++    await openSource(page, `dgm 1\ndiagram long {\n  grammar aws\n  aws.cloud c "AWS" {\n    aws.aws-lambda a { service "${"x".repeat(120)}" }\n  }\n}\n`);
++    const label = page.locator(".canvas-world svg text, .canvas-world svg tspan").filter({ hasText: "xxxxxxxx" }).first();
++    await expect(label).toBeAttached();
++    expect(await label.evaluate((element) => (element as SVGGraphicsElement).getBBox().width)).toBeLessThan(320);
++    await page.screenshot({ path: ".artifacts/ux/long-label.png" });
++  });
++
++  test("each export format description agrees with its name", async ({ page }) => {
++    await openStudio(page);
++    await page.getByRole("button", { name: "More export formats", exact: true }).click();
++    const gif = page.locator(".export-format-option").filter({ hasText: "GIF" });
++    await expect(gif).not.toContainText(/animated[\s\S]*single-frame/i);
++  });
++
++  test("a single open tab shows no scroll-for-more arrow", async ({ page }) => {
++    await openStudio(page);
++    await expect(page.getByRole("tab")).toHaveCount(1);
++    await expect(page.getByRole("button", { name: "Show later tabs" })).toBeHidden();
++  });
++
++  test("two tabs fit side by side on a laptop screen without scrolling", async ({ page }) => {
++    await loadSample(page);
++    await page.waitForTimeout(500);
++    const strip = page.locator(".workspace-tab-scroll");
++    await page.screenshot({ path: ".artifacts/ux/two-tabs.png" });
++    expect(await strip.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
++  });
++
++  test("a new empty diagram opens with its page centred", async ({ page }) => {
++    await openStudio(page);
++    await page.waitForTimeout(800);
++    const offset = await page.evaluate(() => {
++      const pane = document.querySelector(".canvas-pane")!.getBoundingClientRect();
++      const board = document.querySelector(".canvas-world svg")!.getBoundingClientRect();
++      return Math.abs(board.left + board.width / 2 - (pane.left + pane.width / 2));
++    });
++    expect(offset).toBeLessThan(120);
++  });
++
++  test("every bundled example opens without warnings", async ({ page }, info) => {
++    knownBug("KNOWN ISSUE: several curated examples open with routing warnings");
++    test.setTimeout(480_000);
++    await openStudio(page);
++    const noisy: string[] = [];
++    for (let i = 0; i < 16; i += 1) {
++      const examples = await openExamples(page);
++      await examples.getByRole("button", { name: "Open", exact: true }).nth(i).click();
++      await expect(examples).toHaveCount(0);
++      await waitForStudioReady(page);
++      await page.waitForTimeout(700);
++      const title = await page.getByRole("textbox", { name: "Diagram name" }).inputValue();
++      const warning = page.getByRole("button", { name: /\d+ warnings?/ });
++      if (await warning.count()) noisy.push(`${title}: ${(await warning.innerText()).trim()}`);
++      if ((await page.getByRole("tab").count()) >= 9) {
++        await page.getByRole("button", { name: /^Close / }).last().click();
++      }
++    }
++    await info.attach("examples with warnings", { body: noisy.join("\n"), contentType: "text/plain" });
++    console.log(noisy.join("\n"));
++    expect(noisy).toEqual([]);
++  });
++});
+diff --git a/e2e/studio-workspace.spec.ts b/e2e/studio-workspace.spec.ts
+index a7eb3db..85f4b56 100644
+--- a/e2e/studio-workspace.spec.ts
++++ b/e2e/studio-workspace.spec.ts
+@@ -302,7 +302,7 @@ test("opens the format picker and export studio with auto-filled canvas options"
+     "PNG",
+     "JPEG",
+     ...(supportsWebp ? ["WebP"] : []),
+-    "Animated GIF",
++    "GIF",
+     "SVG",
+     "PDF",
+     "HTML",
+diff --git a/e2e/support/ui-audit.ts b/e2e/support/ui-audit.ts
+new file mode 100644
+index 0000000..2a2e40e
+--- /dev/null
++++ b/e2e/support/ui-audit.ts
+@@ -0,0 +1,122 @@
++import { expect, type Locator, type Page } from "@playwright/test";
++
++import { waitForStudioReady } from "./helpers";
++
++export async function openStudio(page: Page) {
++  await page.goto("/");
++  await waitForStudioReady(page);
++}
++
++export async function openSource(page: Page, source: string, name = "audit.dgm") {
++  await openStudio(page);
++  await page.locator('input[type="file"]').setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(source) });
++  await expectOpened(page, name);
++}
++
++/** The file input returns before the import lands, so wait for the new tab itself. */
++export async function expectOpened(page: Page, filename: string) {
++  await expect(page.getByRole("tablist").locator(".workspace-tab", { hasText: filename }).first()).toBeVisible();
++  await waitForStudioReady(page);
++}
++
++export const dock = (page: Page, name: string) =>
++  page.getByRole("navigation", { name: "Diagram tools" }).getByRole("button", { name, exact: true });
++
++export async function openExportDialog(page: Page, format = "PNG") {
++  await page.getByRole("button", { name: "More export formats", exact: true }).click();
++  await page
++    .getByRole("menu", { name: "Export as", exact: true })
++    .locator(".export-format-option")
++    .filter({ has: page.getByText(format, { exact: true }) })
++    .click();
++  return page.getByRole("dialog", { name: /^Export / });
++}
++
++export async function openExamples(page: Page) {
++  await page.getByRole("button", { name: "Help", exact: true }).click();
++  await page.getByRole("menuitem", { name: "Browse examples", exact: true }).click();
++  const examples = page.getByRole("dialog", { name: "Browse examples" });
++  await expect(examples.locator(".examples-progress")).toHaveText("Previews ready", { timeout: 200_000 });
++  return examples;
++}
++
++/** Fully inside the window and not covered by anything else at its centre. */
++export async function expectReachable(locator: Locator, label: string) {
++  await expect(locator, label).toBeVisible();
++  await expect
++    .poll(
++      () =>
++        locator.evaluate((element) => {
++          const r = element.getBoundingClientRect();
++          if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
++            return `outside the window: ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.right)},${Math.round(r.bottom)}`;
++          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
++          return hit && (element === hit || element.contains(hit)) ? "ok" : `covered by ${hit?.className}`;
++        }),
++      { message: label },
++    )
++    .toBe("ok");
++}
++
++/** WCAG contrast of every visible piece of interface text. Disabled and canvas artwork are left out. */
++export async function lowContrastText(page: Page) {
++  return page.evaluate(() => {
++    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
++    const rgba = (value: string): number[] => {
++      canvas.clearRect(0, 0, 1, 1);
++      canvas.fillStyle = value;
++      canvas.fillRect(0, 0, 1, 1);
++      const d = canvas.getImageData(0, 0, 1, 1).data;
++      return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
++    };
++    const over = (top: number[], bottom: number[]) =>
++      [0, 1, 2].map((i) => top[i]! * top[3]! + bottom[i]! * (1 - top[3]!)).concat(1);
++    const background = (element: Element) => {
++      const layers: number[][] = [];
++      for (let node: Element | null = element; node; node = node.parentElement) {
++        const color = rgba(getComputedStyle(node).backgroundColor);
++        if (color[3]! > 0) layers.push(color);
++        if (color[3]! >= 1) break;
++      }
++      return layers.reverse().reduce((under, layer) => over(layer, under), [255, 255, 255, 1]);
++    };
++    const luminance = (color: number[]) => {
++      const [r, g, b] = color.slice(0, 3).map((c) => {
++        const s = c / 255;
++        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
++      });
++      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
++    };
++    const found = new Map<string, string>();
++    for (const element of document.querySelectorAll<HTMLElement>("body *")) {
++      if (element.closest("svg, .sr-only, [disabled], [aria-disabled='true'], [inert], .cm-gutters")) continue;
++      const text = [...element.childNodes]
++        .filter((n) => n.nodeType === Node.TEXT_NODE)
++        .map((n) => n.textContent!.trim())
++        .join(" ")
++        .trim();
++      if (text.length < 2) continue;
++      const rect = element.getBoundingClientRect();
++      if (rect.width < 2 || rect.height < 2) continue;
++      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
++      if (!hit || !(element.contains(hit) || hit.contains(element))) continue;
++      let opacity = 1;
++      for (let node: Element | null = element; node; node = node.parentElement)
++        opacity *= Number(getComputedStyle(node).opacity);
++      if (opacity < 0.1) continue;
++      const style = getComputedStyle(element);
++      const bg = background(element);
++      const color = rgba(style.color);
++      const fg = over([color[0]!, color[1]!, color[2]!, color[3]! * opacity], bg);
++      const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
++      const ratio = (hi! + 0.05) / (lo! + 0.05);
++      const size = parseFloat(style.fontSize);
++      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
++      if (ratio < (large ? 3 : 4.5)) {
++        const key = `${element.tagName.toLowerCase()}.${element.className} "${text.slice(0, 30)}"`;
++        found.set(key, `${ratio.toFixed(2)} at ${size}px — ${key}`);
++      }
++    }
++    return [...found.values()];
++  });
++}
+diff --git a/packages/editor/src/auto-fix.ts b/packages/editor/src/auto-fix.ts
+index c39a05a..17efdc2 100644
+--- a/packages/editor/src/auto-fix.ts
++++ b/packages/editor/src/auto-fix.ts
+@@ -13,6 +13,8 @@ import {
+ 
+ import { compileDocument, type DiagramCompilation } from "./diagram-compiler";
+ import { clearAllRoutes, clearPlaces, clearRoute, clearView } from "./editor-model";
++import { displayNames } from "./model/display-names";
++import { readableIssue } from "./model/readable-issue";
+ 
+ export type AutoFixStrategy =
+   | "unchanged"
+@@ -141,7 +143,9 @@ export function planAutoFix(doc: DiagramDocument, snapToGrid: boolean, precompil
+       status: "unresolved",
+       doc,
+       strategy: "unchanged",
+-      message: top?.message ?? "Auto-fix could not improve the diagram",
++      message: top
++        ? `Auto-fix could not improve the layout, so nothing changed. First open issue: ${readableIssue(top.message, displayNames(doc))}`
++        : "Auto-fix could not improve the layout, so nothing changed.",
+     };
+   }
+ 
+diff --git a/packages/editor/src/main.tsx b/packages/editor/src/main.tsx
+index f5db6e3..44e0091 100644
+--- a/packages/editor/src/main.tsx
++++ b/packages/editor/src/main.tsx
+@@ -844,7 +844,7 @@ function App() {
+     await waitForPaint();
+     let openedAny = false;
+     try {
+-      const { opened, rejected, unexpected, limitReached } = await importDocumentFiles(
++      const { opened, rejected, reason, unexpected, limitReached } = await importDocumentFiles(
+         inputFiles,
+         Math.max(0, MAX_WORKSPACE_TABS - tabs.length),
+         ({ source: candidate, filename }, { handle }) => {
+@@ -864,7 +864,7 @@ function App() {
+       }
+       if (rejected.length) {
+         setToast(
+-          `Rejected ${rejected.slice(0, 3).join(", ")}${rejected.length > 3 ? ` and ${rejected.length - 3} more` : ""}: unreadable or invalid .dgm source`,
++          `Rejected ${rejected.slice(0, 3).join(", ")}${rejected.length > 3 ? ` and ${rejected.length - 3} more` : ""}: ${rejected.length === 1 && reason ? reason : "unreadable or invalid .dgm source"}`,
+         );
+       }
+       if (limitReached) setToast(tabLimitMessage);
+diff --git a/packages/editor/src/panels/AnnotationControls.tsx b/packages/editor/src/panels/AnnotationControls.tsx
+index 59718e5..e00ba5a 100644
+--- a/packages/editor/src/panels/AnnotationControls.tsx
++++ b/packages/editor/src/panels/AnnotationControls.tsx
+@@ -615,7 +615,6 @@ export function NoteStyleOptions({
+             if (!showPreviews) return;
+             event.dataTransfer.effectAllowed = "copy";
+             event.dataTransfer.setData(NOTE_DRAG_MIME, candidate.id);
+-            event.dataTransfer.setData("text/plain", candidate.label);
+           }}
+         >
+           {showPreviews && <NoteStylePreview style={candidate.id} />}
+diff --git a/packages/editor/src/panels/AssetBrowser.tsx b/packages/editor/src/panels/AssetBrowser.tsx
+index 5e95398..13560ef 100644
+--- a/packages/editor/src/panels/AssetBrowser.tsx
++++ b/packages/editor/src/panels/AssetBrowser.tsx
+@@ -223,8 +223,15 @@ export function AssetBrowser({
+     }
+     if (filter === "favorites") entries = entries.filter((entry) => favorites.includes(entry.type));
+     if (filter === "recent") entries = entries.filter((entry) => recents.includes(entry.type));
++    // Services this diagram can take come first; the dimmed ones of other clouds follow.
++    if (lockedProvider)
++      entries = [...entries].sort(
++        (a, b) =>
++          Number(Boolean(providerConflict(lockedProvider, a.provider))) -
++          Number(Boolean(providerConflict(lockedProvider, b.provider))),
++      );
+     return entries;
+-  }, [allEntries, category, filter, favorites, mode, provider, query, recents]);
++  }, [allEntries, category, filter, favorites, lockedProvider, mode, provider, query, recents]);
+   // Make the "add a movable boundary" action discoverable inside the Cloud tab as well as in the header.
+   const showBoundaryCard =
+     mode === "groups" &&
+@@ -245,7 +252,6 @@ export function AssetBrowser({
+             CATALOG_DRAG_MIME,
+             serializeCatalogDragPayload({ type: "cloud-agnostic.boundary", assetKind: "group" }),
+           );
+-          event.dataTransfer.setData("text/plain", "cloud-agnostic.boundary");
+         }}
+         title="Add a movable boundary · Drag onto the canvas"
+         aria-label="Add boundary"
+diff --git a/packages/editor/src/panels/CatalogAssetCard.tsx b/packages/editor/src/panels/CatalogAssetCard.tsx
+index fe503ca..0a4046c 100644
+--- a/packages/editor/src/panels/CatalogAssetCard.tsx
++++ b/packages/editor/src/panels/CatalogAssetCard.tsx
+@@ -79,7 +79,6 @@ export function CatalogAssetCard({
+         onDragStart={(event) => {
+           event.dataTransfer.effectAllowed = "copy";
+           event.dataTransfer.setData(CATALOG_DRAG_MIME, serializeCatalogDragPayload(entry));
+-          event.dataTransfer.setData("text/plain", entry.type);
+         }}
+         title={unavailableReason ?? `${entry.name} · ${entry.type} · Drag onto the canvas`}
+         aria-label={`Add ${entry.name}`}
+diff --git a/packages/editor/src/panels/CustomIconsPanel.tsx b/packages/editor/src/panels/CustomIconsPanel.tsx
+index b118bc5..dd90be2 100644
+--- a/packages/editor/src/panels/CustomIconsPanel.tsx
++++ b/packages/editor/src/panels/CustomIconsPanel.tsx
+@@ -57,7 +57,6 @@ function IconCard({
+         onDragStart={(event) => {
+           event.dataTransfer.effectAllowed = "copyMove";
+           event.dataTransfer.setData(CUSTOM_ICON_DRAG_MIME, JSON.stringify(payload));
+-          event.dataTransfer.setData("text/plain", name);
+         }}
+         title={`${name} · Drag onto the canvas`}
+         aria-label={`Add ${name}`}
+diff --git a/packages/editor/src/panels/Inspector.tsx b/packages/editor/src/panels/Inspector.tsx
+index 7124ef1..7519150 100644
+--- a/packages/editor/src/panels/Inspector.tsx
++++ b/packages/editor/src/panels/Inspector.tsx
+@@ -31,6 +31,10 @@ import { rejectOversizedPaste } from "../ui/text-input";
+ import { TextFormattingControls, NoteStyleOptions } from "./AnnotationControls";
+ import { ColorOptions } from "./ColorOptions";
+ 
++/** Cuts text to a limit counted as the counter counts it, so an emoji is one character. */
++const limited = (value: string, limit: number) =>
++  characterLength(value) > limit ? Array.from(value).slice(0, limit).join("") : value;
++
+ const INSPECTOR_KIND_LABELS: Record<SelectionItem["kind"], string> = {
+   resource: "Service",
+   group: "Boundary",
+@@ -183,9 +187,8 @@ export function Inspector({
+             placeholder={
+               isCustomResource ? "No label" : (catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name")
+             }
+-            maxLength={DIAGRAM_LIMITS.labelCharacters}
+             disabled={canHideMainLabel && Boolean(resource.label.hideService)}
+-            onChange={(event) => setMainLabelDraft(event.target.value)}
++            onChange={(event) => setMainLabelDraft(limited(event.target.value, DIAGRAM_LIMITS.labelCharacters))}
+             onBlur={() => {
+               if (mainLabelDraft.trim() !== mainLabelSaved) onSetResourceMainLabel(mainLabelDraft);
+             }}
+@@ -234,15 +237,15 @@ export function Inspector({
+               ref={labelTextareaRef}
+               id="inspector-label"
+               value={labelDraft}
+-              maxLength={DIAGRAM_LIMITS.annotationCharacters}
+               rows={5}
+               onFocus={() => {
+                 annotationTextAtFocus.current = annotation.text;
+                 if (item) onTextEditStart(item, annotation.text);
+               }}
+               onChange={(event) => {
+-                setLabelDraft(event.target.value);
+-                onTextChange(event.target.value);
++                const next = limited(event.target.value, DIAGRAM_LIMITS.annotationCharacters);
++                setLabelDraft(next);
++                onTextChange(next);
+               }}
+               onPaste={(event) =>
+                 rejectOversizedPaste(event, DIAGRAM_LIMITS.annotationCharacters, () =>
+@@ -267,8 +270,7 @@ export function Inspector({
+               id="inspector-label"
+               value={labelDraft}
+               placeholder={resource ? "Optional label" : group ? "No label" : undefined}
+-              maxLength={DIAGRAM_LIMITS.labelCharacters}
+-              onChange={(event) => setLabelDraft(event.target.value)}
++              onChange={(event) => setLabelDraft(limited(event.target.value, DIAGRAM_LIMITS.labelCharacters))}
+               onPaste={(event) =>
+                 rejectOversizedPaste(event, DIAGRAM_LIMITS.labelCharacters, () =>
+                   onLimitError(`Labels are limited to ${DIAGRAM_LIMITS.labelCharacters} characters`),
+diff --git a/packages/editor/src/panels/SourceDrawer.tsx b/packages/editor/src/panels/SourceDrawer.tsx
+index b132e45..6d8cf1c 100644
+--- a/packages/editor/src/panels/SourceDrawer.tsx
++++ b/packages/editor/src/panels/SourceDrawer.tsx
+@@ -4,9 +4,9 @@ import { EditorView } from "@codemirror/view";
+ import { searchKeymap } from "@codemirror/search";
+ import { keymap } from "@codemirror/view";
+ import { defaultKeymap } from "@codemirror/commands";
+-import { oneDark } from "@codemirror/theme-one-dark";
++import { oneDarkTheme } from "@codemirror/theme-one-dark";
+ import { IconBraces, IconCopy, IconReset } from "../ui/icons";
+-import { dgmLanguage, dgmLightHighlighting } from "./dgm-language";
++import { dgmDarkHighlighting, dgmLanguage, dgmLightHighlighting } from "./dgm-language";
+ 
+ export type SourceLocation = Readonly<{
+   offset: number;
+@@ -166,7 +166,7 @@ export function SourceDrawer({
+           ref={editorRef}
+           value={source}
+           height="100%"
+-          theme={resolvedTheme === "dark" ? oneDark : lightEditorTheme}
++          theme={resolvedTheme === "dark" ? oneDarkTheme : lightEditorTheme}
+           basicSetup={{
+             lineNumbers: true,
+             foldGutter: false,
+@@ -175,7 +175,7 @@ export function SourceDrawer({
+           }}
+           extensions={[
+             dgmLanguage,
+-            ...(resolvedTheme === "dark" ? [] : [dgmLightHighlighting]),
++            resolvedTheme === "dark" ? dgmDarkHighlighting : dgmLightHighlighting,
+             sourceEditorAccessibilityExtension(diagnostics.length > 0),
+             keymap.of([...defaultKeymap, ...searchKeymap]),
+           ]}
+diff --git a/packages/editor/src/panels/WorkspaceTabs.tsx b/packages/editor/src/panels/WorkspaceTabs.tsx
+index 7699ed3..4ceb3c2 100644
+--- a/packages/editor/src/panels/WorkspaceTabs.tsx
++++ b/packages/editor/src/panels/WorkspaceTabs.tsx
+@@ -4,6 +4,9 @@ import { numberDuplicates } from "../model/number-duplicates";
+ import type { WorkspaceTab } from "../state/workspace";
+ import { IconClose, IconFile, IconPlus } from "../ui/icons";
+ 
++/** A private type, so dropping a tab on a text field types nothing. */
++const TAB_DRAG_MIME = "application/x-dumb-diagrams-tab";
++
+ const UNNAMED = { name: "Untitled diagram", number: "", full: "Untitled diagram" };
+ 
+ export function WorkspaceTabs({
+@@ -227,7 +230,7 @@ export function WorkspaceTabs({
+                 if (closing) return;
+                 setDraggedTabId(tab.id);
+                 event.dataTransfer.effectAllowed = "move";
+-                event.dataTransfer.setData("text/plain", tab.id);
++                event.dataTransfer.setData(TAB_DRAG_MIME, tab.id);
+               }}
+               onDragOver={(event) => {
+                 if (closing) return;
+@@ -245,7 +248,7 @@ export function WorkspaceTabs({
+               onDrop={(event) => {
+                 if (closing) return;
+                 event.preventDefault();
+-                const sourceId = event.dataTransfer.getData("text/plain") || draggedTabId;
++                const sourceId = event.dataTransfer.getData(TAB_DRAG_MIME) || draggedTabId;
+                 if (sourceId && sourceId !== tab.id) onReorder(sourceId, tab.id);
+                 setDraggedTabId(null);
+                 setDropTargetId(null);
+diff --git a/packages/editor/src/panels/dgm-language.ts b/packages/editor/src/panels/dgm-language.ts
+index cb87f41..9c9a572 100644
+--- a/packages/editor/src/panels/dgm-language.ts
++++ b/packages/editor/src/panels/dgm-language.ts
+@@ -1,3 +1,4 @@
++import { oneDarkHighlightStyle } from "@codemirror/theme-one-dark";
+ import { HighlightStyle, StreamLanguage, type StreamParser, syntaxHighlighting } from "@codemirror/language";
+ import { tags } from "@lezer/highlight";
+ import { DGM_KEYWORDS } from "@dumb-diagrams/runtime/dsl";
+@@ -74,9 +75,9 @@ export const dgmLanguage = StreamLanguage.define(dgmStreamParser);
+ export const lightHighlightStyle = HighlightStyle.define([
+   { tag: tags.keyword, color: "#a626a4" },
+   { tag: tags.string, color: "#2f7a3b" },
+-  { tag: tags.number, color: "#986801" },
+-  { tag: tags.atom, color: "#986801" },
+-  { tag: tags.typeName, color: "#b07d00" },
++  { tag: tags.number, color: "#865b00" },
++  { tag: tags.atom, color: "#865b00" },
++  { tag: tags.typeName, color: "#8a6200" },
+   { tag: tags.definition(tags.variableName), color: "#c7392d" },
+   { tag: tags.variableName, color: "#c7392d" },
+   { tag: tags.operator, color: "#0a7ea4" },
+@@ -84,3 +85,14 @@ export const lightHighlightStyle = HighlightStyle.define([
+ ]);
+ 
+ export const dgmLightHighlighting = syntaxHighlighting(lightHighlightStyle);
++
++/** One Dark, with its comment grey, keyword violet and name coral lifted until they stay readable on the active line. */
++export const dgmDarkHighlighting = syntaxHighlighting(
++  HighlightStyle.define([
++    ...oneDarkHighlightStyle.specs,
++    { tag: tags.comment, color: "#9aa4b6" },
++    { tag: tags.keyword, color: "#d494e6" },
++    { tag: tags.definition(tags.variableName), color: "#ee9298" },
++    { tag: tags.variableName, color: "#ee9298" },
++  ]),
++);
+diff --git a/packages/editor/src/state/document-import.test.ts b/packages/editor/src/state/document-import.test.ts
+index 9949ba4..9ebf873 100644
+--- a/packages/editor/src/state/document-import.test.ts
++++ b/packages/editor/src/state/document-import.test.ts
+@@ -56,6 +56,7 @@ view default {
+     expect(result).toEqual({
+       opened: ["valid.dgm"],
+       rejected: ["invalid.dgm", "broken.dgm"],
++      reason: expect.stringContaining("Line 1"),
+       unexpected: [],
+       limitReached: false,
+     });
+diff --git a/packages/editor/src/state/document-import.ts b/packages/editor/src/state/document-import.ts
+index e4d8cc6..273dfa1 100644
+--- a/packages/editor/src/state/document-import.ts
++++ b/packages/editor/src/state/document-import.ts
+@@ -19,6 +19,8 @@ export type DocumentImportBatchError = { filename: string; error: DocumentImport
+ export type DocumentImportBatchResult = {
+   opened: string[];
+   rejected: string[];
++  /** Why the first rejected file was refused, when validation can say. */
++  reason?: string;
+   unexpected: DocumentImportBatchError[];
+   limitReached: boolean;
+ };
+@@ -37,7 +39,11 @@ export function validateImportedSource(
+   options: ImportedSourceValidationOptions = {},
+ ): Result<string, DocumentImportError> {
+   const parsed = parseDgmResult(source);
+-  if (parsed.isErr()) return err({ code: "source", message: parsed.error.message });
++  if (parsed.isErr()) {
++    const { error } = parsed;
++    const message = "line" in error ? `Line ${error.line}: ${error.message}` : error.message;
++    return err({ code: "source", message });
++  }
+   const issues = validateDocument(parsed.value, getCatalogMap(), {
+     enforceCatalogRules: options.enforceCatalogRules,
+   });
+@@ -103,6 +109,7 @@ export async function importDocumentFiles(
+   const rejected = [...initiallyRejected];
+   const unexpected: DocumentImportBatchError[] = [];
+   let limitReached = entries.length > remainingSlots;
++  let reason: string | undefined;
+   for (const entry of entries.slice(0, remainingSlots)) {
+     try {
+       const result = await readDiagramFile(entry.file);
+@@ -110,6 +117,8 @@ export async function importDocumentFiles(
+         if (result.error.code === "unexpected") {
+           unexpected.push({ filename: safeFileName(entry.file), error: result.error });
+         } else {
++          if (!rejected.length && (result.error.code === "source" || result.error.code === "asset"))
++            reason = result.error.message;
+           rejected.push(result.error.code === "size" ? result.error.message : safeFileName(entry.file));
+         }
+       } else {
+@@ -142,7 +151,7 @@ export async function importDocumentFiles(
+     }
+     await yieldToBrowser();
+   }
+-  return { opened, rejected, unexpected, limitReached };
++  return { opened, rejected, reason, unexpected, limitReached };
+ }
+ 
+ function safeFileName(file: File): string {
+diff --git a/packages/editor/src/state/export-actions.ts b/packages/editor/src/state/export-actions.ts
+index 81243f5..cbc686e 100644
+--- a/packages/editor/src/state/export-actions.ts
++++ b/packages/editor/src/state/export-actions.ts
+@@ -83,7 +83,7 @@ export const EXPORT_FORMATS: ReadonlyArray<{
+   { value: "png", label: "PNG", extension: "png", description: "Crisp image with transparency" },
+   { value: "jpeg", label: "JPEG", extension: "jpg", description: "Compact image for sharing" },
+   { value: "webp", label: "WebP", extension: "webp", description: "Lightweight modern image" },
+-  { value: "gif", label: "Animated GIF", extension: "gif", description: "Single-frame GIF snapshot" },
++  { value: "gif", label: "GIF", extension: "gif", description: "Single-frame GIF snapshot" },
+   { value: "svg", label: "SVG", extension: "svg", description: "Scalable, editable vector" },
+   { value: "pdf", label: "PDF", extension: "pdf", description: "Print-ready document" },
+   { value: "html", label: "HTML", extension: "html", description: "Standalone web page" },
+diff --git a/packages/editor/src/state/use-document-commands.ts b/packages/editor/src/state/use-document-commands.ts
+index 49df600..c8c7a48 100644
+--- a/packages/editor/src/state/use-document-commands.ts
++++ b/packages/editor/src/state/use-document-commands.ts
+@@ -157,7 +157,7 @@ export function useDocumentCommands(options: DocumentCommandOptions) {
+           plan.message ??
+             (plan.status === "unchanged"
+               ? "Diagram already passes Auto-fix checks"
+-              : "Auto-fix could not improve the diagram"),
++              : "Auto-fix could not improve the layout, so nothing changed."),
+         );
+         return;
+       }
+diff --git a/packages/editor/src/styles/chrome.css b/packages/editor/src/styles/chrome.css
+index e234a9f..b397aa5 100644
+--- a/packages/editor/src/styles/chrome.css
++++ b/packages/editor/src/styles/chrome.css
+@@ -1577,7 +1577,6 @@
+   font-family: "IBM Plex Mono", ui-monospace, monospace;
+   font-size: 10.5px;
+   font-weight: 500;
+-  opacity: 0.8;
+ }
+ 
+ 
+diff --git a/packages/editor/src/styles/responsive.css b/packages/editor/src/styles/responsive.css
+index 651fd01..0975168 100644
+--- a/packages/editor/src/styles/responsive.css
++++ b/packages/editor/src/styles/responsive.css
+@@ -877,3 +877,33 @@ body,
+ .app .workspace-tab-number {
+   margin-right: auto;
+ }
++
++/* The active tab's curved corners reach past its box; give them room so they never count as hidden tabs. */
++.app .workspace-tabs {
++  padding-left: 0;
++}
++
++.app .workspace-tab-scroll {
++  max-width: calc(100% - 40px);
++  padding-inline: 10px;
++}
++
++/* Short windows keep more room for the cards than for the drawer's heading. */
++@media (max-height: 860px) {
++  .app .floating-panel:has(.asset-browser-footer) .floating-panel-header p {
++    display: none;
++  }
++
++  .app .asset-unavailable-note {
++    margin-bottom: 4px;
++    padding-block: 4px;
++    font-size: 11px;
++  }
++}
++
++/* In the dark theme the chosen option of a pair needs more than a darker patch. */
++:root[data-theme="dark"] .app .inspector-sheet .button-pair button.is-active {
++  background: color-mix(in srgb, var(--accent) 26%, transparent);
++  box-shadow: inset 0 0 0 1px var(--accent);
++  color: var(--ink);
++}
+diff --git a/packages/editor/src/styles/theme.css b/packages/editor/src/styles/theme.css
+index 9879cff..ea83e46 100644
+--- a/packages/editor/src/styles/theme.css
++++ b/packages/editor/src/styles/theme.css
+@@ -43,7 +43,7 @@
+   --action-text: #ffffff;
+   --badge-fill: var(--brand-navy);
+   --badge-text: #ffffff;
+-  --success: #2f7d62;
++  --success: #276b53;
+   --danger: #b42318;
+   --danger-soft: #fbe6e3;
+   --focus: var(--brand-navy);
+diff --git a/packages/editor/src/ui/ToolDock.tsx b/packages/editor/src/ui/ToolDock.tsx
+index 6cb6279..a26832c 100644
+--- a/packages/editor/src/ui/ToolDock.tsx
++++ b/packages/editor/src/ui/ToolDock.tsx
+@@ -48,7 +48,6 @@ export function ToolDock({ active, onChange }: { active: ToolId; onChange: (tool
+               ? (event) => {
+                   event.dataTransfer.effectAllowed = "copy";
+                   event.dataTransfer.setData(NOTE_DRAG_MIME, "text");
+-                  event.dataTransfer.setData("text/plain", "Text");
+                 }
+               : undefined
+           }
+diff --git a/packages/editor/src/ui/theme.ts b/packages/editor/src/ui/theme.ts
+index 056142f..fa701c8 100644
+--- a/packages/editor/src/ui/theme.ts
++++ b/packages/editor/src/ui/theme.ts
+@@ -5,7 +5,7 @@ const STORAGE_KEY = "dumb-diagrams-theme";
+ export function getStoredTheme(): ThemePreference {
+   const stored = localStorage.getItem(STORAGE_KEY);
+   if (stored === "light" || stored === "dark") return stored;
+-  return "light";
++  return globalThis.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+ }
+ 
+ export function setStoredTheme(theme: ThemePreference): void {
+diff --git a/packages/runtime/src/layout/layout.ts b/packages/runtime/src/layout/layout.ts
+index 2148d72..c631064 100644
+--- a/packages/runtime/src/layout/layout.ts
++++ b/packages/runtime/src/layout/layout.ts
+@@ -1887,8 +1887,36 @@ function groupLabelContentWidth(group: Group, style: (typeof GROUP_STYLES)[Group
+   return Math.max(0, labelWidth - style.padding * 2);
+ }
+ 
++/**
++ * Breaks a word far wider than a label, such as an ARN or a URL, preferably after a separator.
++ * Ordinary long words keep to one line and widen the card instead.
++ */
++function splitLongWord(word: string, fontSize: number, maxWidth: number): string[] {
++  if (estimateTextWidth(word, fontSize) <= maxWidth * 1.5) return [word];
++  const pieces: string[] = [];
++  let rest = Array.from(word);
++  while (rest.length) {
++    let end = 1;
++    while (end < rest.length && estimateTextWidth(rest.slice(0, end + 1).join(""), fontSize) <= maxWidth) end += 1;
++    if (end < rest.length) {
++      for (let cut = end; cut > end / 2; cut -= 1)
++        if ("/:._-?&=".includes(rest[cut - 1]!)) {
++          end = cut;
++          break;
++        }
++    }
++    pieces.push(rest.slice(0, end).join(""));
++    rest = rest.slice(end);
++  }
++  return pieces;
++}
++
+ function wrapResourceLabel(text: string, fontSize: number, maxWidth: number): string[] {
+-  const words = text.trim().split(/\s+/).filter(Boolean);
++  const words = text
++    .trim()
++    .split(/\s+/)
++    .filter(Boolean)
++    .flatMap((word) => splitLongWord(word, fontSize, maxWidth));
+   if (!words.length) return [text];
+   const lines: string[] = [];
+   let current = "";

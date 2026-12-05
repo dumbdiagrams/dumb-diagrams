@@ -17,7 +17,9 @@ self.onmessage = (event: MessageEvent<CompilationRequest | AutoFixRequest>) => {
     id,
     source,
     snapToGrid,
-    compilation: compileDiagramSource(source, snapToGrid),
+    // The UI thread renders the final SVG with document.baseURI-aware icon URLs,
+    // so skip redundant SVG rendering and string cloning inside the worker.
+    compilation: compileDiagramSource(source, snapToGrid, {}, { skipSvg: true }),
   });
 };
 

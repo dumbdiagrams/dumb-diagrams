@@ -1,0 +1,124 @@
+/* Custom dropdown: identical on every platform. */
+.app .ui-select,
+.modal-dialog .ui-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-solid);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-select svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.ui-select-menu {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.ui-select-menu [role="option"] {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.ui-select-menu [role="option"] small {
+  color: var(--muted);
+}
+
+.ui-select-menu [role="option"].is-active {
+  background: var(--surface-hover);
+}
+
+.ui-select-menu [role="option"][aria-selected="true"] {
+  box-shadow: inset 2px 0 var(--accent);
+  font-weight: 700;
+}
+
+.ui-select-menu [role="option"][aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Checkboxes and number fields: the same look everywhere, still real form controls. */
+.app input[type="checkbox"],
+.modal-dialog input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  place-content: center;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface-solid);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.app input[type="checkbox"]:checked,
+.modal-dialog input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.app input[type="checkbox"]:checked::after,
+.modal-dialog input[type="checkbox"]:checked::after {
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid var(--action-text, #fff);
+  border-width: 0 0 2px 2px;
+  content: "";
+  transform: rotate(-45deg);
+}
+
+.app input[type="checkbox"]:disabled,
+.modal-dialog input[type="checkbox"]:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.app input[type="number"],
+.modal-dialog input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.app input[type="number"]::-webkit-inner-spin-button,
+.app input[type="number"]::-webkit-outer-spin-button,
+.modal-dialog input[type="number"]::-webkit-inner-spin-button,
+.modal-dialog input[type="number"]::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}

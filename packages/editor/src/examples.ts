@@ -28,6 +28,7 @@ const PROVIDERS: Record<string, string> = {
   aws: "AWS",
   azure: "Azure",
   gcp: "GCP",
+  sap: "SAP",
   "cloud-agnostic": "Cloud-agnostic",
 };
 const DIFFICULTIES = ["easy", "medium", "hard"];

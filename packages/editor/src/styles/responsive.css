@@ -504,10 +504,6 @@ body,
   .asset-browser-toolbar:not(.groups-toolbar) .drawer-search-input {
     flex: 1 1 150px;
   }
-
-  .provider-tabs {
-    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-  }
 }
 
 /* Two 420px drawers plus the 48px rail need 888px. Keep the selection,
@@ -537,4 +533,347 @@ body,
     flex: 0 0 auto;
     overflow: visible;
   }
+}
+
+/* Give the action buttons room before truncating the document and file names. */
+@media (min-width: 1120px) {
+  .app .topbar-right {
+    flex: 0 0 auto;
+    max-width: 50%;
+    margin-inline-start: auto;
+  }
+}
+
+/* Let the toolbar groups move onto separate rows when the viewport is narrow. */
+@media (max-width: 1119px) {
+  .app .floating-topbar {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 4px 6px;
+    padding: 5px 10px;
+  }
+}
+
+/* Narrow windows: give the document tabs the room taken by branding and labels. */
+@media (max-width: 700px) {
+  .app .studio-brand .dd-wordmark {
+    display: none;
+  }
+
+  .app .studio-tabbar-actions {
+    gap: 2px;
+    padding: 0 4px;
+  }
+
+  .app .hosted-privacy-trigger {
+    width: 30px;
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .app .studio-tabbar-actions .top-menu-trigger > span:not(.sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app .workspace-tabs {
+    padding-left: 4px;
+  }
+
+  .app .workspace-tab {
+    --workspace-tab-min-width: 108px;
+  }
+
+  .app .workspace-tab-filename {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .app .studio-brand {
+    display: none;
+  }
+}
+
+/* Toasts sit above the zoom controls once the two would collide. */
+@media (max-width: 900px) {
+  body .app .toast {
+    bottom: 80px;
+  }
+}
+
+.app .export-primary {
+  position: relative;
+}
+
+.app .export-primary .export-selection-count {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--surface-solid);
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+  color: var(--surface-solid);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 16px;
+}
+
+/* On wide windows the toolbar stays on one row; names truncate instead. */
+@media (min-width: 1120px) {
+  .app .floating-topbar .topbar-right {
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .app .floating-topbar .topbar-left {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+}
+
+.app .palette-card.is-unavailable {
+  opacity: 0.4;
+}
+
+.app .palette-card.is-unavailable .palette-item {
+  cursor: not-allowed;
+}
+
+/* Dragging across the chrome must not paint a text selection over it. Fields stay selectable. */
+.app :is(.floating-topbar, .studio-tabbar, .tool-dock, .status-capsule, .privacy-footer, .floating-panel-header),
+.app .floating-panel :is(label, h2, h3, h4, .property-hint),
+.app .canvas-stage {
+  user-select: none;
+}
+
+.app :is(.floating-topbar, .studio-tabbar, .floating-panel) :is(input, textarea, [contenteditable="true"]),
+.app .canvas-stage :is(input, textarea, [contenteditable="true"]) {
+  user-select: text;
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .app .edge-color-option .edge-color-swatch {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.app .asset-unavailable-note {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.app .top-menu-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.app .recycle-bin-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* A fade and a button mark the tabs scrolled out of view. */
+.app .workspace-tabs {
+  position: relative;
+  /* An older floating-tabs rule still sets an offset, which would apply once positioned. */
+  top: auto;
+}
+
+/* Revealing a tab leaves room for the buttons, so they never cover its name or close button. */
+.app .workspace-tab-scroll {
+  scroll-padding-inline: 30px;
+}
+
+.app .workspace-tab-number {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.app .workspace-tab-more {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  border: 0;
+  background: linear-gradient(to right, var(--tab-ground) 55%, transparent);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.app .workspace-tab-more.is-end {
+  background: linear-gradient(to left, var(--tab-ground) 55%, transparent);
+}
+
+/* Narrow windows have room for the toolbar labels again once the toolbar wraps to its own row. */
+@media (min-width: 701px) and (max-width: 900px) {
+  .app .auto-fix-button span:not(.loading-spinner),
+  .app .snap-toggle span {
+    display: inline;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Keep the zoom controls clear of the footer line. */
+  .app .status-capsule {
+    bottom: 40px;
+  }
+
+  body .app .toast {
+    bottom: 104px;
+  }
+}
+
+/* Phones: two toolbar rows. Name, history and Export; then tools, items and status. */
+@media (max-width: 520px) {
+  .app .floating-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: flex-start;
+    gap: 4px 2px;
+    padding: 4px 8px;
+  }
+
+  .app .floating-topbar :is(.topbar-left, .topbar-center, .topbar-right) {
+    display: contents;
+  }
+
+  .app .floating-topbar .topbar-left > * {
+    order: 1;
+    min-width: 0;
+  }
+
+  .app .floating-topbar .topbar-left > .document-name-field {
+    flex: 1 1 0;
+  }
+
+  .app .floating-topbar .topbar-left > :is(.file-name, .file-sync-control) {
+    order: 8;
+  }
+
+  .app .floating-topbar .topbar-left > .file-name {
+    display: none;
+  }
+
+  .app .floating-topbar .topbar-right > .history-controls {
+    order: 2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .app .floating-topbar .topbar-right > .topbar-group {
+    order: 3;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .app .floating-topbar::after {
+    order: 4;
+    flex-basis: 100%;
+    content: "";
+  }
+
+  .app .floating-topbar .topbar-center > * {
+    order: 5;
+  }
+
+  .app .floating-topbar .topbar-right > * {
+    order: 7;
+  }
+
+  .app .floating-topbar .entity-navigator {
+    order: 6;
+  }
+
+  .app .floating-topbar .entity-navigator-trigger > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .app .floating-topbar .entity-navigator-trigger::before {
+    content: "Items";
+  }
+
+  .app .floating-topbar :is(.diagram-context-pill, .dirty-pill) {
+    display: none;
+  }
+
+  .app .floating-topbar .export-primary span {
+    display: inline;
+  }
+
+  /* A drawer takes the whole width beside the rail, so its title and search stay readable. */
+  .app .floating-panel.drawer-sheet:not(.edge-sheet),
+  .app .floating-panel.drawer-sheet.edge-sheet,
+  .app .floating-panel.inspector-sheet,
+  .app .floating-panel.edge-sheet {
+    right: auto !important;
+    left: calc(var(--tool-rail-width) + 4px) !important;
+    width: calc(100vw - var(--tool-rail-width) - 8px) !important;
+    max-width: calc(100vw - var(--tool-rail-width) - 8px);
+    /* Stop above the zoom controls. */
+    bottom: 92px !important;
+  }
+
+  /* Status has to share the second row. A plain "Valid" shrinks to its tick; problems keep their words. */
+  .app .floating-topbar .topbar-right > span.status-pill {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+    overflow: hidden;
+    gap: 0;
+    font-size: 0;
+  }
+
+  .app .floating-topbar .entity-navigator-trigger {
+    padding-inline: 6px;
+  }
+
+  /* Only the open tab can be closed here, so no stray close button sits beside the scroll arrows. */
+  .app .workspace-tab:not(.is-active) .workspace-tab-close {
+    display: none;
+  }
+
+  .app .privacy-footer-message {
+    display: none;
+  }
+}
+
+/* The number follows the name directly; the spare width goes after it. */
+.app .workspace-tab-label:has(+ .workspace-tab-number) {
+  flex: 0 1 auto;
+}
+
+.app .workspace-tab-number {
+  margin-right: auto;
 }

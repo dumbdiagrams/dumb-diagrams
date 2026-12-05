@@ -1,3 +1,5 @@
+import "./mobile-nav";
+
 const copyResets = new WeakMap<HTMLButtonElement, number>();
 const copyLabels = new WeakMap<HTMLButtonElement, string>();
 const MIN_DIAGRAM_ZOOM = 0.25;
@@ -10,9 +12,11 @@ async function copyText(button: HTMLButtonElement, text: string) {
   const original = copyLabels.get(button) ?? button.innerHTML;
   copyLabels.set(button, original);
   window.clearTimeout(copyResets.get(button));
-  const compact = button.classList.contains("copy-button");
+  const compact = button.classList.contains("copy-button") && !button.classList.contains("copy-button--labeled");
   const label = button.querySelector<HTMLElement>("[data-copy-label]");
   const showFeedback = (message: string) => {
+    // Lets an icon-only copy button reveal its feedback text.
+    button.setAttribute("data-feedback", "");
     if (label) label.textContent = message;
     else button.textContent = message;
   };
@@ -38,6 +42,7 @@ async function copyText(button: HTMLButtonElement, text: string) {
     button,
     window.setTimeout(() => {
       button.innerHTML = original;
+      button.removeAttribute("data-feedback");
     }, 1800),
   );
 }
@@ -138,17 +143,71 @@ document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((tablist) => {
   });
 });
 
+const codeLabels: Record<string, string> = {
+  bash: "Terminal",
+  sh: "Terminal",
+  shell: "Terminal",
+  zsh: "Terminal",
+  console: "Terminal",
+  json: "JSON",
+  dgm: ".dgm",
+  text: "Example",
+  txt: "Example",
+  plaintext: "Example",
+};
+const codeIcon = (terminal: boolean) =>
+  terminal
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7.5 10 3 2.5-3 2.5M13 15h4"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
 document.querySelectorAll<HTMLElement>(".prose pre").forEach((pre) => {
   const code = pre.querySelector("code");
-  if (!code) return;
+  if (!code || pre.closest(".code-figure")) return;
+  const language = (pre.dataset.language || "").toLowerCase();
+  const label = codeLabels[language] ?? (language ? language.toUpperCase() : "Example");
+  const figure = document.createElement("figure");
+  figure.className = "code-figure";
+  const caption = document.createElement("figcaption");
+  caption.innerHTML = `<span class="code-figure__icon">${codeIcon(label === "Terminal")}</span><span class="code-figure__label"></span>`;
+  caption.querySelector(".code-figure__label")!.textContent = label;
   const button = document.createElement("button");
   button.className = "code-copy";
   button.type = "button";
-  button.textContent = "Copy";
-  button.setAttribute("aria-label", "Copy code block");
+  button.innerHTML =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-copy-label>Copy</span>';
+  button.setAttribute("aria-label", `Copy ${label.toLowerCase()} code block`);
   button.addEventListener("click", () => copyText(button, code.textContent || ""));
-  pre.append(button);
+  caption.append(button);
+  pre.replaceWith(figure);
+  figure.append(caption, pre);
 });
+
+// Mark the current section in "On this page" while reading.
+const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>(".docs-toc nav a")];
+if (tocLinks.length && "IntersectionObserver" in window) {
+  const targets = tocLinks
+    .map((link) => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+    .filter((item): item is { link: HTMLAnchorElement; heading: HTMLElement } => Boolean(item.heading));
+  const setCurrent = (link: HTMLAnchorElement | undefined) => {
+    for (const item of tocLinks) {
+      if (item === link) item.setAttribute("aria-current", "location");
+      else item.removeAttribute("aria-current");
+    }
+  };
+  setCurrent(targets[0]?.link);
+  const visible = new Set<HTMLElement>();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target as HTMLElement);
+        else visible.delete(entry.target as HTMLElement);
+      }
+      const current = targets.find((item) => visible.has(item.heading));
+      if (current) setCurrent(current.link);
+    },
+    { rootMargin: "0px 0px -65% 0px" },
+  );
+  for (const item of targets) observer.observe(item.heading);
+}
 
 document.querySelectorAll<HTMLElement>("[data-diagram-preview]").forEach((preview) => {
   const viewport = preview.querySelector<HTMLElement>(".diagram-viewport")!;

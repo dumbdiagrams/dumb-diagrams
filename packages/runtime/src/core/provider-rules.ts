@@ -53,6 +53,11 @@ export const PROVIDER_RULES: Readonly<Record<Grammar, ProviderRules>> = {
       "gcp.secret-manager",
     ]),
   },
+  sap: {
+    network: "network",
+    rootBoundary: "sap.btp",
+    outsideNetwork: new Set(),
+  },
   "cloud-agnostic": {
     network: "network",
     rootBoundary: "cloud-agnostic.cloud",

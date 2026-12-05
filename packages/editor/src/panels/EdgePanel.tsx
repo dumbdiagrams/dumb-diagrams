@@ -3,7 +3,7 @@ import { DIAGRAM_LIMITS, EDGE_COLOR_VALUES, resolveEdgeColor } from "@dumb-diagr
 import { useEffect, useState } from "react";
 
 import { MAX_EDGE_STEP } from "../editor-model";
-import { IconConnector } from "../ui/icons";
+import { IconSwap } from "../ui/icons";
 
 type EdgePatch = Partial<Pick<Edge, "style" | "kind">>;
 
@@ -41,6 +41,10 @@ const STYLE_OPTIONS: Array<{
 export function EdgePanel({
   edge,
   routePinned,
+  sourceLabel,
+  targetLabel,
+  sourceIconUrl,
+  targetIconUrl,
   onUpdateLabel,
   onUpdateEdge,
   onUpdateColor,
@@ -52,6 +56,10 @@ export function EdgePanel({
 }: {
   edge: Edge;
   routePinned: boolean;
+  sourceLabel?: string;
+  targetLabel?: string;
+  sourceIconUrl?: string;
+  targetIconUrl?: string;
   onUpdateLabel: (label: string) => void;
   onUpdateEdge: (patch: EdgePatch) => void;
   onUpdateColor: (color?: EdgeColor) => void;
@@ -83,36 +91,22 @@ export function EdgePanel({
 
   return (
     <div className="edge-panel">
-      <div className="edge-panel-intro">
-        <div className="edge-panel-kicker">
-          <span className="edge-panel-kicker-icon">
-            <IconConnector />
-          </span>
-          <span>Connection</span>
-          <span className="edge-panel-id">{edge.id}</span>
-        </div>
-        <div className="edge-panel-title-row">
-          <div className="edge-panel-title-copy">
-            <h3>{edge.label ?? edge.id}</h3>
-            <p>
-              <span>{edge.source}</span>
-              <span className="edge-panel-direction" aria-hidden="true">
-                →
-              </span>
-              <span>{edge.target}</span>
-            </p>
-          </div>
-          <button
-            className="edge-reverse-button"
-            type="button"
-            onClick={onSwapDirection}
-            title="Reverse connector direction"
-            aria-label="Reverse connector direction"
-          >
-            <span aria-hidden="true">↔</span>
-            <small>Reverse</small>
-          </button>
-        </div>
+      <div className="edge-endpoints">
+        <EdgeEndpoint label={sourceLabel ?? edge.source} iconUrl={sourceIconUrl} />
+        <span className="edge-panel-direction" aria-hidden="true">
+          →
+        </span>
+        <EdgeEndpoint label={targetLabel ?? edge.target} iconUrl={targetIconUrl} />
+        <button
+          className="edge-reverse-button"
+          type="button"
+          onClick={onSwapDirection}
+          title="Reverse connector direction"
+          aria-label="Reverse connector direction"
+        >
+          <IconSwap aria-hidden="true" />
+          <small>Reverse</small>
+        </button>
       </div>
 
       <section className="edge-panel-section edge-label-section">
@@ -141,54 +135,43 @@ export function EdgePanel({
         </p>
       </section>
 
-      <section className="edge-panel-section edge-sequence-section">
+      <section className="edge-panel-section edge-meaning-section">
         <div className="edge-section-heading">
           <div>
-            <h4>Sequence badge</h4>
-            <p>Show a small step number on the connector.</p>
+            <h4>Meaning</h4>
+            <p>Sets the connector’s visual language and routing priority.</p>
           </div>
-          <span className="edge-section-optional">0–99</span>
+          <span className={`edge-kind-pill is-${meaning.id}`}>{meaning.label}</span>
         </div>
-        <div className="edge-badge-editor">
-          <input
-            id="edge-panel-step"
-            className="edge-field"
-            aria-label="Sequence badge number"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={MAX_EDGE_STEP}
-            step={1}
-            placeholder="Add number"
-            value={stepDraft ?? ""}
-            onChange={(event) => {
-              const raw = event.target.value;
-              if (!raw) {
-                setStepDraft(undefined);
-                onUpdateStep(undefined);
-                return;
-              }
-              if (!/^\d+$/.test(raw)) return;
-              const value = Number(raw);
-              if (Number.isSafeInteger(value) && value <= MAX_EDGE_STEP) {
-                setStepDraft(value);
-                onUpdateStep(value);
-              }
-            }}
-          />
-          <button
-            className="edge-inline-action"
-            type="button"
-            onClick={() => {
-              const nextStep = stepDraft === undefined ? 1 : undefined;
-              setStepDraft(nextStep);
-              onUpdateStep(nextStep);
-            }}
-          >
-            {stepDraft === undefined ? "Add badge" : "Remove"}
-          </button>
+        <div className="edge-meaning-options" role="radiogroup" aria-label="Connector meaning">
+          {MEANING_OPTIONS.map((option) => {
+            const selected = meaning.id === option.id;
+            return (
+              <button
+                key={option.id}
+                className={`edge-meaning-option${selected ? " is-active" : ""}`}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  setKindDraft(option.id);
+                  onUpdateEdge({ kind: option.id });
+                }}
+              >
+                <span className={`edge-meaning-glyph is-${option.id}`} aria-hidden="true">
+                  <MeaningGlyph kind={option.id} />
+                </span>
+                <span className="edge-option-copy">
+                  <strong>{option.label}</strong>
+                  <small>{option.description}</small>
+                </span>
+                <span className="edge-option-check" aria-hidden="true">
+                  {selected ? "✓" : ""}
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <p className="edge-help">Drag the badge along the connector to place it above or below the line.</p>
       </section>
 
       <section className="edge-panel-section edge-line-section">
@@ -283,43 +266,54 @@ export function EdgePanel({
         </div>
       </section>
 
-      <section className="edge-panel-section edge-meaning-section">
+      <section className="edge-panel-section edge-sequence-section">
         <div className="edge-section-heading">
           <div>
-            <h4>Meaning</h4>
-            <p>Sets the connector’s visual language and routing priority.</p>
+            <h4>Sequence badge</h4>
+            <p>Show a small step number on the connector.</p>
           </div>
-          <span className={`edge-kind-pill is-${meaning.id}`}>{meaning.label}</span>
+          <span className="edge-section-optional">Optional · 0–99</span>
         </div>
-        <div className="edge-meaning-options" role="radiogroup" aria-label="Connector meaning">
-          {MEANING_OPTIONS.map((option) => {
-            const selected = meaning.id === option.id;
-            return (
-              <button
-                key={option.id}
-                className={`edge-meaning-option${selected ? " is-active" : ""}`}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => {
-                  setKindDraft(option.id);
-                  onUpdateEdge({ kind: option.id });
-                }}
-              >
-                <span className={`edge-meaning-glyph is-${option.id}`} aria-hidden="true">
-                  <MeaningGlyph kind={option.id} />
-                </span>
-                <span className="edge-option-copy">
-                  <strong>{option.label}</strong>
-                  <small>{option.description}</small>
-                </span>
-                <span className="edge-option-check" aria-hidden="true">
-                  {selected ? "✓" : ""}
-                </span>
-              </button>
-            );
-          })}
+        <div className="edge-badge-editor">
+          <input
+            id="edge-panel-step"
+            className="edge-field"
+            aria-label="Sequence badge number"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={MAX_EDGE_STEP}
+            step={1}
+            placeholder="Add number"
+            value={stepDraft ?? ""}
+            onChange={(event) => {
+              const raw = event.target.value;
+              if (!raw) {
+                setStepDraft(undefined);
+                onUpdateStep(undefined);
+                return;
+              }
+              if (!/^\d+$/.test(raw)) return;
+              const value = Number(raw);
+              if (Number.isSafeInteger(value) && value <= MAX_EDGE_STEP) {
+                setStepDraft(value);
+                onUpdateStep(value);
+              }
+            }}
+          />
+          <button
+            className="edge-inline-action"
+            type="button"
+            onClick={() => {
+              const nextStep = stepDraft === undefined ? 1 : undefined;
+              setStepDraft(nextStep);
+              onUpdateStep(nextStep);
+            }}
+          >
+            {stepDraft === undefined ? "Add badge" : "Remove"}
+          </button>
         </div>
+        <p className="edge-help">Drag the badge along the connector to place it above or below the line.</p>
       </section>
 
       <section className="edge-panel-section edge-route-section">
@@ -368,6 +362,15 @@ export function EdgePanel({
         </button>
       </div>
     </div>
+  );
+}
+
+function EdgeEndpoint({ label, iconUrl }: { label: string; iconUrl?: string }) {
+  return (
+    <span className="edge-endpoint">
+      {iconUrl && <img src={iconUrl} alt="" draggable={false} width={20} height={20} />}
+      <span>{label}</span>
+    </span>
   );
 }
 

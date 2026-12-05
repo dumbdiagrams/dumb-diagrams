@@ -33,9 +33,21 @@ export function snapPoint(point: { x: number; y: number }, enabled: boolean): { 
 }
 
 /**
- * Resolve a drag against the visible grid and nearby peer bounds. An edge or
- * centre within a small, zoom-independent screen distance of a peer aligns
- * with it; otherwise the position falls back to the grid.
+ * Distance from `value` to the grid line an arrow press of `delta` lands on:
+ * one line per started grid cell, so an off-grid value first joins the grid.
+ * Half a pixel of tolerance absorbs the rounding of saved positions.
+ */
+export function gridStep(value: number, delta: number): number {
+  if (delta === 0) return 0;
+  const cells = Math.ceil(Math.abs(delta) / GRID_SIZE);
+  const line = delta > 0 ? Math.floor((value + 0.5) / GRID_SIZE) + cells : Math.ceil((value - 0.5) / GRID_SIZE) - cells;
+  return line * GRID_SIZE - value;
+}
+
+/**
+ * Resolve a drag. With snap to grid on, the grid alone decides where the drop
+ * lands. With it off, an edge or centre within a small, zoom-independent screen
+ * distance of a peer aligns with it.
  */
 export function snapDragDelta(
   moving: Rect,
@@ -45,15 +57,20 @@ export function snapDragDelta(
   snapToGrid: boolean,
   zoom = 1,
 ): DragSnapResult {
-  const dx = snapCoordinate(moving.x + rawDx, snapToGrid) - moving.x;
-  const dy = snapCoordinate(moving.y + rawDy, snapToGrid) - moving.y;
+  if (snapToGrid) {
+    return {
+      dx: snapCoordinate(moving.x + rawDx, true) - moving.x,
+      dy: snapCoordinate(moving.y + rawDy, true) - moving.y,
+      guides: [],
+    };
+  }
   const threshold = ALIGNMENT_GUIDE_THRESHOLD_PX / Math.max(zoom, 0.01);
   const xMatch = closestAlignment(moving, targets, "x", rawDx, rawDy, threshold);
   const yMatch = closestAlignment(moving, targets, "y", rawDx, rawDy, threshold);
 
   return {
-    dx: xMatch?.delta ?? dx,
-    dy: yMatch?.delta ?? dy,
+    dx: xMatch?.delta ?? rawDx,
+    dy: yMatch?.delta ?? rawDy,
     guides: [xMatch?.guide, yMatch?.guide].filter((guide): guide is AlignmentGuide => Boolean(guide)),
   };
 }
@@ -251,4 +268,54 @@ function collectSubtreeIds(doc: DiagramDocument, rootId: ID): Set<ID> {
 
   visit(rootId);
   return ids;
+}
+
+const SLOT_GAP = 16;
+const SLOT_COLUMNS = 8;
+
+function overlaps(a: Rect, b: Rect): boolean {
+  return (
+    a.x < b.x + b.w + SLOT_GAP && a.x + a.w + SLOT_GAP > b.x && a.y < b.y + b.h + SLOT_GAP && a.y + a.h + SLOT_GAP > b.y
+  );
+}
+
+/** First spot at or below `start` that covers nothing, moving a column over when one fills up. */
+export function freeSlot(
+  occupied: readonly Rect[],
+  start: { x: number; y: number },
+  size: { w: number; h: number },
+  { maxBottom = start.y + 640, maxRight = Infinity, direction = 1 as 1 | -1 } = {},
+): { x: number; y: number } | undefined {
+  for (let column = 0; column < SLOT_COLUMNS; column += 1) {
+    const x = start.x + direction * column * (size.w + SLOT_GAP * 2);
+    if (x + size.w > maxRight) break;
+    let y = start.y;
+    while (y + size.h <= maxBottom) {
+      const blockers = occupied.filter((rect) => overlaps({ x, y, ...size }, rect));
+      if (!blockers.length) return { x, y };
+      // Step in whole grid cells so snapping cannot push the item back onto its neighbour.
+      const below = Math.max(...blockers.map((rect) => rect.y + rect.h)) + SLOT_GAP;
+      y = Math.ceil(below / GRID_SIZE) * GRID_SIZE + GRID_SIZE;
+    }
+  }
+  return undefined;
+}
+
+export function occupiedRects(
+  doc: DiagramDocument,
+  layout: LayoutResult,
+  annotationSize: (id: ID) => { w: number; h: number },
+  ignore: ReadonlySet<ID> = new Set(),
+): Rect[] {
+  const places = getDefaultView(doc).annotations ?? {};
+  return [
+    ...layout.groups.filter((group) => !ignore.has(group.id)).map((group) => group.bounds),
+    ...layout.nodes.filter((node) => !ignore.has(node.id)).map((node) => node.obstacle),
+    ...doc.annotations.flatMap((annotation) => {
+      const place = places[annotation.id];
+      if (place?.x === undefined || place.y === undefined) return [];
+      const size = annotationSize(annotation.id);
+      return [{ x: place.x, y: place.y, w: place.w ?? size.w, h: place.h ?? size.h }];
+    }),
+  ];
 }

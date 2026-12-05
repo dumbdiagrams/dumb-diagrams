@@ -139,4 +139,130 @@ describe("sanitizeSvgResult", () => {
     expect(output).not.toContain("script");
     expect(output).not.toContain("asset-unsafe");
   });
+
+  it("rejects CDATA sections to prevent HTML5 integration-point mXSS", () => {
+    expect(() =>
+      sanitizeSvg(
+        "<svg><title><![CDATA[><style>body{display:none}</style><img src=x onerror=alert(1)>]]></title></svg>",
+      ),
+    ).toThrow(/CDATA/i);
+    expect(() => sanitizeSvg("<svg><desc><![CDATA[><script>alert(1)</script>]]></desc></svg>")).toThrow(/CDATA/i);
+    expect(() => sanitizeSvg("<svg><title><![cdata[text]]></title></svg>")).toThrow(/CDATA/i);
+  });
+
+  it("rejects abrupt HTML5 comments and unsafe comments while accepting safe XML comments", () => {
+    expect(() =>
+      sanitizeSvg("<svg><!--><style>body{display:none}</style><img src=x onerror=alert(1)>--></svg>"),
+    ).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!--></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!---><img src=x onerror=alert(1)>--></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!---></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!-- double -- dash --><rect/></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!-- bang --!><img src=x onerror=alert(1)>--></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!-- <img src=x onerror=alert(1)> --><rect/></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg("<svg><!-- trailing dash ---><rect/></svg>")).toThrow(/comment/i);
+    expect(() => sanitizeSvg('<?xml version="1.0" ><img src=x onerror=alert(1)>?><svg/>')).toThrow(/XML declaration/i);
+
+    expect(
+      sanitizeSvgResult(
+        '<!-- Generator: Adobe Illustrator 27.0.0, SVG Export Plug-In --><svg viewBox="0 0 24 24"><rect width="24" height="24"/></svg>',
+      ).isOk(),
+    ).toBe(true);
+    expect(
+      sanitizeSvgResult(
+        '<svg viewBox="0 0 24 24"><!-- Generator: SVG Repo Mixer Tools --><rect width="24" height="24"/></svg>',
+      ).isOk(),
+    ).toBe(true);
+  });
+
+  it("strips comment nodes while sanitizing DOM trees in browser mode", () => {
+    interface FakeChild {
+      nodeType: number;
+      textContent?: string;
+    }
+    class FakeElement implements FakeChild {
+      nodeType = 1;
+      nodeName: string;
+      tagName: string;
+      attributes: Array<{ name: string; value: string }>;
+      childNodes: Array<FakeElement | FakeChild>;
+      constructor(tag: string, attrs: Record<string, string> = {}, children: Array<FakeElement | FakeChild> = []) {
+        this.nodeName = tag;
+        this.tagName = tag;
+        this.attributes = Object.entries(attrs).map(([name, value]) => ({ name, value }));
+        this.childNodes = children;
+      }
+      get children() {
+        return this.childNodes.filter((child): child is FakeElement => child.nodeType === 1);
+      }
+      getAttribute(name: string) {
+        return this.attributes.find((attr) => attr.name === name)?.value ?? null;
+      }
+      removeAttribute(name: string) {
+        this.attributes = this.attributes.filter((attr) => attr.name !== name);
+      }
+      removeChild(child: FakeElement | FakeChild) {
+        this.childNodes = this.childNodes.filter((candidate) => candidate !== child);
+        return child;
+      }
+      remove() {
+        // Not triggered for allowed tags in this fixture.
+      }
+    }
+    const serialize = (node: FakeElement | FakeChild): string => {
+      if (node.nodeType === 3) return node.textContent ?? "";
+      if (node.nodeType === 8) return `<!--${node.textContent ?? ""}-->`;
+      const el = node as FakeElement;
+      const attrs = el.attributes.map((attr) => ` ${attr.name}="${attr.value}"`).join("");
+      return `<${el.tagName}${attrs}>${el.childNodes.map(serialize).join("")}</${el.tagName}>`;
+    };
+
+    const root = new FakeElement("svg", { viewBox: "0 0 24 24" }, [
+      { nodeType: 8, textContent: " Generator: test " },
+      new FakeElement("g", {}, [
+        { nodeType: 8, textContent: " nested comment " },
+        new FakeElement("rect", { width: "24", height: "24" }),
+      ]),
+      new FakeElement("title", {}, [{ nodeType: 3, textContent: "Icon" }]),
+    ]);
+    vi.stubGlobal(
+      "DOMParser",
+      class {
+        parseFromString() {
+          return { documentElement: root, querySelector: () => null };
+        }
+      },
+    );
+    vi.stubGlobal(
+      "XMLSerializer",
+      class {
+        serializeToString(node: FakeElement) {
+          return serialize(node);
+        }
+      },
+    );
+    try {
+      const result = sanitizeSvgResult(
+        '<svg viewBox="0 0 24 24"><!-- Generator: test --><g><!-- nested comment --><rect width="24" height="24"/></g><title>Icon</title></svg>',
+      );
+      expect(result.isOk()).toBe(true);
+      if (result.isErr()) return;
+      expect(result.value.content).not.toContain("<!--");
+      expect(result.value.content).not.toContain("Generator");
+      expect(result.value.content).not.toContain("nested comment");
+      expect(result.value.content).toContain('<rect width="24" height="24">');
+      expect(result.value.content).toContain("<title>Icon</title>");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("handles out-of-range numeric and hex escapes without throwing RangeError", () => {
+    expect(() => sanitizeSvgResult('<svg><rect fill="&#999999999;"/></svg>')).not.toThrow();
+    expect(() => sanitizeSvgResult('<svg><rect fill="&#x110000;"/></svg>')).not.toThrow();
+    expect(() => sanitizeSvgResult('<svg><rect fill="\\110000"/></svg>')).not.toThrow();
+    expect(() => sanitizeSvgResult(`<svg><rect fill="&#${"9".repeat(400)};"/></svg>`)).not.toThrow();
+    expect(() => sanitizeSvg('<svg><rect fill="url(&#999999999;)"/></svg>')).toThrow(/local fragment/i);
+    expect(() => sanitizeSvg('<svg><rect fill="url(\\110000)"/></svg>')).toThrow(/local fragment/i);
+  });
 });

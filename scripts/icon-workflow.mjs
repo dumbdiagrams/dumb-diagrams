@@ -23,7 +23,6 @@ const CATALOG_SOURCE_ROOT = join(ROOT, "assets/catalog/sources");
 const LOCK_PATH = join(ROOT, "assets/catalog/sources.lock.json");
 const PUBLIC_ROOT = join(ROOT, "packages/editor/public");
 const lock = JSON.parse(readFileSync(LOCK_PATH, "utf8"));
-const provider = process.argv[2];
 
 function sourceFor(name) {
   const source = lock.sources.find((item) => item.provider === name);
@@ -119,6 +118,14 @@ const SOURCE_ICON_LIBRARIES = [
     // Semantic GCP products may intentionally reuse reviewed artwork from
     // Category Icons; this parity check covers the distinct product source
     // tree, while manifest asset validation covers reused category files.
+    excluded: new Set(),
+  },
+  {
+    provider: "sap",
+    root: "assets/catalog/sources/sap",
+    // Boundary header art lives in groups/ and is not a placeable resource.
+    include: (file) => !file.replaceAll("\\", "/").includes("/sap/groups/"),
+    kinds: ["resource"],
     excluded: new Set(),
   },
   {
@@ -276,7 +283,13 @@ async function check() {
   }
   for (const source of lock.sources) {
     console.log(
-      `${source.provider}: archive ${source.sha256 === "local-curated-assets" ? "local source tree" : "locked; download only during icons:update"}`,
+      `${source.provider}: archive ${
+        source.sha256 === "local-curated-assets"
+          ? "local source tree"
+          : source.sha256 === "pinned-git-commit"
+            ? "pinned git commit; refresh with scripts/import-sap-icons.mjs"
+            : "locked; download only during icons:update"
+      }`,
     );
   }
   if (failed) process.exitCode = 1;
@@ -287,6 +300,8 @@ async function update(name, acceptTerms) {
     throw new Error("Usage: icons:update --provider <aws|azure|gcp|cloud-agnostic> --accept-terms");
   }
   const source = sourceFor(name);
+  if (name === "sap")
+    throw new Error(`sap is vendored from git: node scripts/import-sap-icons.mjs <checkout of ${source.sourcePage}>`);
   if (!source.archiveUrl)
     throw new Error(`${name} has no archive URL; update its pinned source through the reviewed local workflow`);
   const temp = mkdtempSync(join(tmpdir(), "dumb-diagrams-icons-"));

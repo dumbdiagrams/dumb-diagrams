@@ -14,6 +14,7 @@
     "noEmit": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
     "baseUrl": ".",
     "paths": {
       "@dumb-diagrams/runtime/test-fixtures": ["../runtime/test-fixtures.ts"]

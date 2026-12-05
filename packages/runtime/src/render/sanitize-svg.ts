@@ -116,7 +116,12 @@ export function sanitizeSvgResult(input: string): Result<SanitizedSvg, SvgSaniti
   if (!root || root.nodeName.toLowerCase() !== "svg") return err(invalidSvg("Invalid SVG: root element must be <svg>"));
   if (doc.querySelector("parsererror")) return err(invalidSvg("Invalid SVG markup"));
   walkAndSanitize(root);
-  const viewBox = root.getAttribute("viewBox")?.split(/\s+/).map(Number) ?? [];
+  const viewBox =
+    root
+      .getAttribute("viewBox")
+      ?.trim()
+      .split(/[\s,]+/)
+      .map(Number) ?? [];
   const width = boundedDimension(Number(root.getAttribute("width")) || viewBox[2] || 64, "width");
   if (width.isErr()) return err(width.error);
   const height = boundedDimension(Number(root.getAttribute("height")) || viewBox[3] || 64, "height");
@@ -141,7 +146,13 @@ function walkAndSanitize(node: Element): void {
     const name = attr.name.toLowerCase();
     if (!ALLOWED_ATTRS.has(name) || (FORBIDDEN_ATTR.test(name) && name !== "href")) node.removeAttribute(attr.name);
   }
-  for (const child of [...node.children]) walkAndSanitize(child);
+  for (const child of [...node.childNodes]) {
+    if (child.nodeType === 1) {
+      walkAndSanitize(child as Element);
+    } else if (child.nodeType !== 3) {
+      node.removeChild(child);
+    }
+  }
 }
 
 function sanitizeSvgNode(input: string): Result<SanitizedSvg, SvgSanitizeError> {
@@ -149,7 +160,8 @@ function sanitizeSvgNode(input: string): Result<SanitizedSvg, SvgSanitizeError> 
   const viewBox =
     input
       .match(/viewBox=["']([^"']+)["']/i)?.[1]
-      ?.split(/\s+/)
+      ?.trim()
+      .split(/[\s,]+/)
       .map(Number) ?? [];
   const width = boundedDimension(Number(input.match(/\bwidth=["']([^"']+)["']/i)?.[1]) || viewBox[2] || 64, "width");
   if (width.isErr()) return err(width.error);
@@ -183,20 +195,26 @@ function validateMarkupSafety(input: string): Result<void, SvgSanitizeError> {
       return err(invalidSvg("Invalid SVG: content outside root element"));
     }
     if (input.startsWith("<!--", open)) {
+      if (input.startsWith("<!-->", open) || input.startsWith("<!--->", open)) {
+        return err(invalidSvg("Invalid SVG markup: malformed comment"));
+      }
       const end = input.indexOf("-->", open + 4);
       if (end < 0) return err(invalidSvg("Invalid SVG markup: unclosed comment"));
+      const body = input.slice(open + 4, end);
+      if (body.includes("--") || body.includes("<") || body.endsWith("-")) {
+        return err(invalidSvg("Invalid SVG markup: unsafe comment"));
+      }
       position = end + 3;
       continue;
     }
-    if (input.startsWith("<![CDATA[", open)) {
-      const end = input.indexOf("]]>", open + 9);
-      if (end < 0 || stack.length === 0) return err(invalidSvg("Invalid SVG markup: unclosed CDATA"));
-      position = end + 3;
-      continue;
+    if (input.slice(open, open + 9).toUpperCase() === "<![CDATA[") {
+      return err(invalidSvg("SVG contains forbidden CDATA sections"));
     }
     if (input.startsWith("<?xml", open)) {
       const end = input.indexOf("?>", open + 5);
-      if (end < 0 || foundRoot) return err(invalidSvg("Invalid SVG markup: malformed XML declaration"));
+      if (end < 0 || foundRoot || /[<>]/.test(input.slice(open + 5, end))) {
+        return err(invalidSvg("Invalid SVG markup: malformed XML declaration"));
+      }
       position = end + 2;
       continue;
     }
@@ -293,12 +311,19 @@ function validateAttributes(rawAttributes: string): Result<void, SvgSanitizeErro
   return ok(undefined);
 }
 
+function decodeCodePoint(raw: string, radix: 10 | 16): string {
+  const codePoint = Number.parseInt(raw, radix);
+  return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+    ? String.fromCodePoint(codePoint)
+    : "\uFFFD";
+}
+
 function decodeReferenceEscapes(value: string): string {
   const xmlDecoded = value.replace(
     /&(?:#(\d+)|#x([\da-f]+)|amp|lt|gt|quot|apos);/gi,
     (entity, decimal: string | undefined, hexadecimal: string | undefined) => {
-      if (decimal) return String.fromCodePoint(Number.parseInt(decimal, 10));
-      if (hexadecimal) return String.fromCodePoint(Number.parseInt(hexadecimal, 16));
+      if (decimal) return decodeCodePoint(decimal, 10);
+      if (hexadecimal) return decodeCodePoint(hexadecimal, 16);
       const named = entity.toLowerCase();
       if (named === "&amp;") return "&";
       if (named === "&lt;") return "<";
@@ -309,8 +334,7 @@ function decodeReferenceEscapes(value: string): string {
   );
   return xmlDecoded.replace(
     /\\([\da-f]{1,6})(?:\s)?|\\(.)/gi,
-    (_escape, hex: string | undefined, char: string | undefined) =>
-      hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : (char ?? ""),
+    (_escape, hex: string | undefined, char: string | undefined) => (hex ? decodeCodePoint(hex, 16) : (char ?? "")),
   );
 }
 

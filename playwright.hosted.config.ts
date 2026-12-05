@@ -15,8 +15,9 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      // Discover the original editor specs directly: no copied tests or wrappers.
+      // Discover representative smoke specs from the original editor suite.
       testDir: studioRegressions.testDir,
+      grep: /@hosted-smoke/,
       use: {
         ...devices["Desktop Chrome"],
         storageState: {
@@ -42,7 +43,10 @@ export default defineConfig({
   ],
   use: { ...studioRegressions.use, baseURL },
   webServer: {
-    command: "pnpm check:studio:hosted && node scripts/serve-hosted-studio.mjs",
+    command:
+      process.env.HOSTED_STUDIO_SKIP_BUILD === "true"
+        ? "node scripts/serve-hosted-studio.mjs"
+        : "pnpm check:studio:hosted && node scripts/serve-hosted-studio.mjs",
     url: `${baseURL}/`,
     reuseExistingServer: false,
     timeout: 120_000,

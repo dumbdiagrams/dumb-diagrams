@@ -10,16 +10,21 @@ const stages = [
 const symbols = { parse: '{ }', validate: '✓', layout: '▦', route: '↳', inspect: '◎', render: '</>' };
 ---
 <figure class="mechanic-figure pipeline-explainer" data-explainer="pipeline" data-active="parse" aria-labelledby="pipeline-title">
-  <div class="figure-heading"><div><h3 id="pipeline-title">From text to a drawing</h3></div><span class="figure-chip">deterministic</span></div>
+  <div class="figure-heading"><div><h3 id="pipeline-title">From text to a drawing</h3></div><span class="figure-chip">Deterministic</span></div>
   <div class="pipeline-controls" role="tablist" aria-label="Engine stages">
-    {stages.map(([id, number, label], index) => <button type="button" role="tab" id={`pipeline-tab-${id}`} aria-controls={`pipeline-panel-${id}`} aria-selected={index === 0 ? 'true' : 'false'} data-explainer-control={id}><span>{number}</span>{label}</button>)}
+    {stages.map(([id, number, label], index) => <button type="button" role="tab" id={`pipeline-tab-${id}`} aria-controls={`pipeline-panel-${id}`} aria-selected={index === 0 ? 'true' : 'false'} data-explainer-control={id}><span class="stage-badge">{Number(number)}</span>{label}</button>)}
   </div>
   <div class="pipeline-panels">
     {stages.map(([id, number, label, input, output, failure]) => <section role="tabpanel" id={`pipeline-panel-${id}`} aria-labelledby={`pipeline-tab-${id}`} data-explainer-panel={id} class="pipeline-panel">
-      <h4 class="panel-context" data-motion-content>{number} / {label}</h4>
+      <h4 class="panel-context" data-motion-content>Step {Number(number)} · {label}</h4>
       <div class="pipeline-sketch" aria-hidden="true"><span class="source-sheet"><span data-motion-content>{input}</span></span><span class="pipeline-arrow">→</span><span class="stage-machine"><span data-motion-content>{number}</span><b data-motion-content>{label}</b><span class="stage-symbol" data-motion-content>{symbols[id]}</span></span><span class="pipeline-arrow">→</span><span class="output-sheet"><span data-motion-content>{output}</span></span></div>
       <dl class="figure-facts"><div><dt>Starts with</dt><dd data-motion-content>{input}</dd></div><div><dt>Produces</dt><dd data-motion-content>{output}</dd></div><div><dt>Looks at</dt><dd data-motion-content>{failure}</dd></div></dl>
     </section>)}
+  </div>
+  <div class="pipeline-nav" data-explainer-nav hidden>
+    <button type="button" data-nav="prev"><span aria-hidden="true">←</span><span data-nav-label></span></button>
+    <span class="pipeline-nav__hint">Use <kbd>←</kbd> <kbd>→</kbd> to move between stages</span>
+    <button type="button" data-nav="next" class="is-primary"><span data-nav-label></span><span aria-hidden="true">→</span></button>
   </div>
   <figcaption>Select a step to follow what happens to your diagram.</figcaption>
 </figure>

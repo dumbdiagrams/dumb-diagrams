@@ -200,6 +200,7 @@ export function planAutoFixInWorker(
 export class DiagramCompilerWorkerClient {
   private worker: CompilationWorker | null = null;
   private activeRequest: CompilationRequest | null = null;
+  private pendingRequest: CompilationRequest | null = null;
 
   public constructor(private readonly options: WorkerClientOptions) {}
 
@@ -211,17 +212,38 @@ export class DiagramCompilerWorkerClient {
     return this.activeRequest !== null;
   }
 
+  /** Drop any queued follow-up request without cold-restarting the worker. */
+  public cancelPending(): void {
+    this.pendingRequest = null;
+  }
+
   /** Stop the current request without reporting a failure (it is stale). */
   public restart(): void {
     this.activeRequest = null;
+    this.pendingRequest = null;
     this.discardWorker();
     this.ensureWorker(null);
+  }
+
+  /**
+   * Queue the latest request on the existing warm worker when busy instead of
+   * terminating and cold-re-parsing the worker bundle on every superseded edit.
+   */
+  public enqueue(request: CompilationRequest): void {
+    if (this.activeRequest) {
+      this.pendingRequest = request;
+      return;
+    }
+    this.postRequest(request);
   }
 
   /** Post one request, reporting synchronously if setup or postMessage fails. */
   public request(request: CompilationRequest): void {
     if (this.activeRequest) this.restart();
+    this.postRequest(request);
+  }
 
+  private postRequest(request: CompilationRequest): void {
     if (!this.ensureWorker(request)) return;
     const worker = this.worker;
     if (!worker) return;
@@ -236,6 +258,7 @@ export class DiagramCompilerWorkerClient {
 
   public dispose(): void {
     this.activeRequest = null;
+    this.pendingRequest = null;
     this.discardWorker();
   }
 
@@ -250,6 +273,12 @@ export class DiagramCompilerWorkerClient {
         if (this.worker !== currentWorker) return;
         const activeRequest = this.activeRequest;
         this.activeRequest = null;
+        const nextPending = this.pendingRequest;
+        this.pendingRequest = null;
+        if (nextPending) {
+          this.postRequest(nextPending);
+          return;
+        }
         let data: unknown;
         try {
           data = event.data;

@@ -21,6 +21,7 @@
         "aws",
         "azure",
         "gcp",
+        "sap",
         "cloud-agnostic"
       ]
     },

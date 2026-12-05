@@ -9,7 +9,7 @@ orange marks emphasis, and paper surfaces keep diagrams and text easy to read.
 
 ## Official wordmark
 
-<div class="brand-specimen" aria-label="Official Dumb Diagrams wordmark"><span class="dd-wordmark" aria-hidden="true">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span><span class="mono">THE OFFICIAL WORDMARK</span></div>
+<div class="brand-specimen" aria-label="Official Dumb Diagrams wordmark"><span class="dd-wordmark" aria-hidden="true">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span><span>The official wordmark</span></div>
 
 The official logo lockup is **dumbdiagrams.**: lowercase, with no space and an
 orange full stop. Keep this spelling, casing, spacing, and color when editing
@@ -27,10 +27,10 @@ scale it with `--wordmark-size` rather than redefining its typography.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--brand-navy` | `#163964` | Wordmark, headings, actions, and interface ink |
+| `--brand-navy` | `#163964` | Wordmark, headings, actions, selected states, and interface ink |
 | `--brand-navy-deep` | `#112d51` | Dark panels and depth |
-| `--brand-coral` | `#f0531e` | Wordmark period, links, and selected states |
-| `--brand-orange` | `#f7982c` | Highlights, indicators, and bright accents |
+| `--brand-coral` | `#f0531e` | Wordmark period, emphasis, and the leading edge of hover fills |
+| `--brand-orange` | `#f7982c` | Link underlines, hover fills, tab indicators, and highlights |
 | `--brand-paper` | `#f7f6f2` | Website canvas |
 
 Use the shared derived `*-soft` and `*-deep` tokens where appropriate. Keep
@@ -41,14 +41,17 @@ own colors; do not recolor them to match the interface.
 
 | Use | Typeface and treatment |
 | --- | --- |
-| Wordmark, website, and Studio interface | Manrope Variable |
-| Code, commands, and compact technical labels | IBM Plex Mono |
-| Editorial italic emphasis | Georgia, used sparingly |
+| Wordmark and Studio interface | Manrope Variable |
+| Studio code and compact technical labels | IBM Plex Mono |
+| Website text and headings | Geist Variable |
+| Website code, commands, and technical labels | Geist Mono Variable |
+| Editorial italic emphasis on the website | Instrument Serif italic, used sparingly |
 | Diagram labels and annotations | The existing Inter / Noto Sans / system sans-serif stack |
 
-Manrope and IBM Plex Mono are bundled locally; the website and Studio do not
-request them from Google Fonts. Keep diagram typography separate from interface
-typography because changing it can affect text measurement and exported geometry.
+All of these fonts are bundled locally; the website and Studio do not request
+them from Google Fonts. The wordmark stays in Manrope everywhere, including on
+the website. Keep diagram typography separate from interface typography because
+changing it can affect text measurement and exported geometry.
 
 Studio supports warm light surfaces and a dark navy theme. On dark surfaces,
 the wordmark turns light while its orange period stays. Check both themes when

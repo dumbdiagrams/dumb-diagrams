@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS, entityBox, MOD, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { BOUNDED, openDiagram, TWO_SERVICES } from "./support/studio";
 
 async function replaceSource(page: Page, source: string) {
   const drawer = await openSourceDrawer(page);
@@ -15,7 +16,7 @@ async function replaceSource(page: Page, source: string) {
   return drawer;
 }
 
-test("keeps the last valid canvas and blocks save until source is repaired", async ({ page }) => {
+test("keeps the last valid canvas and blocks save until source is repaired @hosted-smoke", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
   await waitForStudioReady(page);
@@ -186,4 +187,71 @@ test("undo restores a canvas edit after repairing invalid source", async ({ page
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   const apiAfterUndo = await entityBox(page, "resource", "apiA");
   expect(Math.abs(apiAfterUndo.x - apiBefore.x)).toBeLessThan(12);
+});
+
+test("routing warnings stay in the status menu and never read as source errors", async ({ page }) => {
+  const crowded = `dgm 1
+diagram t {
+  grammar azure
+  flow lr
+  azure.active-directory-connect-health adh
+  azure.activity-log log
+  azure.advisor adv
+  azure.ai-foundry foundry
+  azure.activity-log log2
+  azure.agentic-web-apps web
+  adh -> foundry
+  adh -> adv
+  adh -> log2
+  adh -> web
+}
+view default {
+  place adh { x -1 y 120 pin manual }
+  place log { x 336 y 120 pin manual }
+  place adv { x 448 y 120 pin manual }
+  place foundry { x 175 y 120 pin manual }
+  place log2 { x 528 y 120 pin manual }
+  place web { x 683 y 120 pin manual }
+}
+`;
+  await page.goto("/");
+  await replaceSource(page, crowded);
+  await waitForStudioReady(page);
+  await expect(page.getByText(/\d+ warnings?/).first()).toBeVisible();
+  const drawer = page.getByRole("dialog", { name: "Source", exact: true });
+  await expect(drawer.locator(".issues")).toHaveCount(0);
+  await expect(drawer.getByText(/error/)).toHaveCount(0);
+});
+
+test("scrolls long source lines sideways inside the drawer", async ({ page }) => {
+  await page.goto("/");
+  const drawer = await replaceSource(page, `# ${"long-source-line ".repeat(30)}`);
+  const scroller = drawer.locator(".cm-scroller");
+  const overflow = () => scroller.evaluate((element) => element.scrollWidth - element.clientWidth);
+  await expect.poll(overflow).toBeGreaterThan(0);
+  await scroller.evaluate((element) => element.scrollTo({ left: 0 }));
+
+  await scroller.hover();
+  await page.mouse.wheel(10_000, 0);
+  await expect
+    .poll(() => scroller.evaluate((element) => element.scrollWidth - element.clientWidth - element.scrollLeft))
+    .toBeLessThanOrEqual(1);
+});
+
+test("markup typed into a label is shown as text and never runs", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES.replace('"Client"', '"<img src=x onerror=window.__pwned=1>"'));
+  await expect(page.locator(".diagram-svg")).toContainText("<img");
+  await expect(page.locator(".diagram-svg img[src='x']")).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
+});
+
+test("emptying the source of a bounded diagram keeps the last good canvas", async ({ page }) => {
+  await openDiagram(page, BOUNDED);
+  const drawer = await openSourceDrawer(page);
+  await drawer.locator(".cm-content").fill("");
+  await drawer.locator(".cm-content").blur();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".diagram-svg")).toContainText("Box");
+  await expect(page.locator(".diagram-svg")).toContainText("Client");
+  await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
 });

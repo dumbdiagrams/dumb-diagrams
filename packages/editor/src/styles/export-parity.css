@@ -1,0 +1,378 @@
+/* Export dialog from the Claude Design board: live preview on the left, plain sections on the right. */
+.app .export-dialog,
+.export-dialog {
+  width: min(920px, calc(100vw - 32px)) !important;
+  max-height: min(820px, calc(100vh - 28px));
+  border-radius: var(--radius-dialog);
+}
+
+.export-dialog .modal-header {
+  padding: 22px 22px 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.export-dialog .modal-header h2 {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.export-dialog .modal-header p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.export-dialog .modal-body {
+  padding: 0;
+}
+
+.export-dialog-form {
+  gap: 0;
+}
+
+.export-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.05fr);
+  min-height: 0;
+}
+
+.export-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-right: 1px solid var(--line);
+  background-color: var(--surface-muted);
+  background-image: radial-gradient(color-mix(in srgb, var(--line-strong) 70%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.export-preview-sheet {
+  display: grid;
+  min-height: 240px;
+  flex: 1;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+}
+
+.export-preview-sheet.is-dark {
+  background: #0d1a2c;
+}
+
+.export-preview-sheet.is-transparent {
+  background-color: #fff;
+  background-image: conic-gradient(#ece5db 25%, #fff 0 50%, #ece5db 0 75%, #fff 0);
+  background-size: 16px 16px;
+}
+
+.export-preview-sheet img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.export-preview-sheet.is-dark img {
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+.export-preview-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.export-preview-caption {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.export-controls {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 22px;
+  overflow: auto;
+  padding: 22px 24px 20px;
+}
+
+.export-controls .export-dialog-section,
+.export-controls .export-advanced {
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.export-controls .export-section-heading h3 {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.export-controls .export-section-heading p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.export-controls .export-file-extension,
+.export-controls .export-select-label > span {
+  display: none;
+}
+
+.export-controls .export-select-label select {
+  min-height: 44px;
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.export-controls .export-scope-grid {
+  gap: 12px;
+}
+
+.export-controls .export-choice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px 12px 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-solid);
+  text-align: left;
+}
+
+.export-controls .export-choice-card::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface-solid);
+}
+
+.export-controls .export-choice-card.selected {
+  border-color: var(--highlight);
+  background: var(--highlight-soft);
+}
+
+.export-controls .export-choice-card.selected::before {
+  border-color: var(--highlight);
+  background: radial-gradient(var(--highlight) 38%, var(--surface-solid) 42%);
+}
+
+.export-controls .export-choice-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.export-controls .export-choice-card strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.export-controls .export-choice-card > span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.export-controls .export-appearance-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.export-controls .export-segmented {
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.export-controls .export-segmented button {
+  min-width: 96px;
+  min-height: 34px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.export-controls .export-segmented button.selected {
+  background: var(--artboard);
+  color: var(--accent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+
+.export-controls .export-check-row {
+  gap: 10px;
+  font-size: 14px;
+}
+
+.export-controls .export-advanced {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.export-controls .export-advanced summary {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.export-controls .export-advanced-summary {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.export-dialog-footer {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.export-dialog-footer .export-dimension-note {
+  font-size: 13px;
+}
+
+.export-footer-info {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.export-support-link {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
+.export-support-link:hover,
+.export-support-link:focus-visible {
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .export-dialog-body {
+    grid-template-columns: 1fr;
+  }
+
+  .export-preview {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .export-preview-sheet {
+    min-height: 160px;
+  }
+}
+
+.app .export-dialog .modal-body {
+  padding: 0;
+}
+
+.export-controls .export-choice-card > span:last-child {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* Compact enough that the collapsed dialog fits a 720px-tall laptop without scrolling. */
+.export-dialog .modal-header {
+  padding: 16px 20px 12px 24px;
+}
+
+.export-controls {
+  gap: 14px;
+  padding: 16px 24px 12px;
+}
+
+.export-controls .export-choice-card {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.export-controls .export-choice-card::before {
+  top: 11px;
+}
+
+.export-controls .export-segmented button {
+  min-height: 30px;
+}
+
+.export-controls .export-appearance-row {
+  gap: 6px;
+}
+
+.export-controls .export-advanced {
+  padding-top: 10px;
+}
+
+.export-preview {
+  padding: 16px 20px;
+}
+
+.export-preview-sheet {
+  min-height: 200px;
+}
+
+.export-dialog-footer {
+  padding: 12px 24px;
+}
+
+/* Export chevron menu: one column, extension badge + name + description */
+.export-dropdown .export-format-list {
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+.export-dropdown button.export-format-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+}
+.export-dropdown .export-format-badge {
+  flex: none;
+  min-width: 46px;
+  padding: 4px 0;
+  border-radius: 7px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--font-code);
+  font-size: 12px;
+  text-align: center;
+}
+.export-dropdown .export-format-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.export-dropdown .export-format-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+.export-dropdown .export-format-description {
+  font-size: 12px;
+}
+.export-dropdown .export-dropdown-footer {
+  font-size: 12px;
+}

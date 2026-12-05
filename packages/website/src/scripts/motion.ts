@@ -150,6 +150,8 @@ if (terminal) {
     syncPlayback();
   });
   replay.addEventListener("click", play);
+  // The hero journey's "Watch again" restarts the run along with the other stages.
+  terminalElement.addEventListener("terminal:restart", play);
   viewport.addEventListener("wheel", pauseForReading, { passive: true });
   viewport.addEventListener("touchstart", pauseForReading, { passive: true });
   viewport.addEventListener("keydown", (event) => {
@@ -169,32 +171,9 @@ if (terminal) {
   }
 }
 
-// Content is visible without JS. Entrances and border accents run once in view;
-// hover/focus can replay a border sweep, but nothing loops while the page idles.
-const entrances = new Set<Animation>();
+// Border accents run once in view; hover/focus can replay a border sweep, but nothing
+// loops while the page idles. Scroll entrances live in reveal.ts.
 if ("IntersectionObserver" in window) {
-  const duration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-reveal")) || 700;
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target);
-        if (reduced.matches || typeof (entry.target as HTMLElement).animate !== "function") return;
-        const animation = (entry.target as HTMLElement).animate(
-          { opacity: [0.8, 1], transform: ["translateY(8px)", "translateY(0px)"] },
-          {
-            duration,
-            easing: "cubic-bezier(.22, 1, .36, 1)",
-            delay: Number((entry.target as HTMLElement).dataset.revealDelay || 0),
-          },
-        );
-        entrances.add(animation);
-        animation.onfinish = () => entrances.delete(animation);
-      });
-    },
-    { threshold: 0.12 },
-  );
-  document.querySelectorAll("[data-reveal]").forEach((element) => observer.observe(element));
   const borders = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -212,9 +191,7 @@ if ("IntersectionObserver" in window) {
     });
   });
   reduced.addEventListener("change", () => {
-    if (reduced.matches) {
-      entrances.forEach((animation) => animation.finish());
+    if (reduced.matches)
       document.querySelectorAll("[data-tracing]").forEach((element) => element.removeAttribute("data-tracing"));
-    }
   });
 }

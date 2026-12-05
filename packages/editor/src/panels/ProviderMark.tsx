@@ -48,6 +48,17 @@ export function ProviderMark({ provider }: { provider: "all" | UserCloudProvider
       </span>
     );
   }
+  if (provider === "sap") {
+    return (
+      <span className="provider-mark provider-mark--sap" aria-hidden="true">
+        <svg viewBox="0 0 28 24">
+          <text x="14" y="15.5" textAnchor="middle">
+            SAP
+          </text>
+        </svg>
+      </span>
+    );
+  }
   return (
     <span className="provider-mark provider-mark--neutral" aria-hidden="true">
       <svg viewBox="0 0 24 24">

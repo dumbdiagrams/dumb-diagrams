@@ -1,21 +1,28 @@
 ---
 import '@dumb-diagrams/brand/styles.css';
-import { brandFont, codeFont } from '@dumb-diagrams/brand/fonts';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import sansFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import monoFont from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url';
+import serifFont from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
 import '../styles/global.css';
+import '../styles/identity.css';
 import '../styles/motion.css';
+import '../styles/hover.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Analytics from '../components/Analytics.astro';
 import { analyticsConfig } from '../lib/analytics-config.mjs';
 import { url } from '../lib/site';
-interface Props { title?: string; description?: string; docs?: boolean; noindex?: boolean; structuredData?: Record<string, unknown> }
-const { title = 'Architecture diagrams as code for AI coding agents', description = 'Create architecture diagrams as code with your coding agent. Automatic layout, local visual editing, and SVG, PNG or PDF exports. Free and open source.', docs = false, noindex = false, structuredData } = Astro.props;
-const { measurementId } = analyticsConfig();
-const analyticsEnabled = Boolean(import.meta.env.PROD && measurementId);
+interface Props { title?: string; description?: string; docs?: boolean; blog?: boolean; noindex?: boolean; structuredData?: Record<string, unknown>; ogType?: 'website' | 'article'; socialImage?: string; socialImageAlt?: string }
+const { title = 'Architecture diagrams as code for AI coding agents', description = 'Create architecture diagrams as code with your coding agent. Automatic layout, local visual editing, and SVG, PNG or PDF exports. Free and open source.', docs = false, blog = false, noindex = false, structuredData, ogType = 'website', socialImage: socialImagePath, socialImageAlt = 'Dumb Diagrams social card: A little opinionated. A lot clearer., alongside a rendered factory IoT telemetry diagram using AWS services.' } = Astro.props;
+const { measurementId, cloudflareToken } = analyticsConfig();
+const analyticsEnabled = Boolean(import.meta.env.PROD && (measurementId || cloudflareToken));
 const consentPreview = Boolean(import.meta.env.DEV && !analyticsEnabled);
 const pageTitle = `${title} | Dumb Diagrams`;
 const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site) : undefined;
-const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : undefined;
+const socialImage = Astro.site ? new URL(socialImagePath ?? url('social-card.png'), Astro.site) : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -23,13 +30,16 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f7f6f2" />
-    <link rel="preload" href={brandFont} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={codeFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin />
+    {/* Entrance states apply only once scripts are known to run; content stays visible otherwise. */}
+    <script is:inline>(function () { var d = document.documentElement; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; d.classList.add('motion-ok'); setTimeout(function () { if (!window.__ddMotion) d.classList.remove('motion-ok'); }, 2500); })();</script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
     {canonical && <link rel="canonical" href={canonical} />}
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Dumb Diagrams" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -40,14 +50,14 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
       <meta property="og:image:type" content="image/png" />
       <meta property="og:image:width" content="2400" />
       <meta property="og:image:height" content="1260" />
-      <meta property="og:image:alt" content="Dumb Diagrams social card: A little opinionated. A lot clearer., alongside a rendered factory IoT telemetry diagram using AWS services." />
+      <meta property="og:image:alt" content={socialImageAlt} />
     </>}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     {socialImage && <>
       <meta name="twitter:image" content={socialImage.href} />
-      <meta name="twitter:image:alt" content="Dumb Diagrams social card: A little opinionated. A lot clearer., alongside a rendered factory IoT telemetry diagram using AWS services." />
+      <meta name="twitter:image:alt" content={socialImageAlt} />
     </>}
     <link rel="icon" type="image/png" href={url('favicon.png')} />
     <link rel="alternate" type="text/plain" title="Documentation for agents" href={url('llms.txt')} />
@@ -55,8 +65,9 @@ const socialImage = Astro.site ? new URL(url('social-card.png'), Astro.site) : u
   </head>
   <body class:list={[docs && 'docs-page']}>
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class="page-shell"><Header docs={docs} /><slot /><Footer /></div>
-    {(analyticsEnabled || consentPreview) && <Analytics measurementId={measurementId} enabled={analyticsEnabled} preview={consentPreview} />}
+    <div class="page-shell"><Header docs={docs} blog={blog} /><slot /><Footer /></div>
+    {(analyticsEnabled || consentPreview) && <Analytics measurementId={measurementId} cloudflareToken={cloudflareToken} enabled={analyticsEnabled} preview={consentPreview} />}
     <script src="../scripts/interactions.ts"></script>
+    <script src="../scripts/site-motion.ts"></script>
   </body>
 </html>

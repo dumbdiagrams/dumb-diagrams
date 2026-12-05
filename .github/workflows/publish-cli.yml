@@ -7,7 +7,7 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
-    branches: [main, master]
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -25,7 +25,6 @@ permissions:
 concurrency:
   group: npm-production
   cancel-in-progress: false
-  queue: max
 
 jobs:
   coordinate:
@@ -129,6 +128,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Check security advisories
+        run: pnpm check:advisories
 
       - name: Build release packages
         run: pnpm build

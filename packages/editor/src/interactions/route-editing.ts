@@ -8,6 +8,14 @@ import { GRID_SIZE } from "../grid.js";
 /** Screen-space imprecision and grid snap can stop an exact coordinate match. */
 export const BEND_MERGE_SNAP_PX = GRID_SIZE;
 
+/** Connector segments move relative to where they started, in fine steps, so a drag never jumps to a far grid line. */
+const SEGMENT_SNAP_STEP = 4;
+
+export function segmentStep(delta: number, snapToGrid: boolean, free: boolean): number {
+  const step = snapToGrid && !free ? SEGMENT_SNAP_STEP : 1;
+  return Math.round(delta / step) * step;
+}
+
 /**
  * Move an orthogonal turn with both adjoining legs (horizontal run on Y,
  * vertical run on X); moving the corner alone creates a diagonal that

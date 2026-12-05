@@ -1,0 +1,202 @@
+/* Inspector from the Claude Design "resource selected" board. */
+
+.app .floating-panel-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  color: var(--accent);
+}
+
+.app .floating-panel-icon img,
+.app .floating-panel-icon svg {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.app .floating-panel-header:has(.floating-panel-icon) {
+  align-items: center;
+}
+
+.app .inspector-sheet .property-section > label,
+.app .inspector-sheet .property-section > .property-control-label,
+.app .inspector-sheet .property-section .boundary-appearance-section label,
+.app .inspector-sheet .property-section .boundary-appearance-section .property-control-label,
+.app .inspector-sheet label,
+.app .inspector-sheet .property-control-label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app .inspector-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app .inspector-label-row .input-limit {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.app .inspector-sheet input:focus,
+.app .inspector-sheet textarea:focus {
+  border-color: var(--highlight);
+  box-shadow: 0 0 0 3px var(--highlight-soft);
+  outline: 0;
+}
+
+/* Two-way choices are segmented controls. */
+.app .inspector-sheet .button-pair {
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.app .inspector-sheet .button-pair button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app .inspector-sheet .button-pair button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.app .inspector-sheet .button-pair button.is-active {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--accent);
+}
+
+/* Advanced details: chevron disclosure and a quiet table. */
+.app .inspector-advanced > summary {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.app .inspector-advanced > summary::after {
+  width: 8px;
+  height: 8px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  background: transparent;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.app .inspector-advanced[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.app .inspector-advanced-body {
+  display: grid;
+  gap: 0;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.app .inspector-detail {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 0;
+}
+
+.app .inspector-detail-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.app .inspector-detail .readonly-value {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.app .inspector-detail code.readonly-value {
+  font-family: var(--font-code);
+  font-weight: 500;
+}
+
+/* Delete on the left, the key hint on the right. */
+.app .inspector-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app .inspector-footer .danger-button {
+  width: auto;
+  min-width: 76px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #f0b8b2;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.app .inspector-footer-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (min-width: 901px) {
+  .app .floating-panel.inspector-sheet {
+    width: 332px !important;
+  }
+}
+
+.app .floating-panel.inspector-sheet .floating-panel-header h2 {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.app .floating-panel.inspector-sheet .floating-panel-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.app .floating-panel.inspector-sheet .inspector-footer {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}

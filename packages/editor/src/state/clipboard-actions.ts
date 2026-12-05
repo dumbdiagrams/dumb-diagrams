@@ -4,6 +4,7 @@ import { pasteClipboardResult } from "../model/clipboard";
 import { importSvgAssetResult } from "../model/asset-import";
 import { addCustomResourceResult } from "../model/document-operations";
 import type { Selection } from "../model/types";
+import { normalizeImageIcon } from "./icon-normalize";
 
 export type ClipboardActionError = {
   code: "unavailable" | "image" | "empty" | "unexpected";
@@ -63,18 +64,12 @@ async function readSelection(
   if (image.isErr()) {
     clipboardWarning = true;
   } else if (image.value) {
-    const decoded = await ResultAsync.fromPromise(
-      rasterSvg(image.value),
-      (cause): ClipboardActionError => ({
-        code: "image",
-        message: "Unable to read clipboard image.",
-        cause,
-      }),
-    );
-    if (decoded.isErr()) return err(decoded.error);
-    const imported = importSvgAssetResult(doc, decoded.value);
+    const decoded = await normalizeImageIcon(image.value);
+    if (decoded.isErr())
+      return err({ code: "image", message: "Unable to read clipboard image.", cause: decoded.error });
+    const imported = importSvgAssetResult(doc, decoded.value.svg, "Pasted image");
     if (imported.isErr()) return err({ code: "image", message: imported.error.message });
-    const placed = addCustomResourceResult(imported.value.doc, imported.value.assetId, "Pasted image", undefined, at);
+    const placed = addCustomResourceResult(imported.value.doc, imported.value.assetId, undefined, at);
     if (placed.isErr()) return err({ code: "image", message: placed.error.message });
     return ok({
       doc: placed.value.doc,
@@ -106,18 +101,4 @@ async function readSelection(
 
 function isRasterType(type: string): boolean {
   return /^image\/(?:png|jpeg|webp|gif)$/.test(type);
-}
-
-async function rasterSvg(blob: Blob): Promise<string> {
-  const bitmap = await createImageBitmap(blob);
-  const { width, height } = bitmap;
-  bitmap.close();
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("Unable to read clipboard image"));
-    reader.onabort = () => reject(new Error("Clipboard image read was cancelled"));
-    reader.readAsDataURL(blob);
-  });
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><image href="${dataUrl}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid meet"/></svg>`;
 }

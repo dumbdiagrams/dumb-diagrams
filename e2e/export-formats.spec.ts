@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { ASYNC_DOCS } from "./support/helpers";
+import { openDiagram, TWO_SERVICES } from "./support/studio";
 
 const formats = [
   { value: "png", label: "PNG", extension: ".png", verify: (data: Buffer) => expect(data.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
@@ -17,7 +18,7 @@ const formats = [
   { value: "dgm", label: "DGM source", extension: ".dgm", verify: (data: Buffer) => expect(data.toString("utf8")).toMatch(/^diagram\s/m) },
 ] as const;
 
-test("downloads a structurally valid artifact for every advertised export format", async ({ page }) => {
+test("downloads a structurally valid artifact for every advertised export format @hosted-smoke", async ({ page }) => {
   await page.goto("/");
   const supportsWebp = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
@@ -97,4 +98,84 @@ test("dark SVG export keeps canonical diagram colors and a dark grid background"
   expect(colors.groupStroke).not.toBe("#e6ebf0");
   expect(colors.gridBackground).toBe("#102033");
   expect(colors.canvasBackground).toBe("url(#export-grid)");
+});
+
+test("SVG export honors Selection only, Transparent background, and Include source options @hosted-smoke", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
+  await expect(page.locator('[data-entity-kind="resource"][data-entity-id="jobs"]')).toHaveCount(1);
+
+  await page.locator('[data-entity-kind="resource"][data-entity-id="jobs"]').click();
+  await expect(page.locator('[data-entity-kind="resource"][data-entity-id="jobs"]')).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await page.getByRole("button", { name: "More export formats", exact: true }).click();
+  await page
+    .getByRole("menu", { name: "Export as", exact: true })
+    .locator(".export-format-option")
+    .filter({ hasText: "SVG" })
+    .click();
+
+  const dialog = page.getByRole("dialog", { name: "Export SVG" });
+  await expect(dialog.locator(".export-choice-card.selected")).toContainText("Selection only");
+  await dialog.getByRole("checkbox", { name: "Transparent background" }).check();
+  // The copy holds the whole diagram, so a selection export includes it only on request.
+  const copy = dialog.getByRole("checkbox", { name: "Include a copy of my diagram" });
+  await expect(copy).not.toBeChecked();
+  await copy.check();
+
+  const downloadPromise = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Export SVG", exact: true }).click();
+  const path = await (await downloadPromise).path();
+  expect(path).not.toBeNull();
+  const svg = await readFile(path!, "utf8");
+
+  const inspection = await page.evaluate((svgText) => {
+    const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+    const metadata = doc.querySelector("metadata#dumb-diagrams-source");
+    return {
+      hasJobs: Boolean(doc.querySelector("#res-jobs")),
+      hasClient: Boolean(doc.querySelector("#res-client")),
+      backgroundFill: doc.querySelector("svg > rect")?.getAttribute("fill") ?? "none",
+      metadataText: metadata?.textContent ?? "",
+    };
+  }, svg);
+
+  expect(inspection.hasJobs).toBe(true);
+  expect(inspection.hasClient).toBe(false);
+  expect(inspection.backgroundFill).toBe("none");
+  expect(inspection.metadataText).toContain("diagram async-docs");
+
+  // Unchecking Include source omits the metadata tag.
+  await page.getByRole("button", { name: "More export formats", exact: true }).click();
+  await page
+    .getByRole("menu", { name: "Export as", exact: true })
+    .locator(".export-format-option")
+    .filter({ hasText: "SVG" })
+    .click();
+  const secondDialog = page.getByRole("dialog", { name: "Export SVG" });
+  await expect(secondDialog.getByRole("checkbox", { name: "Include a copy of my diagram" })).not.toBeChecked();
+  const secondDownload = page.waitForEvent("download");
+  await secondDialog.getByRole("button", { name: "Export SVG", exact: true }).click();
+  const secondPath = await (await secondDownload).path();
+  expect(secondPath).not.toBeNull();
+  const secondSvg = await readFile(secondPath!, "utf8");
+  expect(secondSvg).not.toContain('id="dumb-diagrams-source"');
+});
+
+async function exportSubmenu(page: Page, item: string) {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+test("File › Export › Source downloads the .dgm text", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const download = page.waitForEvent("download");
+  await exportSubmenu(page, "Source (.dgm)");
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.dgm$/);
+  expect(await readFile(await file.path(), "utf8")).toContain("diagram two-services");
 });

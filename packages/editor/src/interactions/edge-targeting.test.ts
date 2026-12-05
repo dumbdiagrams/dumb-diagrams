@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  attachmentPoints,
   nearestEdgeIdAt,
   nearestNodePortAt,
   endpointForSelectedEdgePort,
@@ -97,6 +98,12 @@ describe("endpointForSelectedEdgePort", () => {
   it("ignores ports on unrelated nodes", () => {
     expect(endpointForSelectedEdgePort(edge, "handler", "e", 0.5)).toBeNull();
   });
+
+  it("ignores other ports on an endpoint node so a new connector can start there", () => {
+    expect(endpointForSelectedEdgePort(edge, "cdn", "w", 0.5)).toBeNull();
+    expect(endpointForSelectedEdgePort(edge, "cdn", "e", 0.25)).toBeNull();
+    expect(endpointForSelectedEdgePort(edge, "gateway", "s", 0.5)).toBeNull();
+  });
 });
 
 describe("resolvePortPointerAction", () => {
@@ -118,6 +125,19 @@ describe("resolvePortPointerAction", () => {
         offset: 0.5,
       }),
     ).toEqual({ type: "rewire", endpoint: "source" });
+  });
+
+  it("starts a new connector from another port on the selected connector's node", () => {
+    expect(
+      resolvePortPointerAction({
+        tool: "select",
+        selectedEdge: edge,
+        pendingPort: null,
+        nodeId: "cdn",
+        side: "n",
+        offset: 0.5,
+      }),
+    ).toEqual({ type: "start-connector" });
   });
 
   it("drags from a pending source port instead of forcing click-to-connect only", () => {
@@ -144,5 +164,51 @@ describe("resolvePortPointerAction", () => {
         offset: 0.5,
       }),
     ).toEqual({ type: "complete-pending" });
+  });
+});
+
+describe("attachmentPoints", () => {
+  const icon = { x: 100, y: 100, w: 48, h: 48 };
+
+  it("returns off-anchor edge endpoints and omits standard port anchors and duplicates", () => {
+    const points = attachmentPoints("api", icon, [
+      // Standard east midpoint anchor (148, 124) should be omitted.
+      {
+        source: "api",
+        target: "db",
+        points: [
+          { x: 148, y: 124 },
+          { x: 240, y: 124 },
+        ],
+      },
+      // Custom offset along east face (148, 118) should be returned once despite two edges.
+      {
+        source: "api",
+        target: "cache",
+        points: [
+          { x: 148, y: 118 },
+          { x: 240, y: 118 },
+        ],
+      },
+      {
+        source: "queue",
+        target: "api",
+        points: [
+          { x: 240, y: 118 },
+          { x: 148, y: 118 },
+        ],
+      },
+      // Unrelated edge is ignored.
+      {
+        source: "db",
+        target: "cache",
+        points: [
+          { x: 240, y: 124 },
+          { x: 300, y: 124 },
+        ],
+      },
+    ]);
+
+    expect(points).toEqual([{ x: 148, y: 118 }]);
   });
 });
