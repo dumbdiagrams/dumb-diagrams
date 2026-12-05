@@ -282,10 +282,12 @@ test('downloadable diagrams are portable and previews reserve their actual dimen
     assert.ok(Number(dimensions[1]) > Number(dimensions[2]), `${example.id}: preview should be wider than tall`);
     const full = await readFile(join(dist, 'diagrams', `${example.id}.svg`), 'utf8');
     assert.match(full, /<svg\b[^>]*viewBox="[^"]+"/, `${example.id}: export viewBox`);
-    const image = [...homepage.matchAll(/<img\b[^>]*>/g)].find(([tag]) => tag.includes(`/diagrams/${previewName}`))?.[0];
-    assert.ok(image, `${example.id}: homepage preview image`);
-    assert.ok(image.includes(`width="${dimensions[1]}"`), `${example.id}: reserved preview width matches the SVG`);
-    assert.ok(image.includes(`height="${dimensions[2]}"`), `${example.id}: reserved preview height matches the SVG`);
+    if (landingExampleIds.has(example.id)) {
+      const image = [...homepage.matchAll(/<img\b[^>]*>/g)].find(([tag]) => tag.includes(`src="${base}diagrams/${previewName}"`))?.[0];
+      assert.ok(image, `${example.id}: homepage preview image`);
+      assert.ok(image.includes(`width="${dimensions[1]}"`), `${example.id}: reserved preview width matches the SVG`);
+      assert.ok(image.includes(`height="${dimensions[2]}"`), `${example.id}: reserved preview height matches the SVG`);
+    }
   }
 });
 
@@ -431,10 +433,13 @@ test('architecture-as-code metadata, structured data, and production rendering s
   assert.match(html, /Rather drag the boxes yourself\? <em>Fair enough\.<\/em>/);
   assert.match(html, /LLM-first architecture diagrams/);
   assert.match(html, /dumb<span class="dd-wordmark__light">diagrams<\/span>/);
-  assert.match(html, /No, but that’s how we mean it to be used/);
-  assert.match(html, /build a diagram by hand from scratch/);
-  assert.match(html, /use any capable model, including open-source models/);
-  assert.match(html, /lower-cost frontier models from the GPT and Claude families/);
+  const agentFaq = html.match(/<summary>Do I need a coding agent\?[\s\S]*?<\/details>/)?.[0];
+  assert.ok(agentFaq, 'homepage explains whether a coding agent is required');
+  assert.match(agentFaq, /<p>No\./);
+  assert.match(agentFaq, /let a coding agent draft the diagram/);
+  assert.match(agentFaq, /build it by hand in Studio/);
+  assert.match(agentFaq, /use any capable model, including open-source models/);
+  assert.match(agentFaq, /lower-cost frontier models from the GPT and Claude families/);
   assert.match(html, /Why use an AI agent to create architecture diagrams\?/);
   assert.match(html, /instead of placing every box and arrow by hand/);
   assert.match(html, /Where do my diagrams live, and are they sent anywhere\?/);
