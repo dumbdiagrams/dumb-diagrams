@@ -86,15 +86,7 @@ test("accepts very long downloaded file names without labelling the icon", async
   expect(long.length).toBeGreaterThan(120);
   const resources = page.locator('[data-entity-kind="resource"]');
   const canvasText = page.locator(".diagram-svg text", { hasText: "Amazon" });
-  await page.getByRole("button", { name: "Resources", exact: true }).click();
-  await page.locator('input[type="file"][accept=".svg,image/svg+xml"]').setInputFiles(icon(long, "teal"));
-  await expect(resources).toHaveCount(1);
-  await expect(page.locator(".toast")).toContainText("Imported Arch_Amazon");
-  await expect(page.locator(".toast")).toContainText("…");
-  await expect(canvasText).toHaveCount(0);
-
-  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
-  await drawer.getByRole("tab", { name: "Custom" }).click();
+  const drawer = await openCustomTab(page);
   await drawer.getByTestId("custom-icon-files").setInputFiles(icon(long, "orange"));
   const card = drawer.locator('section[aria-label="My library"] .custom-icon-card');
   await expect(card.locator(".palette-label")).toHaveText(long.slice(0, 80));
@@ -107,7 +99,8 @@ test("accepts very long downloaded file names without labelling the icon", async
     }),
   ).toBe(true);
   await card.locator(".palette-item").press("Enter");
-  await expect(resources).toHaveCount(2);
+  await expect(resources).toHaveCount(1);
+  await expect(canvasText).toHaveCount(0);
 
   // A file dropped on the canvas goes the same way.
   const canvas = page.getByTestId("canvas-stage");
@@ -121,7 +114,7 @@ test("accepts very long downloaded file names without labelling the icon", async
   const drop = { clientX: box.x + box.width * 0.7, clientY: box.y + box.height * 0.65, dataTransfer: data };
   await canvas.dispatchEvent("dragover", drop);
   await canvas.dispatchEvent("drop", drop);
-  await expect(resources).toHaveCount(3);
+  await expect(resources).toHaveCount(2);
   await expect(canvasText).toHaveCount(0);
   await expect(page.getByText("service label must be")).toHaveCount(0);
 

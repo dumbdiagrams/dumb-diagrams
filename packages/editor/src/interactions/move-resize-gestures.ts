@@ -112,15 +112,11 @@ export function createMovePreview(
     }
 
     for (const element of overlay.querySelectorAll<SVGElement>(
-      "[data-entity-kind][data-entity-id], [data-hover-kind][data-hover-id], [data-drag-overlay-kind][data-drag-overlay-id], [data-quick-connect]",
+      "[data-entity-kind][data-entity-id], [data-drag-overlay-kind][data-drag-overlay-id], [data-quick-connect]",
     )) {
-      const kind =
-        element.getAttribute("data-entity-kind") ??
-        element.getAttribute("data-hover-kind") ??
-        element.getAttribute("data-drag-overlay-kind");
+      const kind = element.getAttribute("data-entity-kind") ?? element.getAttribute("data-drag-overlay-kind");
       const id =
         element.getAttribute("data-entity-id") ??
-        element.getAttribute("data-hover-id") ??
         element.getAttribute("data-drag-overlay-id") ??
         element.getAttribute("data-quick-connect");
       if (id && [...moving.values()].some((item) => item.id === id && (!kind || item.kind === kind))) {

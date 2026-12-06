@@ -38,19 +38,12 @@ import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 import { serializeClipboardResult, duplicateSelectionResult } from "./model/clipboard";
 import type { Selection, SelectionItem } from "./model/types";
 import { readClipboardSelection, writeClipboardText } from "./state/clipboard-actions";
-import { importDocumentFiles, importSvgFile, validateImportedSource } from "./state/document-import";
+import { importDocumentFiles, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
-import {
-  createCatalogActions,
-  lockedProvider,
-  insertionPoint,
-  selectedBoundary,
-  SOURCE_BLOCKED,
-} from "./state/catalog-actions";
+import { createCatalogActions, lockedProvider, insertionPoint, SOURCE_BLOCKED } from "./state/catalog-actions";
 import { createCustomIconActions } from "./state/custom-icon-actions";
 import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
 import { documentIcons } from "./model/custom-icon-placement";
-import { shortName } from "./model/custom-library";
 import { displayNames } from "./model/display-names";
 import { pruneSelection } from "./model/prune-selection";
 import { readableIssue } from "./model/readable-issue";
@@ -170,7 +163,7 @@ import { getCachedDiagramCompilation, type DiagramCompilation } from "./diagram-
 import { GRID_SIZE, snapPoint } from "./grid.js";
 import { viewportAtFullSize, visibleCanvasRect } from "./interactions/visible-canvas";
 import { useUndoOffer } from "./state/use-undo-offer";
-import { insideStart, rootInsertionPoint, settleItems } from "./state/insertion-point";
+import { rootInsertionPoint } from "./state/insertion-point";
 import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
 import "./styles.css";
 
@@ -2628,31 +2621,6 @@ function App() {
                 onPlace: placeIcons,
                 onNotify: setToast,
               }}
-              onImportSvg={async (file) => {
-                if (!compiled.ok) return;
-                const tabId = activeTabId;
-                const originalSource = sourceRef.current;
-                const parent = selectedBoundary(compiled.doc, selection);
-                const size = { w: 96, h: 96 };
-                const at = snapPoint(
-                  parent
-                    ? insideStart(compiled.layout, parent, size, true, snapToGrid)
-                    : rootInsertionPoint(compiled.doc, compiled.layout, 240, size, visibleCanvasRect()),
-                  snapToGrid,
-                );
-                const result = await importSvgFile(file, compiled.doc, parent, at);
-                if (activeTabRef.current !== tabId || sourceRef.current !== originalSource) return;
-                if (result.isErr()) {
-                  if (result.error.code === "unexpected") console.error("SVG import failed", result.error.cause);
-                  setToast(result.error.message);
-                  return;
-                }
-                const { doc: added, id } = result.value;
-                const placed = parent ? settleItems(compiled.doc, compiled.layout, added, [id], parent) : added;
-                if (!updateDocument(placed)) return;
-                setSelection([{ kind: "resource", id }]);
-                setToast(`Imported ${shortName(file.name)}${result.value.convertedToPng ? " · converted to PNG" : ""}`);
-              }}
             />
           </FloatingPanel>
         )}
@@ -2674,7 +2642,6 @@ function App() {
               onAddService={() => {}}
               onAddGroup={addCatalogGroup}
               onAddBoundary={addBoundary}
-              onImportSvg={() => {}}
             />
           </FloatingPanel>
         )}

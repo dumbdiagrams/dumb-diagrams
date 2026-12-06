@@ -202,6 +202,42 @@ test("shows only the resolved connector hover when wide hit strokes overlap", as
   expect(browserHitHighlights).toBe(0);
 });
 
+test("keeps the hover outline clear while dragging a boundary across another boundary", async ({ page }) => {
+  await openDiagram(page, `diagram boundary-hover {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary moving "Moving" {}
+  cloud-agnostic.boundary stationary "Stationary" {}
+  cloud-agnostic.server svc "Service"
+}
+view default {
+  place moving { x 80 y 80 w 160 h 120 pin manual }
+  place stationary { x 80 y 320 w 160 h 120 pin manual }
+  place svc { x 340 y 280 pin manual }
+}`);
+  const moving = await entityBox(page, "group", "moving");
+  const stationary = await entityBox(page, "group", "stationary");
+  const hover = page.locator(".hover-group");
+  const start = { x: moving.x + moving.width / 2, y: moving.y + 4 };
+  await page.mouse.move(start.x, start.y);
+  await expect(hover).toHaveAttribute("data-hover-id", "moving");
+
+  await page.mouse.down();
+  await page.mouse.move(start.x, start.y + 50, { steps: 4 });
+  await expect(page.locator("#group-moving")).toHaveAttribute("transform", /^translate\(/);
+  await page.mouse.move(stationary.x + stationary.width / 2, stationary.y + 4);
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+  await expect(hover).toHaveCount(0);
+  await page.mouse.move(stationary.x + stationary.width * 1.5, stationary.y + 4);
+  await page.mouse.up();
+
+  await expect(page.locator("#group-moving")).not.toHaveAttribute("transform", /^translate\(/);
+  await page.mouse.move(stationary.x + stationary.width / 2, stationary.y + stationary.height - 4);
+  await expect(hover).toHaveAttribute("data-hover-id", "stationary");
+  await expect(hover).not.toHaveAttribute("transform", /^translate\(/);
+});
+
 test("highlights the nearest canvas target and edits a movable numbered edge badge", async ({ page }) => {
   await openAsyncDocs(page);
 

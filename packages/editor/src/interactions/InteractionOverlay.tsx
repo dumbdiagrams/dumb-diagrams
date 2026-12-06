@@ -165,6 +165,7 @@ function InteractionOverlayComponent({
   const labelDragRef = useRef<LabelDrag>(null);
   const hoverFrameRef = useRef<number | null>(null);
   const activeGestureRef = useRef<OverlayPointerGesture | null>(null);
+  const movingItemRef = useRef(false);
   const pendingHoverRef = useRef<{
     clientX: number;
     clientY: number;
@@ -267,8 +268,31 @@ function InteractionOverlayComponent({
     return nearestEdgeAt(hoverPoint, layout, doc, view, fallback.id, interactionIndex.at(hoverPoint).edges) ?? fallback;
   };
 
+  const cancelPendingHover = () => {
+    pendingHoverRef.current = null;
+    if (hoverFrameRef.current !== null) {
+      window.cancelAnimationFrame(hoverFrameRef.current);
+      hoverFrameRef.current = null;
+    }
+  };
+
+  const startMoveGesture: StartOverlayGesture = (event, options) => {
+    // Captured pointer events still reach the dragged item while crossing other targets.
+    cancelPendingHover();
+    setHoveredItem(null);
+    const gesture = startGesture(event, {
+      ...options,
+      onCleanup: () => {
+        movingItemRef.current = false;
+        options.onCleanup?.();
+      },
+    });
+    movingItemRef.current = true;
+    return gesture;
+  };
+
   const updateHover = (event: React.PointerEvent<SVGElement>) => {
-    if (tool !== "select") return;
+    if (tool !== "select" || movingItemRef.current) return;
     const badgeId =
       event.currentTarget.getAttribute("data-edge-badge-hit") ?? event.currentTarget.getAttribute("data-edge-badge");
     const kind = (event.currentTarget.getAttribute("data-entity-kind") ?? (badgeId ? "edge" : null)) as
@@ -295,23 +319,15 @@ function InteractionOverlayComponent({
   };
 
   const highlightEdge = (edgeId: string) => {
-    if (tool !== "select") return;
-    pendingHoverRef.current = null;
-    if (hoverFrameRef.current !== null) {
-      window.cancelAnimationFrame(hoverFrameRef.current);
-      hoverFrameRef.current = null;
-    }
+    if (tool !== "select" || movingItemRef.current) return;
+    cancelPendingHover();
     setHoveredItem((current) =>
       current?.kind === "edge" && current.id === edgeId ? current : { kind: "edge", id: edgeId },
     );
   };
 
   const clearHover = (kind: SelectionItem["kind"], id: string) => {
-    pendingHoverRef.current = null;
-    if (hoverFrameRef.current !== null) {
-      window.cancelAnimationFrame(hoverFrameRef.current);
-      hoverFrameRef.current = null;
-    }
+    cancelPendingHover();
     setHoveredItem((current) => (current?.kind === kind && current.id === id ? null : current));
   };
 
@@ -697,7 +713,7 @@ function InteractionOverlayComponent({
       createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
       alignmentTargets(layout, doc, moving),
       createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-      startGesture,
+      startMoveGesture,
       onGestureBegin,
       onGestureEnd,
       onGestureCancel,
@@ -925,7 +941,7 @@ function InteractionOverlayComponent({
             createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
             alignmentTargets(layout, doc, moving),
             createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-            startGesture,
+            startMoveGesture,
             onGestureBegin,
             onGestureEnd,
             onGestureCancel,
@@ -1015,7 +1031,7 @@ function InteractionOverlayComponent({
                 createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
                 alignmentTargets(layout, doc, moving),
                 createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-                startGesture,
+                startMoveGesture,
                 onGestureBegin,
                 onGestureEnd,
                 onGestureCancel,
@@ -1286,7 +1302,9 @@ function InteractionOverlayComponent({
             className={`quick-connect-control${compact ? " is-compact" : ""}`}
             data-quick-connect={node.id}
             aria-label={`Connect from ${node.serviceLabel}`}
-            onPointerEnter={() => setHoveredItem({ kind: "resource", id: node.id })}
+            onPointerEnter={() => {
+              if (!movingItemRef.current) setHoveredItem({ kind: "resource", id: node.id });
+            }}
             onPointerLeave={() => clearHover("resource", node.id)}
           >
             {compact && (

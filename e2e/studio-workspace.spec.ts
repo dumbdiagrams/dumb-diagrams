@@ -663,14 +663,17 @@ test("imports a real-world SVG export that declares SVG namespaces", async ({ pa
   await page.goto("/");
   await waitForStudioReady(page);
   await page.getByRole("button", { name: "Resources", exact: true }).click();
-  await page.locator('input[type="file"][accept=".svg,image/svg+xml"]').setInputFiles({
+  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
+  await drawer.getByRole("tab", { name: "Custom" }).click();
+  await drawer.getByTestId("custom-icon-files").setInputFiles({
     name: "inkscape-icon.svg",
     mimeType: "image/svg+xml",
     buffer: Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="24" height="24" viewBox="0 0 24 24"><path d="M2 2h20v20H2z" fill="#36c"/></svg>'),
   });
-  await expect(page.getByText("Imported inkscape-icon.svg")).toBeVisible();
+  const card = drawer.locator('section[aria-label="My library"] .custom-icon-card', { hasText: "inkscape-icon" });
+  await card.locator(".palette-item").press("Enter");
   await expect(page.locator('[data-entity-kind="resource"]')).toHaveCount(1);
-  await page.getByRole("dialog", { name: "Resources", exact: true }).getByRole("button", { name: "Close" }).click();
+  await drawer.getByRole("button", { name: "Close" }).click();
   // The file name identifies the icon in panels, but nothing is written on the canvas.
   const customInspector = page.getByRole("dialog", { name: "inkscape-icon", exact: true });
   await expect(customInspector.getByRole("textbox", { name: "Main label", exact: true })).toHaveValue("");

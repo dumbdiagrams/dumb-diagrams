@@ -144,15 +144,13 @@ test("refuses files that are not usable icons", async ({ page }) => {
   await expect(page.locator(".toast")).toContainText("Empty.svg (has nothing visible)");
 });
 
-test("applies the same clean-up to the Import SVG button", async ({ page }) => {
+test("offers icon import in the Custom tab", async ({ page }) => {
   await page.goto("/");
   await waitForStudioReady(page);
   await page.getByRole("button", { name: "Resources", exact: true }).click();
-  await page.locator('input[type="file"][accept=".svg,image/svg+xml"]').setInputFiles({
-    name: "styled.svg",
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from(vectorCases[0]![1]),
-  });
-  await expect(page.getByText("Imported styled.svg")).toBeVisible();
-  await expect(placedIcons(page)).toHaveCount(1);
+  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
+  await expect(drawer.getByRole("button", { name: "Import SVG", exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole("button", { name: "Import icons", exact: true })).toHaveCount(0);
+  await drawer.getByRole("tab", { name: "Custom" }).click();
+  await expect(drawer.getByRole("button", { name: "Import icons", exact: true })).toBeVisible();
 });

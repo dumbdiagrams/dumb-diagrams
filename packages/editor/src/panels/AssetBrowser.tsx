@@ -18,7 +18,7 @@ import { cardClick } from "./card-activation";
 import { CatalogAssetCard } from "./CatalogAssetCard";
 import { CustomIconsPanel, type EmbeddedIcon } from "./CustomIconsPanel";
 import type { PlaceableIcon } from "../model/custom-icon-placement";
-import { IconImport, IconPlus, IconSearch } from "../ui/icons";
+import { IconPlus, IconSearch } from "../ui/icons";
 import { ProviderMark } from "./ProviderMark";
 
 const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
@@ -136,7 +136,6 @@ export function AssetBrowser({
   onAddService,
   onAddGroup,
   onAddBoundary,
-  onImportSvg,
   onDragHint,
   custom,
   lockedProvider,
@@ -155,7 +154,6 @@ export function AssetBrowser({
   onAddService: (entry: CatalogEntry) => void;
   onAddGroup: (entry: CatalogEntry, kind: GroupKind) => void;
   onAddBoundary?: () => void;
-  onImportSvg: (file: File) => void;
 }) {
   const [provider, setProvider] = useState<CatalogProviderFilter>("all");
   const [showCustom, setShowCustom] = useState(false);
@@ -165,13 +163,11 @@ export function AssetBrowser({
   const [filter, setFilter] = useState<"all" | "favorites" | "recent">("all");
   const [favorites, setFavorites] = useState<string[]>(() => readIds(FAVORITE_KEY));
   const [recents, setRecents] = useState<string[]>(() => readIds(RECENT_KEY));
-  const [importingSvg, setImportingSvg] = useState(false);
   const [visibleCount, setVisibleCount] = useState(ASSET_PAGE_SIZE);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLDivElement>(null);
   const categoryTypeahead = useRef("");
   const categoryTypeaheadTimer = useRef<number | undefined>(undefined);
@@ -333,52 +329,21 @@ export function AssetBrowser({
 
   return (
     <div className="asset-browser" ref={rootRef}>
-      {actionSlot &&
+      {mode === "groups" &&
+        onAddBoundary &&
+        actionSlot &&
         createPortal(
-          mode === "groups" ? (
-            onAddBoundary && (
-              <button
-                type="button"
-                className="drawer-header-action add-boundary-button"
-                onClick={onAddBoundary}
-                title="Add a movable boundary"
-              >
-                <IconPlus aria-hidden="true" />
-                <span className="add-boundary-button__label">Add boundary</span>
-              </button>
-            )
-          ) : customActive ? null : (
-            <button
-              type="button"
-              className="drawer-header-action"
-              disabled={importingSvg}
-              onClick={() => fileRef.current?.click()}
-            >
-              <IconImport aria-hidden="true" />
-              {importingSvg ? "Importing…" : "Import SVG"}
-            </button>
-          ),
+          <button
+            type="button"
+            className="drawer-header-action add-boundary-button"
+            onClick={onAddBoundary}
+            title="Add a movable boundary"
+          >
+            <IconPlus aria-hidden="true" />
+            <span className="add-boundary-button__label">Add boundary</span>
+          </button>,
           actionSlot,
         )}
-      {mode === "resources" && (
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".svg,image/svg+xml"
-          hidden
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            event.currentTarget.value = "";
-            if (!file) return;
-            setImportingSvg(true);
-            try {
-              await onImportSvg(file);
-            } finally {
-              setImportingSvg(false);
-            }
-          }}
-        />
-      )}
       <div className={`asset-browser-toolbar${mode === "groups" ? " groups-toolbar" : ""}`}>
         <label className="drawer-search">
           <IconSearch aria-hidden="true" />
