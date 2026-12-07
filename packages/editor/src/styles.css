@@ -5,4 +5,16 @@
 @import './styles/canvas.css';
 @import './styles/panels.css';
 @import './styles/dialogs.css';
+@import './styles/select.css';
+@import './styles/parity.css';
+@import './styles/layers-parity.css';
+@import './styles/export-parity.css';
+@import './styles/welcome-parity.css';
+@import './styles/drawers-parity.css';
+@import './styles/custom-icons.css';
+@import './styles/inspector-parity.css';
+@import './styles/connector-parity.css';
+@import './styles/chrome-parity.css';
+@import './styles/dialogs-parity.css';
+@import './styles/source-parity.css';
 @import './styles/responsive.css';

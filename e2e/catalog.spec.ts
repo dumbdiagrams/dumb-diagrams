@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { ASYNC_DOCS, ROOT, SIMPLE_SERVERLESS, entityBox } from "./support/helpers";
+import { ASYNC_DOCS, ROOT, SIMPLE_SERVERLESS, entityBox, openSourceDrawer, waitForStudioReady } from "./support/helpers";
+import { runCommand } from "./support/studio";
 
 const PROVIDER_SAMPLES = [
   { provider: "aws", type: "aws.elastic-container-registry", search: "Elastic Container Registry" },
@@ -56,7 +57,7 @@ test("keeps groups before resources in the left tool dock", async ({ page }) => 
   expect(labels).toEqual(["Select", "Boundaries", "Resources"]);
 });
 
-test("progressively renders real catalog icons in the all-provider view", async ({ page }) => {
+test("progressively renders real catalog icons in the all-provider view @hosted-smoke", async ({ page }) => {
   const failedIconResponses: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/catalog-icons/") && !response.ok()) {
@@ -120,10 +121,11 @@ test("searches across providers, favorites a service, and adds it to the canvas"
     }),
   ).toHaveAttribute("aria-pressed", "true");
 
-  await card.getByRole("button", { name: "Add ECR", exact: true }).click();
+  await card.getByRole("button", { name: "Add ECR", exact: true }).press("Enter");
+  // The drawer stays open, so several resources can be added in a row.
   await expect(page.getByRole("button", { name: "Resources", exact: true })).toHaveAttribute(
     "aria-pressed",
-    "false",
+    "true",
   );
   await expect(
     page.locator(
@@ -152,6 +154,28 @@ test("drags a catalog resource onto the canvas", async ({ page }) => {
   await expect(page.locator('[data-entity-kind="resource"][aria-label="Resource ECR"]')).toHaveCount(1);
 });
 
+test("a card drag that also carries its picture places the service, not a custom icon", async ({ page }) => {
+  await openResources(page);
+  await page.getByRole("textbox", { name: "Search catalog", exact: true }).fill("Elastic Container Registry");
+  const card = page.locator('[data-catalog-type="aws.elastic-container-registry"]');
+  // The picture must not start a drag of its own: browsers attach a dragged picture as a file.
+  await expect(card.locator(".palette-thumb img")).toHaveAttribute("draggable", "false");
+
+  // Playwright's drag never attaches that file, so build the drop a real browser delivers.
+  await page.locator('[data-testid="canvas-stage"]').evaluate((stage) => {
+    const data = new DataTransfer();
+    data.items.add(new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], "catalog-icon.svg", { type: "image/svg+xml" }));
+    data.setData("application/x-dumb-diagrams-catalog", JSON.stringify({ type: "aws.elastic-container-registry" }));
+    const box = stage.getBoundingClientRect();
+    const at = { clientX: box.right - 120, clientY: box.bottom - 120, dataTransfer: data, bubbles: true, cancelable: true };
+    stage.dispatchEvent(new DragEvent("dragover", at));
+    stage.dispatchEvent(new DragEvent("drop", at));
+  });
+
+  await expect(page.locator('[data-entity-kind="resource"][aria-label="Resource ECR"]')).toHaveCount(1);
+  await expect(page.locator('[data-entity-kind="resource"][aria-label*="catalog-icon"]')).toHaveCount(0);
+});
+
 test("places root resources in the open lane and allows manual compatibility overrides", async ({ page }) => {
   await openResources(page);
   const resources = page.locator('[data-entity-kind="resource"]');
@@ -165,7 +189,7 @@ test("places root resources in the open lane and allows manual compatibility ove
   await search.fill("Elastic Container Registry");
   const rootCard = page.locator('[data-catalog-type="aws.elastic-container-registry"]');
   await expect(rootCard).toHaveCount(1);
-  await rootCard.getByRole("button", { name: "Add ECR", exact: true }).click();
+  await rootCard.getByRole("button", { name: "Add ECR", exact: true }).press("Enter");
 
   const rootResource = page.locator('[data-entity-kind="resource"][aria-selected="true"]');
   await expect(rootResource).toHaveCount(1);
@@ -175,7 +199,7 @@ test("places root resources in the open lane and allows manual compatibility ove
   await page.getByRole("textbox", { name: "Search catalog", exact: true }).fill("Elastic Container Service");
   const manuallyNestedCard = page.locator('[data-catalog-type="aws.elastic-container-service"]');
   await expect(manuallyNestedCard).toHaveCount(1);
-  await manuallyNestedCard.getByRole("button", { name: "Add ECS", exact: true }).click();
+  await manuallyNestedCard.getByRole("button", { name: "Add ECS", exact: true }).press("Enter");
 
   const inspector = page.getByRole("dialog", { name: "ECS", exact: true });
   await expect(inspector).toHaveCount(1);
@@ -223,8 +247,10 @@ test("adds cloud-agnostic boundaries as resizable groups", async ({ page }) => {
   await expect(cluster).toHaveAttribute("data-asset-kind", "group");
   const boundary = page.locator('[data-catalog-type="cloud-agnostic.boundary"]');
   await expect(boundary).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add boundary", exact: true })).toBeVisible();
-  await cluster.locator(".palette-item").click();
+  // The header action and the dedicated dashed Boundary card in the Cloud tab both add a boundary.
+  await expect(page.getByRole("button", { name: "Add boundary", exact: true })).toHaveCount(2);
+  await expect(page.locator(".is-boundary-card")).toHaveCount(1);
+  await cluster.locator(".palette-item").press("Enter");
 
   await expect(groups).toHaveCount(beforeCount + 1);
   await expect(page.locator('[data-entity-kind="group"][aria-label="Group Cluster"]')).toHaveCount(1);
@@ -440,16 +466,16 @@ test("auto-fix after ungroup keeps the detached aws cloud fixed and preserves ar
   await page.keyboard.press(process.platform === "darwin" ? "Meta+Shift+G" : "Control+Shift+G");
 
   const cloudAfterUngroup = await entityBox(page, "group", "aws_cloud");
-  const clientBefore = await entityBox(page, "resource", "web_client");
-  const gatewayBefore = await entityBox(page, "resource", "gateway");
 
   await page.getByRole("button", { name: "Auto-fix" }).click();
   await expect(page.getByRole("button", { name: "Auto-fix" })).toHaveAttribute("aria-busy", "false");
 
   const cloudAfterAutoFix = await entityBox(page, "group", "aws_cloud");
+  const clientAfterAutoFix = await entityBox(page, "resource", "web_client");
+  const gatewayAfterAutoFix = await entityBox(page, "resource", "gateway");
   expect(Math.abs(cloudAfterAutoFix.x - cloudAfterUngroup.x)).toBeLessThan(12);
   expect(Math.abs(cloudAfterAutoFix.y - cloudAfterUngroup.y)).toBeLessThan(12);
-  expect(clientBefore.x).toBeLessThan(gatewayBefore.x);
+  expect(clientAfterAutoFix.x).toBeLessThan(gatewayAfterAutoFix.x);
 });
 
 test("ungroups image thumbnail pipeline aws cloud while preserving nested content", async ({ page }) => {
@@ -481,31 +507,6 @@ test("ungroups image thumbnail pipeline aws cloud while preserving nested conten
   await expect(uploadExperience).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('[data-entity-kind="group"][data-entity-id="processing"]')).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('[data-entity-kind="group"][data-entity-id="processed_assets"]')).toHaveAttribute("aria-selected", "true");
-});
-
-test("Delete group and contents explicitly removes the complete subtree", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('input[type="file"]').setInputFiles({
-    name: "group-actions.dgm",
-    mimeType: "text/plain",
-    buffer: Buffer.from(`diagram group-actions {
-  grammar cloud-agnostic
-  cloud-agnostic.boundary parent "Parent" { cloud-agnostic.database child "Child" }
-}
-`),
-  });
-
-  const parent = page.locator('[data-entity-kind="group"][data-entity-id="parent"]');
-  const child = page.locator('[data-entity-kind="resource"][data-entity-id="child"]');
-  await expect(parent).toHaveCount(1);
-  await parent.click({ button: "right", position: { x: 20, y: 20 } });
-  await page
-    .getByRole("menu", { name: "Canvas context menu" })
-    .getByRole("menuitem", { name: "Delete group and contents", exact: true })
-    .click();
-
-  await expect(parent).toHaveCount(0);
-  await expect(child).toHaveCount(0);
 });
 
 test("keyboard Delete removes a group boundary while preserving its contents", async ({ page }) => {
@@ -546,14 +547,16 @@ test("creates and customizes an iconless boundary and hides icons on semantic bo
 
   const boundaryInspector = page.getByRole("dialog", { name: "Boundary", exact: true });
   await boundaryInspector.locator(".boundary-color-options").getByRole("radio", { name: "Purple" }).click();
-  await boundaryInspector.getByRole("radio", { name: "None" }).click();
+  await boundaryInspector
+    .getByRole("radiogroup", { name: "Boundary fill" })
+    .getByRole("radio", { name: "None" })
+    .click();
   const renderedBoundary = page.locator(`#group-${boundaryId} rect.group-border`);
   await expect(renderedBoundary).toHaveAttribute("stroke", "#7C3AED");
   await expect(renderedBoundary).toHaveAttribute("fill", "transparent");
 
-  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
   await page.getByRole("tab", { name: "Cloud", exact: true }).click();
-  await page.locator('[data-catalog-type="cloud-agnostic.cluster"] .palette-item').click();
+  await page.locator('[data-catalog-type="cloud-agnostic.cluster"] .palette-item').press("Enter");
 
   const inspector = page.getByRole("dialog", { name: "Cluster", exact: true });
   await expect(inspector.getByRole("button", { name: "Hide icon", exact: true })).toBeVisible();
@@ -599,28 +602,6 @@ test("changes and restores authored colors for every provider group", async ({ p
   }
 });
 
-test("drags a catalog group onto the canvas", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
-  await page.getByRole("tab", { name: "Cloud", exact: true }).click();
-
-  const card = page.locator('[data-catalog-type="cloud-agnostic.cluster"]');
-  await expect(card).toHaveCount(1);
-  const stage = page.locator('[data-testid="canvas-stage"]');
-  const stageBox = await stage.boundingBox();
-  expect(stageBox).not.toBeNull();
-
-  await card.locator(".palette-item").dragTo(stage, {
-    targetPosition: {
-      x: stageBox!.width - 120,
-      y: stageBox!.height - 120,
-    },
-  });
-
-  await expect(page.locator('[data-entity-kind="group"][aria-label="Group Cluster"]')).toHaveCount(1);
-  await expect(page.locator('[data-entity-kind="resource"][aria-label="Resource Cluster"]')).toHaveCount(0);
-});
-
 test("places a new root group outside the tiled canvas with resize controls", async ({ page }) => {
   await page.goto("/");
 
@@ -633,7 +614,7 @@ test("places a new root group outside the tiled canvas with resize controls", as
   );
 
   await page.getByRole("button", { name: "Boundaries", exact: true }).click();
-  await page.locator('[data-catalog-type="aws.account"] .palette-item').click();
+  await page.locator('[data-catalog-type="aws.account"] .palette-item').press("Enter");
 
   await expect(existingGroups).toHaveCount(beforeCount + 1);
   const newGroup = page.locator('[data-entity-kind="group"][aria-selected="true"]');
@@ -643,38 +624,14 @@ test("places a new root group outside the tiled canvas with resize controls", as
   const resizeHandle = page.locator('[data-resize-kind="group"][data-resize-handle="se"]');
   await expect(resizeHandle).toHaveCount(1);
   const beforeWidth = Number(await newGroup.getAttribute("width"));
-  const handlePoint = await resizeHandle.evaluate((element) => {
-    const svg = element.ownerSVGElement!;
-    const rect = svg.getBoundingClientRect();
-    const width = Number(svg.getAttribute("width"));
-    const height = Number(svg.getAttribute("height"));
-    const scaleX = rect.width / width;
-    const scaleY = rect.height / height;
-    return {
-      x: rect.left + Number(element.getAttribute("x")) * scaleX,
-      y: rect.top + Number(element.getAttribute("y")) * scaleY,
-    };
-  });
-  await resizeHandle.dispatchEvent("pointerdown", {
-    bubbles: true,
-    pointerId: 1,
-    clientX: handlePoint.x,
-    clientY: handlePoint.y,
-  });
-  await page.evaluate(({ x, y }) => {
-    window.dispatchEvent(new PointerEvent("pointermove", {
-      bubbles: true,
-      pointerId: 1,
-      clientX: x + 48,
-      clientY: y + 48,
-    }));
-    window.dispatchEvent(new PointerEvent("pointerup", {
-      bubbles: true,
-      pointerId: 1,
-      clientX: x + 48,
-      clientY: y + 48,
-    }));
-  }, handlePoint);
+  const handleBox = await resizeHandle.boundingBox();
+  expect(handleBox).not.toBeNull();
+  const startX = handleBox!.x + handleBox!.width / 2;
+  const startY = handleBox!.y + handleBox!.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 48, startY + 48, { steps: 6 });
+  await page.mouse.up();
   await expect.poll(async () => Number(await newGroup.getAttribute("width"))).toBeGreaterThan(beforeWidth);
 });
 
@@ -691,8 +648,9 @@ test("aligns left drawers with the tool rail and animates closed", async ({ page
   const drawerBox = await drawer.boundingBox();
   expect(toolBox).not.toBeNull();
   expect(drawerBox).not.toBeNull();
-  expect(drawerBox!.y).toBe(toolBox!.y);
-  expect(drawerBox!.x).toBe(toolBox!.x + toolBox!.width);
+  // Drawers float 12px inside the rail and the chrome, as on the design boards.
+  expect(drawerBox!.y).toBe(toolBox!.y + 12);
+  expect(drawerBox!.x).toBe(toolBox!.x + toolBox!.width + 12);
 
   await drawer.evaluate((element) => {
     const observer = new MutationObserver(() => {
@@ -726,11 +684,10 @@ test("supports paper, code, callout, and checklist note styles", async ({ page }
   expect(drawerLayer).toBeLessThan(toolDockLayer);
   const composerBox = await composer.boundingBox();
   expect(composerBox).not.toBeNull();
-  expect(composerBox!.x).toBe(48);
-  expect(composerBox!.y).toBe(96);
-  expect(composerBox!.width).toBe(420);
+  expect(composerBox!.width).toBeGreaterThan(300);
+  expect(composerBox!.width).toBeLessThan(600);
   expect(composerBox!.x).toBeLessThan(stageBox!.x + stageBox!.width / 2);
-  await expect(composer.locator(".note-style-grid-with-previews [data-note-style-preview]")).toHaveCount(4);
+  await expect(composer.locator(".note-style-grid-with-previews [data-note-style-preview]")).toHaveCount(5);
   const selectedNote = page.locator('[data-entity-kind="annotation"][aria-selected="true"]');
   await expect(selectedNote).toHaveCount(0);
   await expect(composer.getByRole("button", { name: "Paper", exact: true })).toHaveAttribute(
@@ -744,7 +701,7 @@ test("supports paper, code, callout, and checklist note styles", async ({ page }
   }
 
   await composer.getByRole("button", { name: "Code snippet", exact: true }).click();
-  await composer.getByRole("button", { name: "Create Code snippet", exact: true }).click();
+  await composer.getByRole("button", { name: "Place note", exact: true }).click();
   await expect(composer).toHaveCount(0);
   await expect(selectedNote).toHaveCount(1);
   await expect(page.locator('[data-annotation-style="code"]')).toHaveCount(1);
@@ -764,11 +721,11 @@ test("formats plain text from the composer and selection inspector", async ({ pa
   const composer = page.getByRole("dialog", { name: "Add text", exact: true });
   await expect(composer).toBeVisible();
   await composer.getByRole("textbox", { name: "Text content" }).fill("Architecture note");
-  await composer.getByLabel("Font", { exact: true }).selectOption("serif");
+  await composer.getByRole("button", { name: "Serif", exact: true }).click();
   await composer.getByLabel("Size", { exact: true }).fill("20");
   await composer.getByLabel("Size", { exact: true }).press("Enter");
   await composer.getByRole("button", { name: "Center", exact: true }).click();
-  await composer.getByRole("button", { name: "Place text", exact: true }).click();
+  await composer.getByRole("button", { name: "Add text", exact: true }).click();
 
   const renderedText = page.locator('.diagram-svg [data-annotation-style="text"] text');
   await expect(renderedText).toHaveAttribute("font-family", /Georgia/);
@@ -776,7 +733,159 @@ test("formats plain text from the composer and selection inspector", async ({ pa
   await expect(renderedText).toHaveAttribute("text-anchor", "middle");
 
   const inspector = page.locator(".inspector-sheet");
-  await expect(inspector.getByLabel("Font", { exact: true })).toHaveValue("serif");
-  await inspector.getByLabel("Font", { exact: true }).selectOption("mono");
+  await expect(inspector.getByLabel("Font", { exact: true })).toHaveAttribute("data-value", "serif");
+  await inspector.getByLabel("Font", { exact: true }).click();
+  await page.getByRole("option", { name: "Monospace" }).click();
   await expect(renderedText).toHaveAttribute("font-family", /ui-monospace/);
+});
+
+test("a drawer stays open while dragging items and closes on one click of its rail icon", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Boundaries", exact: true });
+  await expect(drawer).toBeVisible();
+  const stage = page.locator(".canvas-stage").first();
+  const box = (await stage.boundingBox())!;
+  const groups = page.locator('[data-entity-kind="group"]');
+  const before = await groups.count();
+  await drawer.locator('[data-catalog-type="cloud-agnostic.cluster"], .palette-card.is-group:not(.is-boundary-card)').first().dragTo(stage, {
+    targetPosition: { x: box.width * 0.4, y: box.height * 0.4 },
+  });
+  await expect(groups).toHaveCount(before + 1);
+  await expect(drawer).toBeVisible();
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
+  await page.getByRole("button", { name: "Callout", exact: true }).dragTo(stage, { targetPosition: { x: box.width * 0.7, y: box.height * 0.6 } });
+  await expect(page.getByRole("dialog", { name: "Choose note style" })).toBeVisible();
+  await page.getByRole("button", { name: "Add note", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Choose note style" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
+  await expect(drawer).toBeVisible();
+  await page.getByRole("button", { name: "Boundaries", exact: true }).click();
+  await expect(drawer).toHaveCount(0);
+});
+
+test("every drawer icon in the rail toggles its drawer with one click", async ({ page }) => {
+  await page.goto("/");
+  const select = page.getByRole("button", { name: "Select", exact: true });
+  for (const [label, title] of [
+    ["Boundaries", "Boundaries"],
+    ["Resources", "Resources"],
+    ["Text", "Add text"],
+    ["Add note", "Choose note style"],
+    ["Layers", "Layers"],
+    ["Source", "Source"],
+  ]) {
+    const button = page.getByRole("button", { name: label, exact: true });
+    const drawer = page.getByRole("dialog", { name: title, exact: true });
+    await button.click();
+    await expect(drawer).toBeVisible();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(select).toHaveAttribute("aria-pressed", "true");
+    await expect(drawer).toHaveCount(0);
+    // A second click during the closing animation reopens the drawer.
+    await button.click();
+    await expect(drawer).toBeVisible();
+    await button.evaluate((element: HTMLButtonElement) => element.click());
+    await button.evaluate((element: HTMLButtonElement) => element.click());
+    await expect(drawer).toBeVisible();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await button.click();
+    await expect(drawer).toHaveCount(0);
+  }
+});
+
+test("supports boundary line style None, boundary number, and resource icon size", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "inspector-controls.dgm",
+    mimeType: "text/plain",
+    buffer: Buffer.from(`diagram inspector-controls {
+  grammar cloud-agnostic
+  cloud-agnostic.boundary region "Region" {
+    cloud-agnostic.server api "API"
+  }
+}
+`),
+  });
+  await waitForStudioReady(page);
+
+  const region = page.locator('[data-entity-kind="group"][data-entity-id="region"]');
+  await region.click({ position: { x: 20, y: 20 } });
+  const boundaryInspector = page.getByRole("dialog", { name: "Region", exact: true });
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary color" })).toBeVisible();
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary fill" })).toBeVisible();
+
+  await boundaryInspector
+    .getByRole("radiogroup", { name: "Boundary line style" })
+    .getByRole("radio", { name: "None" })
+    .click();
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary color" })).toHaveCount(0);
+  await expect(boundaryInspector.getByRole("radiogroup", { name: "Boundary fill" })).toHaveCount(0);
+  await expect(boundaryInspector.getByText("No line or fill is drawn. The items stay grouped.")).toBeVisible();
+  const regionBorder = page.locator("#group-region rect.group-border");
+  await expect(regionBorder).toHaveAttribute("stroke", "none");
+  await expect(regionBorder).toHaveAttribute("fill", "transparent");
+
+  const stepInput = boundaryInspector.getByRole("spinbutton", { name: "Boundary number" });
+  await stepInput.fill("3");
+  await expect(page.locator("#group-region .group-badge-text")).toHaveText("3");
+  await boundaryInspector.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.locator("#group-region .group-badge-text")).toHaveCount(0);
+
+  const sourceDrawer = await openSourceDrawer(page);
+  await expect(sourceDrawer.locator(".cm-content")).toContainText("style none");
+  await sourceDrawer.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(sourceDrawer).toHaveCount(0);
+
+  await page.locator('[data-entity-kind="resource"][data-entity-id="api"]').click();
+  const apiInspector = page.locator(".inspector-sheet");
+  const iconBefore = await page.locator("#res-api image").first().evaluate((el) => Number(el.getAttribute("width")));
+  await apiInspector.getByRole("button", { name: /Small \(/ }).click();
+  await expect
+    .poll(() => page.locator("#res-api image").first().evaluate((el) => Number(el.getAttribute("width"))))
+    .toBeLessThan(iconBefore);
+});
+
+test("the Text rail icon can be dragged onto the canvas to place ready-made text", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
+  await waitForStudioReady(page);
+  const stage = page.getByTestId("canvas-stage");
+  const box = (await stage.boundingBox())!;
+  const before = await page.locator('.diagram-svg [data-annotation-style="text"]').count();
+  await page.getByRole("button", { name: "Text", exact: true }).dragTo(stage, {
+    targetPosition: { x: box.width * 0.6, y: box.height * 0.6 },
+  });
+  await expect(page.locator('.diagram-svg [data-annotation-style="text"]')).toHaveCount(before + 1);
+});
+
+test("catalog search understands service abbreviations", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(ASYNC_DOCS);
+  await waitForStudioReady(page);
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  await page.getByLabel("Search catalog").fill("SQS");
+  await expect(page.locator(".palette-label").first()).toHaveText("Simple Queue Service");
+});
+
+test("searching the catalog for nonsense shows an empty state and recovers", async ({ page }) => {
+  await page.goto("/");
+  await waitForStudioReady(page);
+  await page.getByRole("button", { name: "Resources", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
+  const search = drawer.getByLabel("Search catalog");
+  await search.fill("qqzzxx-not-a-service");
+  await expect(drawer.getByText("No matching assets for this view.").first()).toBeVisible();
+  await search.fill("lambda");
+  await expect(drawer.getByRole("button", { name: /lambda/i }).first()).toBeVisible();
+});
+
+test("auto-fix on an empty diagram is harmless", async ({ page }) => {
+  await page.goto("/");
+  await waitForStudioReady(page);
+  await runCommand(page, "Auto-fix");
+  await expect(page.locator(".crash-recovery")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 });

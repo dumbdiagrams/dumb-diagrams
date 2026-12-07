@@ -1,13 +1,42 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "path";
+import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const editorDir = import.meta.dirname;
 const { version } = JSON.parse(readFileSync(resolve(editorDir, "../cli/package.json"), "utf8"));
 
+/**
+ * Icons are served from a staged copy made when the dev server starts. If the catalog
+ * changes while it is running (a pull, a new provider), stage again; otherwise the
+ * new entries hot-reload into the palette with broken icons.
+ */
+function restageCatalogIcons(): Plugin {
+  const manifest = resolve(editorDir, "../runtime/src/catalog/generated/manifest.json");
+  return {
+    name: "restage-catalog-icons",
+    apply: "serve",
+    configureServer(server) {
+      let timer: NodeJS.Timeout | undefined;
+      const restage = (file: string) => {
+        if (resolve(file) !== manifest) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          execFile(process.execPath, [resolve(editorDir, "../../scripts/stage-catalog-assets.mjs")], (error) => {
+            if (error) server.config.logger.error(`Catalog icons were not staged: ${error.message}`);
+            else server.ws.send({ type: "full-reload" });
+          });
+        }, 300);
+      };
+      server.watcher.add(manifest);
+      server.watcher.on("change", restage).on("add", restage);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), restageCatalogIcons()],
   define: {
     __DUMB_DIAGRAMS_VERSION__: JSON.stringify(version),
     __DUMB_DIAGRAMS_HOSTED__: JSON.stringify(mode === "hosted"),

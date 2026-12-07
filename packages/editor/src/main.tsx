@@ -27,9 +27,10 @@ import {
   characterLength,
   DIAGRAM_LIMITS,
   normalizeMultilineText,
+  effectiveResourceLabel,
   normalizeSingleLineText,
 } from "@dumb-diagrams/runtime/core";
-import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
 import { getAnnotationBounds, renderPortableSvg } from "@dumb-diagrams/runtime/render";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
@@ -37,31 +38,38 @@ import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
 import { serializeClipboardResult, duplicateSelectionResult } from "./model/clipboard";
 import type { Selection, SelectionItem } from "./model/types";
 import { readClipboardSelection, writeClipboardText } from "./state/clipboard-actions";
-import { importDocumentFiles, importSvgFile, validateImportedSource } from "./state/document-import";
+import { importDocumentFiles, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
-import { createCatalogActions, insertionPoint } from "./state/catalog-actions";
+import { createCatalogActions, lockedProvider, insertionPoint, SOURCE_BLOCKED } from "./state/catalog-actions";
+import { createCustomIconActions } from "./state/custom-icon-actions";
+import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
+import { documentIcons } from "./model/custom-icon-placement";
+import { displayNames } from "./model/display-names";
+import { pruneSelection } from "./model/prune-selection";
+import { readableIssue } from "./model/readable-issue";
+import { customIconUrl } from "./model/resource-display";
 import { useEditorSelection } from "./state/use-editor-selection";
-import { groupSelection, canGroupSelection, ungroup } from "./model/grouping";
+import { groupSelection, canGroupSelection, groupingBlocker, ungroupSelection, ungroupTargets } from "./model/grouping";
 import { useFileActions, type FilePickerWindow } from "./state/use-file-actions";
 import { FileSyncIndicator } from "./ui/FileSyncIndicator";
 import { useStudioShortcuts } from "./interactions/use-studio-shortcuts";
 import { AnnotationInlineEditor } from "./canvas/AnnotationInlineEditor";
+import { ResourceInlineEditor } from "./canvas/ResourceInlineEditor";
 import { Inspector } from "./panels/Inspector";
-import { NoteComposer, TextComposer } from "./panels/AnnotationControls";
+import { SelectionPanel } from "./panels/SelectionPanel";
+import { DEFAULT_TEXT, NoteComposer, TextComposer } from "./panels/AnnotationControls";
 import { buildContextMenuItems } from "./panels/canvas-context-menu";
 import { rejectOversizedPaste } from "./ui/text-input";
 
 import {
   addAnnotation,
   addText,
+  ANNOTATION_STYLES,
   annotationSize,
   addEdge,
-  alignSelection,
   clearRoute,
   deleteSelection,
-  distributeSelection,
   fitGroupToContents,
-  nudgeSelection,
   primarySelection,
   reconnectEdge,
   renameEdge,
@@ -72,6 +80,8 @@ import {
   setResourceLabelPosition,
   setGroupLabelPosition,
   setGroupIconHidden,
+  setResourceMainLabel,
+  setResourceMainLabelHidden,
   setBoundaryAppearance,
   setRoute,
   setSize,
@@ -96,21 +106,25 @@ import {
 import { CanvasStage, clampZoom, defaultViewportForContent, type CanvasMarqueeGesture } from "./canvas/CanvasStage";
 import { InteractionOverlay } from "./interactions/InteractionOverlay";
 import { type SelectionMode } from "./interactions/selection-targeting";
-import { CATALOG_DRAG_MIME, parseCatalogDragPayload } from "./catalog-dnd";
+import {
+  CATALOG_DRAG_MIME,
+  CUSTOM_ICON_DRAG_MIME,
+  NOTE_DRAG_MIME,
+  parseCatalogDragPayload,
+  parseCustomIconDragPayload,
+  parseNoteDragStyle,
+} from "./catalog-dnd";
 import { AssetBrowser } from "./panels/AssetBrowser";
 import { ContextMenu, type ContextMenuItem } from "./panels/ContextMenu";
 import { EdgePanel } from "./panels/EdgePanel";
 import { EntityNavigator, type NavigableEntity } from "./panels/EntityNavigator";
-import { ExportDialog } from "./panels/ExportDialog";
 import { SaveAsDialog, type SaveAsDialogHandle } from "./panels/SaveAsDialog";
 import { ExportMenu } from "./panels/ExportMenu";
-import { HelpModal } from "./panels/HelpModal";
 import { HostedExperience, HostedPrivacyTrigger } from "./panels/HostedExperience";
 import { BrowserCompatibilityNotice } from "./panels/BrowserCompatibilityNotice";
-import { CommandPalette, type Command } from "./panels/CommandPalette";
+import type { Command } from "./panels/CommandPalette";
 import type { DiagramExample } from "./examples";
 import { LayersPanel } from "./panels/LayersPanel";
-import { RecycleBinModal } from "./panels/RecycleBinModal";
 import { WorkspaceTabs } from "./panels/WorkspaceTabs";
 import { readFileHandles, type OpenFileEntry } from "./state/file-open";
 import { exportDgmFileResult, filenameWithExtension, type ExportFormat } from "./state/export-actions";
@@ -132,6 +146,7 @@ import { TopMenu, type TopMenuItem } from "./ui/TopMenu";
 import {
   IconEdit,
   IconFit,
+  IconAlignGrid,
   IconGrid,
   IconHelp,
   IconLock,
@@ -140,30 +155,53 @@ import {
   IconRedo,
   IconUndo,
 } from "./ui/icons";
-import { ThemeControl } from "./ui/ThemeControl";
+import { ThemeControl, useTheme } from "./ui/ThemeControl";
 import { ToolDock, type ToolId } from "./ui/ToolDock";
 import { initTheme } from "./ui/theme";
 import { useDiagramCompilation } from "./use-diagram-compilation";
 import { getCachedDiagramCompilation, type DiagramCompilation } from "./diagram-compiler";
-import { GRID_SIZE, leftStagingInsertionPoint, snapPoint } from "./grid.js";
+import { GRID_SIZE, snapPoint } from "./grid.js";
+import { viewportAtFullSize, visibleCanvasRect } from "./interactions/visible-canvas";
+import { useUndoOffer } from "./state/use-undo-offer";
+import { rootInsertionPoint } from "./state/insertion-point";
+import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
 import "./styles.css";
 
 initTheme();
 
 const BLANK_SOURCE = printDgm(createEmptyDocument("untitled-diagram"));
-const PROVIDER_LABELS: Record<"aws" | "azure" | "gcp", string> = {
+const PROVIDER_LABELS: Record<"aws" | "azure" | "gcp" | "sap", string> = {
   aws: "AWS",
   azure: "Azure",
   gcp: "GCP",
+  sap: "SAP",
 };
 const INITIAL_VIEWPORT = defaultViewportForContent(0, 0);
 const TAB_CLOSE_FALLBACK_MS = 500;
 const LEFT_DRAWER_CLOSE_FALLBACK_MS = 220;
 const LEFT_DRAWER_WIDTH = 420;
+const SOURCE_DRAWER_WIDTH = 540;
+
+function endpointLabel(doc: DiagramDocument, id: string): string {
+  return displayNames(doc).get(id) ?? id;
+}
+
+function endpointIcon(doc: DiagramDocument, id: string): string | undefined {
+  const resource = doc.resources.find((candidate) => candidate.id === id);
+  const custom = resource && customIconUrl(doc, resource);
+  if (custom) return custom;
+  const type = resource?.type ?? doc.groups.find((c) => c.id === id)?.type;
+  const entry = type ? getCatalogEntry(type) : undefined;
+  return entry ? catalogIconUrl(entry.browserPath) : undefined;
+}
 
 const HOSTED_STUDIO = typeof __DUMB_DIAGRAMS_HOSTED__ !== "undefined" && __DUMB_DIAGRAMS_HOSTED__;
 
 const LEFT_DRAWER_TOOLS = new Set<ToolId>(["note", "text", "resources", "groups", "connector", "code", "layers"]);
+
+/** Menus and lists that close themselves on Escape. */
+const OPEN_POPUP =
+  '[role="menu"], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"], .font-size-menu';
 
 function isLeftDrawerTool(tool: ToolId): boolean {
   return LEFT_DRAWER_TOOLS.has(tool);
@@ -180,7 +218,7 @@ function providersOnCanvas(doc: DiagramDocument): Array<keyof typeof PROVIDER_LA
   for (const resource of doc.resources) collectProvider(resource.type);
   for (const group of doc.groups) collectProvider(group.type);
 
-  return (["aws", "azure", "gcp"] as const).filter((provider) => providers.has(provider));
+  return (["aws", "azure", "gcp", "sap"] as const).filter((provider) => providers.has(provider));
 }
 
 const RenderedDiagram = memo(function RenderedDiagram({
@@ -215,6 +253,31 @@ const ExamplesModal = lazy(() =>
     default: module.ExamplesModal,
   })),
 );
+const CommandPalette = lazy(() =>
+  import("./panels/CommandPalette").then((module) => ({
+    default: module.CommandPalette,
+  })),
+);
+const ExportDialog = lazy(() =>
+  import("./panels/ExportDialog").then((module) => ({
+    default: module.ExportDialog,
+  })),
+);
+const HelpModal = lazy(() =>
+  import("./panels/HelpModal").then((module) => ({
+    default: module.HelpModal,
+  })),
+);
+const SupportModal = lazy(() =>
+  import("./panels/SupportModal").then((module) => ({
+    default: module.SupportModal,
+  })),
+);
+const RecycleBinModal = lazy(() =>
+  import("./panels/RecycleBinModal").then((module) => ({
+    default: module.RecycleBinModal,
+  })),
+);
 type Tool = ToolId;
 type PendingPort = { nodeId: string; side: Side; offset: number } | null;
 type ContextMenuState = { x: number; y: number; selection: Selection; canvasPoint?: Point } | null;
@@ -224,6 +287,7 @@ type BulkCloseRequest = {
   tabId: string;
   tabCount: number;
   dirtyCount: number;
+  names: string[];
 } | null;
 type OperationState = {
   label: string;
@@ -293,6 +357,11 @@ function App() {
     markTabSaved,
     setTabFilename,
     persistenceWarning,
+    workspaceConflict,
+    dismissWorkspaceConflict,
+    reviewWorkspaceConflict,
+    isSwitchingWorkspace,
+    openNewerWorkspace,
   } = useWorkspace({
     initialSource: BLANK_SOURCE,
     initialSavedSource: BLANK_SOURCE,
@@ -314,6 +383,7 @@ function App() {
     tabId: string;
   } | null>(null);
   const editingAnnotationIdRef = useRef<string | null>(null);
+  const [editingResource, setEditingResource] = useState<{ id: string; initial: string; tabId: string } | null>(null);
   const fileSyncPointerDownRef = useRef(false);
   const fileSyncEditingElementRef = useRef<Element | null>(null);
   useEffect(() => {
@@ -349,7 +419,8 @@ function App() {
   }, []);
   const inlineAnnotationRef = useRef<HTMLTextAreaElement>(null);
   const [pendingPort, setPendingPort] = useState<PendingPort>(null);
-  const [defaultFrameKey, setDefaultFrameKey] = useState(0);
+  // A framing request belongs to one tab and waits until that tab has a diagram to measure.
+  const [defaultFrame, setDefaultFrame] = useState<{ key: number; tabId: string | null }>({ key: 0, tabId: null });
   const [snapToGrid, setSnapToGrid] = useState(true);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLElement>(null);
@@ -378,16 +449,17 @@ function App() {
   const [layersQuery, setLayersQuery] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
   const [noteComposerStyle, setNoteComposerStyle] = useState<AnnotationStyle>("paper");
-  const [textDraft, setTextDraft] = useState("Text");
+  const [noteComposerTheme, setNoteComposerTheme] = useState("");
+  const [textDraft, setTextDraft] = useState(DEFAULT_TEXT);
   const [textFont, setTextFont] = useState<TextFontFamily>("sans");
   const [textFontSize, setTextFontSize] = useState(14);
   const [textAlign, setTextAlign] = useState<TextAlign>("left");
   const [toast, setToastMessage] = useState<string | null>(null);
   const [toastNonce, setToastNonce] = useState(0);
+  const themeControl = useTheme();
   const lastGoodRef = useRef<{
-    doc: DiagramDocument;
-    layout: LayoutResult;
-    svg: string;
+    tabId: string;
+    compilation: { doc: DiagramDocument; layout: LayoutResult; svg: string };
   } | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
   const [tabContextMenu, setTabContextMenu] = useState<TabContextMenuState>(null);
@@ -396,6 +468,7 @@ function App() {
   const internalClipboardRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const [hostedWelcomeOpen, setHostedWelcomeOpen] = useState(false);
   const [hostedPrivacyOpen, setHostedPrivacyOpen] = useState(false);
   const [hostedSettingsOpen, setHostedSettingsOpen] = useState(false);
@@ -430,10 +503,13 @@ function App() {
     };
   }, []);
 
+  const { undoAvailable, offerUndo, clearUndo } = useUndoOffer(activeTabId, source);
   const setToast = (message: string | null) => {
+    clearUndo();
     if (message !== null) setToastNonce((current) => current + 1);
     setToastMessage(message);
   };
+  const showDragHint = () => setToast("Drag it onto the canvas to add it");
 
   const documentCommands = useDocumentCommands({
     source,
@@ -456,11 +532,16 @@ function App() {
     commitDocument: updateDocument,
   } = documentCommands;
 
+  const lastValidTabLabels = useRef(new Map<string, string>());
   const tabLabel = useCallback((tab: WorkspaceTab): string => {
     const parsed = parseDgmResult(tab.source);
-    return parsed.isOk()
-      ? documentNameForDisplay(parsed.value)
-      : tab.filename?.replace(/\.dgm$/i, "") || "Untitled diagram";
+    if (parsed.isOk()) {
+      const label = documentNameForDisplay(parsed.value);
+      lastValidTabLabels.current.set(tab.id, label);
+      return label;
+    }
+    // Unfinished source keeps the name the tab had a moment ago.
+    return lastValidTabLabels.current.get(tab.id) ?? (tab.filename?.replace(/\.dgm$/i, "") || "Untitled diagram");
   }, []);
 
   const sourceIsValid = useCallback(
@@ -473,17 +554,20 @@ function App() {
       tabs,
       tabLabel,
       sourceIsValid,
+      isSwitchingWorkspace,
       onMessage: setToast,
       onSaved: (tabId, savedSource, filename, options) => {
         markTabSaved(tabId, savedSource, filename, { commitDraft: !options?.automatic });
       },
       onConflict: setFileConflictRequest,
-      canAutoSaveTab: (tabId) => tabId !== activeTabRef.current || !fileSyncPointerDownRef.current,
+      canAutoSaveTab: (tabId) =>
+        !isSwitchingWorkspace() && (tabId !== activeTabRef.current || !fileSyncPointerDownRef.current),
       canAutoReloadTab: (tabId) => {
         if (tabId !== activeTabRef.current) return true;
         return (
           !fileSyncPointerDownRef.current &&
           !editingAnnotationIdRef.current &&
+          !document.activeElement?.matches(".resource-inline-editor") &&
           fileSyncEditingElementRef.current !== document.activeElement
         );
       },
@@ -495,6 +579,7 @@ function App() {
           editingAnnotationIdRef.current = null;
           fileSyncEditingElementRef.current = null;
           setEditingAnnotation(null);
+          setEditingResource(null);
           setTextEditRequest(null);
           setPendingPort(null);
           setContextMenu(null);
@@ -521,7 +606,8 @@ function App() {
   );
 
   const saveActive = () => {
-    if (!currentSourceValid) return;
+    // Saving validates the source itself, so it need not wait for the first render.
+    if (!currentSourceValid && !compilationLoading) return;
     void saveTabSource(activeTab.id);
   };
 
@@ -544,11 +630,14 @@ function App() {
 
   const resetTransientState = () => {
     editorSelection.resetSelection();
+    setEditingResource(null);
     setPendingPort(null);
     setContextMenu(null);
     setTabContextMenu(null);
     setTool("select");
   };
+
+  const requestDefaultFrame = () => setDefaultFrame((current) => ({ key: current.key + 1, tabId: activeTabId }));
 
   const resetExample = () => {
     if (activeTab.origin !== "example") {
@@ -562,7 +651,7 @@ function App() {
       filename: activeTab.filename,
     });
     resetTransientState();
-    setDefaultFrameKey((current) => current + 1);
+    requestDefaultFrame();
     setResetExampleOpen(false);
     setToast("Example reset");
   };
@@ -807,7 +896,7 @@ function App() {
     try {
       const handles = await picker({
         multiple: true,
-        types: [{ description: "DumbDiagrams source", accept: { "text/plain": [".dgm"] } }],
+        types: [{ description: "Dumb Diagrams source", accept: { "text/plain": [".dgm"] } }],
       });
       const { entries, rejected } = await readFileHandles(handles);
       await openFileEntries(entries, rejected);
@@ -844,6 +933,7 @@ function App() {
       tabId,
       tabCount: targets.length,
       dirtyCount: targets.filter((tab) => isTabDirty(tab)).length,
+      names: targets.map((tab) => tabLabel(tab)),
     });
   };
 
@@ -940,7 +1030,11 @@ function App() {
     }
   };
 
-  const { compilation: rawCompiled, pending: compilationPending } = useDiagramCompilation(source, snapToGrid);
+  const {
+    compilation: rawCompiled,
+    pending: compilationPending,
+    loading: compilationLoading,
+  } = useDiagramCompilation(activeTabId, source, snapToGrid);
   const compiledFromCache = useMemo(() => {
     void committedCompilationKey;
     const committed = getCachedDiagramCompilation(sourceRef.current, snapToGrid);
@@ -949,7 +1043,8 @@ function App() {
     return cached ?? rawCompiled;
   }, [committedCompilationKey, rawCompiled, snapToGrid, source]);
 
-  const displayCompiled = compiledFromCache.ok ? compiledFromCache : lastGoodRef.current;
+  const lastGood = lastGoodRef.current?.tabId === activeTabId ? lastGoodRef.current.compilation : null;
+  const displayCompiled = compiledFromCache.ok ? compiledFromCache : lastGood;
 
   const parsedDoc = useMemo(() => parseDgmResult(source).unwrapOr(null), [source]);
 
@@ -994,17 +1089,20 @@ function App() {
   }, [compilationPending, operation, source]);
 
   useEffect(() => {
-    if (compiledFromCache.ok) lastGoodRef.current = compiledFromCache;
-  }, [compiledFromCache]);
+    if (compiledFromCache.ok) lastGoodRef.current = { tabId: activeTabId, compilation: compiledFromCache };
+  }, [activeTabId, compiledFromCache]);
 
   useEffect(() => {
-    lastGoodRef.current = null;
     resetTransientState();
   }, [activeTabId]);
 
   useEffect(() => {
+    if (parsedDoc) setSelection((current) => pruneSelection(parsedDoc, current));
+  }, [parsedDoc]);
+
+  useEffect(() => {
     if (!workspaceReady || activeTab.viewportCustomized) return;
-    setDefaultFrameKey((current) => current + 1);
+    requestDefaultFrame();
   }, [activeTab.viewportCustomized, activeTabId, workspaceReady]);
 
   useEffect(() => {
@@ -1022,13 +1120,15 @@ function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2400);
+    // A message that offers Undo stays long enough to reach for it.
+    const timer = window.setTimeout(() => setToast(null), undoAvailable ? 6000 : 2400);
     return () => window.clearTimeout(timer);
-  }, [toast, toastNonce]);
+  }, [toast, toastNonce, undoAvailable]);
 
+  // Read the parsed source so the name follows a tab switch before its diagram is rendered.
   useEffect(() => {
-    if (compiled.ok) setTitleDraft(documentNameForDisplay(compiled.doc));
-  }, [compiled.ok, compiled.ok ? compiled.doc.title : "", compiled.ok ? compiled.doc.id : ""]);
+    if (parsedDoc) setTitleDraft(documentNameForDisplay(parsedDoc));
+  }, [parsedDoc?.title, parsedDoc?.id, activeTabId]);
 
   const selectItem = (item: SelectionItem, mode: SelectionMode) => {
     if (item.kind === "edge") setPendingPort(null);
@@ -1050,12 +1150,48 @@ function App() {
           tabId: activeTabId,
         });
       }
-    } else setTextEditRequest(item);
+    } else if (item.kind === "resource") startResourceEdit(item);
+    else setTextEditRequest(item);
+  };
+
+  /** Edit a resource's main label where it is drawn; when that label is not drawn, go to the field for what is. */
+  const startResourceEdit = (item: SelectionItem) => {
+    if (!compiled.ok || compiled.doc.views[0]?.places[item.id]?.locked) return;
+    const resource = compiled.doc.resources.find((candidate) => candidate.id === item.id);
+    const node = compiled.layout.nodes.find((candidate) => candidate.id === item.id);
+    if (!resource || !node) return;
+    const label = effectiveResourceLabel(resource);
+    if (label.hideService || compiled.doc.hideResourceLabels) {
+      setTextEditRequest(item);
+      return;
+    }
+    setEditingResource({
+      id: item.id,
+      initial: label.service ?? (node.serviceHidden ? "" : node.serviceLabel),
+      tabId: activeTabId,
+    });
+  };
+
+  const finishResourceEdit = (value: string) => {
+    setEditingResource(null);
+    if (!editingResource || editingResource.tabId !== activeTabId || !compiled.ok) return;
+    const label = normalizeSingleLineText(value);
+    if (label === editingResource.initial) return;
+    mutateCurrent((doc) => setResourceMainLabel(doc, editingResource.id, label, compiled.layout));
   };
 
   useEffect(() => {
     if (!textEditRequest) return;
-    const fieldId = textEditRequest.kind === "edge" ? "edge-panel-label" : null;
+    const hidden =
+      compiled.ok && compiled.doc.resources.find((item) => item.id === textEditRequest.id)?.label.hideService;
+    const fieldId =
+      textEditRequest.kind === "edge"
+        ? "edge-panel-label"
+        : textEditRequest.kind === "resource"
+          ? hidden
+            ? "inspector-label"
+            : "inspector-main-label"
+          : null;
     if (!fieldId) return;
 
     const frame = window.requestAnimationFrame(() => {
@@ -1158,6 +1294,7 @@ function App() {
       ];
     }
     const active = compiled;
+    const names = displayNames(active.doc);
     return [
       ...persistenceIssues,
       ...active.issues.map((issue) => ({
@@ -1167,34 +1304,48 @@ function App() {
       })),
       ...active.invariantFailures.map((failure) => ({
         severity: "warning" as const,
-        message: failure.message,
+        message: readableIssue(failure.message, names),
         elementIds: "elementIds" in failure && Array.isArray(failure.elementIds) ? failure.elementIds : undefined,
       })),
     ];
   }, [compiled, compiledFromCache, parsedDoc, persistenceWarning]);
-  const issues = useMemo(() => journalIssues.map(({ message, location }) => ({ message, location })), [journalIssues]);
+  // The Source panel only reports problems that block the canvas; warnings live in the status menu.
+  const issues = useMemo(
+    () =>
+      journalIssues
+        .filter((issue) => issue.severity === "error")
+        .map(({ message, location }) => ({ message, location })),
+    [journalIssues],
+  );
 
   const navigableEntities = useMemo<NavigableEntity[]>(() => {
-    if (!compiled.ok) return [];
+    // While the source has an error the canvas keeps the last valid diagram, and so does this list.
+    const doc = compiled.ok ? compiled.doc : displayCompiled?.doc;
+    if (!doc) return [];
+    const names = displayNames(doc);
+    const labelOf = (id: string) => names.get(id) ?? id;
     return [
-      ...compiled.doc.groups.map((group) => ({ kind: "group" as const, id: group.id, label: group.label })),
-      ...compiled.doc.resources.map((resource) => ({
+      ...doc.groups.map((group) => ({
+        kind: "group" as const,
+        id: group.id,
+        label: labelOf(group.id),
+        iconType: group.type,
+      })),
+      ...doc.resources.map((resource) => ({
         kind: "resource" as const,
         id: resource.id,
-        label: resource.label.service ?? resource.type,
+        label: labelOf(resource.id),
+        iconType: resource.type,
+        iconSrc: customIconUrl(doc, resource),
       })),
-      ...compiled.doc.edges.map((edge) => ({
-        kind: "edge" as const,
-        id: edge.id,
-        label: edge.label || `Connector ${edge.id}`,
-      })),
-      ...compiled.doc.annotations.map((annotation) => ({
+      ...doc.edges.map((edge) => ({ kind: "edge" as const, id: edge.id, label: labelOf(edge.id) })),
+      ...doc.annotations.map((annotation) => ({
         kind: "annotation" as const,
         id: annotation.id,
-        label: annotation.text || "Untitled note",
+        label: labelOf(annotation.id),
       })),
     ];
-  }, [compiled]);
+  }, [compiled, displayCompiled]);
 
   const selectNavigatedEntity = (item: SelectionItem) => {
     setSelection([item]);
@@ -1248,21 +1399,65 @@ function App() {
   const catalogActions = createCatalogActions({
     context: compiled.ok ? { doc: compiled.doc, layout: compiled.layout, selection, snapToGrid } : null,
     commit: updateDocument,
-    selectInserted: (item) => {
-      editorSelection.selectInserted(item);
-      setTool("select");
-    },
+    // The drawer stays open so several items can be added in a row.
+    selectInserted: editorSelection.selectInserted,
+    visibleArea: visibleCanvasRect,
     notify: setToast,
   });
   const { addCatalogResource, addCatalogGroup, addBoundary } = catalogActions;
+  const placeIcons = createCustomIconActions({
+    context: compiled.ok ? { doc: compiled.doc, layout: compiled.layout, selection, snapToGrid } : null,
+    commit: updateDocument,
+    selectInserted: setSelection,
+    visibleArea: visibleCanvasRect,
+    notify: setToast,
+  });
+
+  /** Images dropped on the canvas become custom icons where they landed; other files open as diagrams. */
+  const handleCanvasFileDrop = async (files: FileList, point: Point) => {
+    const dropped = Array.from(files);
+    const images = dropped.filter(isIconFile);
+    const others = dropped.filter((file) => !isIconFile(file));
+    if (!images.length) {
+      await openFileEntries(others.map((file) => ({ file })));
+      return;
+    }
+    if (!compiled.ok) {
+      setToast("Fix the source errors before adding icons.");
+      return;
+    }
+    const tabId = activeTabId;
+    const originalSource = sourceRef.current;
+    const read = await readIconFiles(images);
+    if (activeTabRef.current !== tabId || sourceRef.current !== originalSource) return;
+    placeIcons(read.icons, point);
+    const notes = [...describeChanges(read), read.rejected.length ? `skipped ${describeRejected(read.rejected)}` : ""]
+      .filter(Boolean)
+      .join(" · ");
+    if (notes) setToast(notes[0]!.toUpperCase() + notes.slice(1));
+    if (others.length) await openFileEntries(others.map((file) => ({ file })));
+  };
 
   const handleCatalogDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
-    if (!Array.from(event.dataTransfer.types).includes(CATALOG_DRAG_MIME)) return;
+    const types = Array.from(event.dataTransfer.types);
+    if (![CATALOG_DRAG_MIME, NOTE_DRAG_MIME, CUSTOM_ICON_DRAG_MIME].some((type) => types.includes(type))) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
   };
 
   const handleCatalogDrop = (event: ReactDragEvent<HTMLDivElement>, point: Point) => {
+    const noteStyle = parseNoteDragStyle(event.dataTransfer.getData(NOTE_DRAG_MIME));
+    if (noteStyle && ANNOTATION_STYLES.some((candidate) => candidate.id === noteStyle)) {
+      event.preventDefault();
+      createNote(noteStyle as AnnotationStyle, point);
+      return;
+    }
+    const customIcon = parseCustomIconDragPayload(event.dataTransfer.getData(CUSTOM_ICON_DRAG_MIME));
+    if (customIcon) {
+      event.preventDefault();
+      placeIcons([customIcon], point);
+      return;
+    }
     const payload = event.dataTransfer.getData(CATALOG_DRAG_MIME);
     if (!parseCatalogDragPayload(payload)) return;
     event.preventDefault();
@@ -1271,22 +1466,32 @@ function App() {
 
   const openNoteComposer = () => {
     setNoteComposerStyle("paper");
+    setNoteComposerTheme("");
     setPendingPort(null);
     setTool("note");
   };
 
-  const createNote = (style: AnnotationStyle) => {
-    if (!compiled.ok) return;
+  const createNote = (style: AnnotationStyle, dropPoint?: Point) => {
+    if (!compiled.ok) return setToast(SOURCE_BLOCKED);
     const size = annotationSize(style);
-    const at = snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, size.w), snapToGrid);
-    const result = addAnnotation(compiled.doc, "Note", at, undefined, style);
-    if (!updateDocument(result.doc)) return;
+    const at = dropPoint
+      ? snapPoint({ x: dropPoint.x - size.w / 2, y: dropPoint.y - size.h / 2 }, snapToGrid)
+      : snapPoint(rootInsertionPoint(compiled.doc, compiled.layout, size.w, size, visibleCanvasRect()), snapToGrid);
+    const result =
+      style === "text"
+        ? addText(compiled.doc, "Text", at, { font: "sans", fontSize: 14, align: "left" })
+        : addAnnotation(compiled.doc, "Note", at, undefined, style);
+    const themed = noteComposerTheme
+      ? updateTextFormat(result.doc, result.id, { theme: noteComposerTheme })
+      : result.doc;
+    if (!updateDocument(themed)) return;
     setSelection([{ kind: "annotation", id: result.id }]);
-    setTool("select");
+    // A dragged note keeps the drawer open so several can be dropped in a row.
+    if (!dropPoint) setTool("select");
   };
 
   const openTextComposer = () => {
-    setTextDraft("Text");
+    setTextDraft(DEFAULT_TEXT);
     setTextFont("sans");
     setTextFontSize(14);
     setTextAlign("left");
@@ -1295,13 +1500,16 @@ function App() {
   };
 
   const createText = () => {
-    if (!compiled.ok) return;
+    if (!compiled.ok) return setToast(SOURCE_BLOCKED);
     const text = normalizeMultilineText(textDraft);
     if (!text) {
       setToast("Enter some text before placing it");
       return;
     }
-    const at = snapPoint(leftStagingInsertionPoint(compiled.doc, compiled.layout, 240), snapToGrid);
+    const at = snapPoint(
+      rootInsertionPoint(compiled.doc, compiled.layout, 240, annotationSize("text"), visibleCanvasRect()),
+      snapToGrid,
+    );
     const result = addText(compiled.doc, text, at, {
       font: textFont,
       fontSize: textFontSize,
@@ -1349,7 +1557,7 @@ function App() {
   const copySelection = async (items: Selection = selection, showToast = true): Promise<boolean> => {
     if (!compiled.ok || !items.length) return false;
     try {
-      const payload = serializeClipboardResult(compiled.doc, items);
+      const payload = serializeClipboardResult(compiled.doc, items, compiled.layout);
       if (payload.isErr()) {
         setToast(payload.error.message);
         return false;
@@ -1382,6 +1590,7 @@ function App() {
     );
     setContextMenu(null);
     setToast("Cut selection");
+    offerUndo();
   };
 
   const pasteSelection = async (requestedPoint?: Point) => {
@@ -1415,7 +1624,7 @@ function App() {
 
   const duplicateCurrentSelection = (items: Selection = selection) => {
     if (!compiled.ok || items.length === 0) return;
-    const result = duplicateSelectionResult(compiled.doc, items);
+    const result = duplicateSelectionResult(compiled.doc, items, compiled.layout);
     if (result.isErr()) {
       setToast(result.error.message);
       return;
@@ -1434,6 +1643,7 @@ function App() {
     );
     setContextMenu(null);
     setToast("Deleted selection");
+    offerUndo();
   };
 
   const fitCurrentGroup = (items: Selection = selection) => {
@@ -1445,18 +1655,23 @@ function App() {
   };
 
   const ungroupCurrentSelection = (items: Selection = selection) => {
-    if (!compiled.ok || items.length !== 1 || items[0]?.kind !== "group") return;
-    const groupId = items[0].id;
-    const result = ungroup(compiled.doc, groupId, compiled.layout);
-    if (!updateDocument(result.doc)) return;
+    if (!compiled.ok) return;
+    const result = ungroupSelection(compiled.doc, items, compiled.layout);
+    if (!result || !updateDocument(result.doc)) return;
     setSelection(result.selection);
     setContextMenu(null);
-    const count = result.selection.length;
-    setToast(count === 1 ? "Ungrouped selection" : `Ungrouped selection (${count} layers promoted)`);
+    const { boundaries, released } = result;
+    if (boundaries > 1) setToast(`Ungrouped ${boundaries} boundaries (${released} layers promoted)`);
+    else setToast(released === 1 ? "Ungrouped selection" : `Ungrouped selection (${released} layers promoted)`);
   };
 
   const groupCurrentSelection = (items: Selection = selection) => {
-    if (!compiled.ok || !canGroupSelection(compiled.doc, items)) return;
+    if (!compiled.ok) return;
+    if (!canGroupSelection(compiled.doc, items, compiled.layout)) {
+      const blocker = groupingBlocker(compiled.doc, items, compiled.layout);
+      if (blocker) setToast(blocker);
+      return;
+    }
     const result = groupSelection(compiled.doc, items, compiled.layout);
     if (!result) {
       setToast("Those layers cannot be grouped together");
@@ -1473,6 +1688,7 @@ function App() {
     setSelection([]);
     setContextMenu(null);
     setToast("Deleted group and contents");
+    offerUndo();
   };
 
   const toggleSelectedLocked = () => {
@@ -1497,6 +1713,8 @@ function App() {
     mutateCurrent((doc) => (direction === "front" ? sendToFront(doc, item.id) : sendToBack(doc, item.id)));
   };
 
+  const resetZoom = () => updateViewport(viewportAtFullSize(viewport));
+
   const fileMenuItems: TopMenuItem[] = [
     { id: "new", label: "New diagram", shortcut: "⌘N / Ctrl+N", onSelect: handleNewTab },
     { id: "open", label: "Open .dgm", shortcut: "⌘O / Ctrl+O", onSelect: () => void openFromDisk() },
@@ -1516,6 +1734,7 @@ function App() {
     {
       id: "auto-save",
       label: "Auto-save",
+      hint: activeFileSync ? undefined : "Starts once this diagram is saved to a file",
       checked: autoSaveEnabled,
       onSelect: () => setAutoSaveEnabled(!autoSaveEnabled),
     },
@@ -1557,12 +1776,25 @@ function App() {
     { id: "examples", label: "Browse examples", onSelect: () => setExamplesOpen(true) },
     { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => setHelpOpen(true) },
     { id: "help-guide", label: "Source and LLM workflow", onSelect: () => setHelpOpen(true) },
+    { id: "support", label: "Support Dumb Diagrams", onSelect: () => setSupportOpen(true) },
     { id: "help-divider", label: "", separator: true },
     ...(HOSTED_STUDIO
       ? [{ id: "hosted-settings", label: "Settings", onSelect: () => setHostedSettingsOpen(true) }]
       : []),
-    { id: "about", label: "About DumbDiagrams", onSelect: () => setHelpOpen(true) },
+    { id: "about", label: "About Dumb Diagrams", onSelect: () => setHelpOpen(true) },
   ];
+
+  // An edit rewrites the saved layout, so skip it when nothing would move.
+  const alignItemsToGrid = (items: Selection) => {
+    if (!compiled.ok) return;
+    if (!gridAlignmentMoves(compiled.doc, compiled.layout, items).size) {
+      setToast("Nothing to move: already on the grid or locked");
+      return;
+    }
+    mutateCurrent((doc) => alignToGrid(doc, compiled.layout, items));
+  };
+  const canAlignToGrid = compiled.ok && (!selection.length || selection.some((item) => item.kind !== "edge"));
+  const alignToGridLabel = selection.length ? "Align selection to grid" : "Align all to grid";
 
   const commands: Command[] = [
     { id: "command-select", label: "Select tool", section: "Tools", shortcut: "V", onSelect: () => setTool("select") },
@@ -1571,7 +1803,7 @@ function App() {
       label: "Group selection",
       section: "Arrange",
       shortcut: "Cmd/Ctrl+G",
-      disabled: !compiled.ok || !canGroupSelection(compiled.doc, selection),
+      disabled: !compiled.ok || !canGroupSelection(compiled.doc, selection, compiled.layout),
       onSelect: groupCurrentSelection,
     },
     {
@@ -1579,7 +1811,7 @@ function App() {
       label: "Ungroup selection",
       section: "Arrange",
       shortcut: "Cmd/Ctrl+Shift+G",
-      disabled: !selection.some((item) => item.kind === "group"),
+      disabled: !compiled.ok || ungroupTargets(compiled.doc, selection).length === 0,
       onSelect: ungroupCurrentSelection,
     },
     {
@@ -1598,8 +1830,14 @@ function App() {
         ]);
       },
     },
-    { id: "command-new", label: "New diagram", section: "File", shortcut: "⌘N", onSelect: handleNewTab },
-    { id: "command-open", label: "Open .dgm", section: "File", shortcut: "⌘O", onSelect: () => void openFromDisk() },
+    { id: "command-new", label: "New diagram", section: "File", shortcut: "⌘N / Ctrl+N", onSelect: handleNewTab },
+    {
+      id: "command-open",
+      label: "Open .dgm",
+      section: "File",
+      shortcut: "⌘O / Ctrl+O",
+      onSelect: () => void openFromDisk(),
+    },
     {
       id: "command-reload-from-disk",
       label: "Reload from disk",
@@ -1611,16 +1849,18 @@ function App() {
       id: "command-save",
       label: "Save",
       section: "File",
-      shortcut: "⌘S",
+      shortcut: "⌘S / Ctrl+S",
       disabled: !currentSourceValid,
+      onBlocked: () => setToast("Fix the source error before saving"),
       onSelect: saveActive,
     },
     {
       id: "command-save-as",
       label: "Save As",
       section: "File",
-      shortcut: "⌘⇧S",
+      shortcut: "⌘⇧S / Ctrl+Shift+S",
       disabled: !currentSourceValid,
+      onBlocked: () => setToast("Fix the source error before saving"),
       onSelect: openSaveAs,
     },
     { id: "command-duplicate-tab", label: "Duplicate tab", section: "Workspace", onSelect: duplicateActiveTab },
@@ -1628,7 +1868,7 @@ function App() {
       id: "command-close-tab",
       label: "Close tab",
       section: "Workspace",
-      shortcut: "⌘W",
+      shortcut: "⌘W / Ctrl+W",
       disabled: isProtectedDefaultTab(tabs, BLANK_SOURCE, activeTab.id),
       onSelect: () => handleCloseTab(activeTab.id),
     },
@@ -1645,15 +1885,31 @@ function App() {
       section: "Workspace",
       onSelect: () => setRecycleBinOpen(true),
     },
+    {
+      id: "command-export",
+      label: "Export…",
+      section: "File",
+      disabled: !currentSourceValid,
+      onSelect: () => setExportDialogFormat("svg"),
+    },
     { id: "command-examples", label: "Browse examples", section: "Help", onSelect: () => setExamplesOpen(true) },
+    { id: "command-shortcuts", label: "Keyboard shortcuts", section: "Help", onSelect: () => setHelpOpen(true) },
+    { id: "command-support", label: "Support Dumb Diagrams", section: "Help", onSelect: () => setSupportOpen(true) },
     { id: "command-help", label: "Open help", section: "Help", onSelect: () => setHelpOpen(true) },
-    { id: "command-undo", label: "Undo", section: "Edit", shortcut: "⌘Z", disabled: !canUndo, onSelect: undo },
-    { id: "command-redo", label: "Redo", section: "Edit", shortcut: "⌘⇧Z", disabled: !canRedo, onSelect: redo },
+    { id: "command-undo", label: "Undo", section: "Edit", shortcut: "⌘Z / Ctrl+Z", disabled: !canUndo, onSelect: undo },
+    {
+      id: "command-redo",
+      label: "Redo",
+      section: "Edit",
+      shortcut: "⌘⇧Z / Ctrl+Shift+Z",
+      disabled: !canRedo,
+      onSelect: redo,
+    },
     {
       id: "command-copy",
       label: "Copy selection",
       section: "Edit",
-      shortcut: "⌘C",
+      shortcut: "⌘C / Ctrl+C",
       disabled: selection.length === 0,
       onSelect: () => void copySelection(),
     },
@@ -1661,7 +1917,7 @@ function App() {
       id: "command-cut",
       label: "Cut selection",
       section: "Edit",
-      shortcut: "⌘X",
+      shortcut: "⌘X / Ctrl+X",
       disabled: selection.length === 0,
       onSelect: () => void cutSelection(),
     },
@@ -1669,7 +1925,7 @@ function App() {
       id: "command-paste",
       label: "Paste selection",
       section: "Edit",
-      shortcut: "⌘V",
+      shortcut: "⌘V / Ctrl+V",
       disabled: !compiled.ok,
       onSelect: () => void pasteSelection(),
     },
@@ -1677,7 +1933,7 @@ function App() {
       id: "command-duplicate-selection",
       label: "Duplicate selection",
       section: "Edit",
-      shortcut: "⌘D",
+      shortcut: "⌘D / Ctrl+D",
       disabled: selection.length === 0,
       onSelect: () => duplicateCurrentSelection(),
     },
@@ -1690,62 +1946,11 @@ function App() {
       onSelect: () => removeCurrentSelection(),
     },
     {
-      id: "command-align-left",
-      label: "Align left",
+      id: "command-align-grid",
+      label: alignToGridLabel,
       section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "left")),
-    },
-    {
-      id: "command-align-center",
-      label: "Align center",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "center")),
-    },
-    {
-      id: "command-align-right",
-      label: "Align right",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "right")),
-    },
-    {
-      id: "command-align-top",
-      label: "Align top",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "top")),
-    },
-    {
-      id: "command-align-middle",
-      label: "Align middle",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "middle")),
-    },
-    {
-      id: "command-align-bottom",
-      label: "Align bottom",
-      section: "Arrange",
-      disabled: selection.length < 2 || !compiled.ok,
-      onSelect: () => compiled.ok && mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout, "bottom")),
-    },
-    {
-      id: "command-distribute-horizontal",
-      label: "Distribute horizontally",
-      section: "Arrange",
-      disabled: selection.length < 3 || !compiled.ok,
-      onSelect: () =>
-        compiled.ok && mutateCurrent((doc) => distributeSelection(doc, selection, compiled.layout, "horizontal")),
-    },
-    {
-      id: "command-distribute-vertical",
-      label: "Distribute vertically",
-      section: "Arrange",
-      disabled: selection.length < 3 || !compiled.ok,
-      onSelect: () =>
-        compiled.ok && mutateCurrent((doc) => distributeSelection(doc, selection, compiled.layout, "vertical")),
+      disabled: !canAlignToGrid,
+      onSelect: () => alignItemsToGrid(selection),
     },
     {
       id: "command-bring-front",
@@ -1782,6 +1987,12 @@ function App() {
       disabled: documentCommands.autoFixing,
       onSelect: autoFix,
     },
+    {
+      id: "command-theme",
+      label: `Switch to ${themeControl.nextTheme} theme`,
+      section: "View",
+      onSelect: themeControl.toggleTheme,
+    },
     { id: "command-fit", label: "Fit to screen", section: "View", onSelect: () => fitRef.current?.() },
     {
       id: "command-zoom-in",
@@ -1799,7 +2010,7 @@ function App() {
       id: "command-reset-zoom",
       label: "Reset zoom",
       section: "View",
-      onSelect: () => updateViewport({ ...viewport, zoom: 1 }),
+      onSelect: resetZoom,
     },
     {
       id: "command-grid",
@@ -1816,13 +2027,22 @@ function App() {
     ready: workspaceReady && !operation?.blocking,
     commands,
     onOpenPalette: () => setCommandPaletteOpen(true),
+    // One press closes one thing: an open menu, a half-made connection, the left panel, then the selection.
     onEscape: () => {
-      setPendingPort(null);
-      setSelection([]);
+      const popupOpen = Boolean(document.querySelector(OPEN_POPUP));
       setContextMenu(null);
+      if (popupOpen) return;
+      if (pendingPort) setPendingPort(null);
+      else if (isLeftDrawerTool(tool)) requestLeftDrawerClose(tool);
+      else setSelection([]);
     },
     onNudge: (dx, dy) => {
-      if (selection.length) mutateCurrent((doc) => nudgeSelection(doc, selection, dx, dy, { snapToGrid }));
+      if (!selection.length || !compiled.ok) return;
+      mutateCurrent((doc) =>
+        snapToGrid
+          ? nudgeSelectionOnGrid(doc, selection, compiled.layout, dx, dy)
+          : moveSelection(doc, selection, dx, dy, compiled.layout),
+      );
     },
   });
   const requestedCloseTab = closeRequest ? tabs.find((tab) => tab.id === closeRequest) : undefined;
@@ -1864,6 +2084,26 @@ function App() {
       ]
     : [];
 
+  const stageContentSize = useMemo(
+    () =>
+      displayCanvas && defaultFrame.tabId === activeTabId
+        ? {
+            x: displayCanvas.x,
+            y: displayCanvas.y,
+            width: displayCanvas.w,
+            height: displayCanvas.h,
+          }
+        : undefined,
+    [displayCanvas?.x, displayCanvas?.y, displayCanvas?.w, displayCanvas?.h, defaultFrame.tabId, activeTabId],
+  );
+  const handleFitRequest = useCallback((fit: () => void) => {
+    fitRef.current = fit;
+  }, []);
+  const getPortableSvg = useMemo(
+    () => (currentCompilation ? () => renderPortableSvg(currentCompilation.doc, currentCompilation.layout) : undefined),
+    [currentCompilation],
+  );
+
   return (
     <div className="app" aria-busy={!workspaceReady || Boolean(operation)}>
       <section className="canvas-pane">
@@ -1871,34 +2111,27 @@ function App() {
           id="diagram-canvas"
           viewport={viewport}
           onViewportChange={updateViewport}
-          contentSize={
-            displayCanvas
-              ? {
-                  x: displayCanvas.x,
-                  y: displayCanvas.y,
-                  width: displayCanvas.w,
-                  height: displayCanvas.h,
-                }
-              : undefined
-          }
-          defaultFrameKey={defaultFrameKey}
-          onFitRequest={(fit) => {
-            fitRef.current = fit;
-          }}
+          contentSize={stageContentSize}
+          defaultFrameKey={defaultFrame.key}
+          onFitRequest={handleFitRequest}
           onCatalogDragOver={handleCatalogDragOver}
           onCatalogDrop={handleCatalogDrop}
-          onFileDrop={(files) => {
-            void handleOpenFiles(files);
+          onFileDrop={(files, point) => {
+            void handleCanvasFileDrop(files, point);
           }}
           onContextMenu={(clientX, clientY, point) => {
+            const layout = compiled.ok ? compiled.layout : displayCompiled?.layout;
+            if (!layout) return;
             const canvasPoint =
               Number.isFinite(point.x) && Number.isFinite(point.y)
                 ? snapPoint(point, snapToGrid)
-                : snapPoint(insertionPoint(compiled.ok ? compiled.layout : displayCompiled!.layout), snapToGrid);
+                : snapPoint(insertionPoint(layout), snapToGrid);
+            // Nothing was under the pointer, so the menu is about the canvas, not what was selected before.
+            setSelection([]);
             setContextMenu({
               x: clientX,
               y: clientY,
-              selection,
+              selection: [],
               canvasPoint,
             });
           }}
@@ -1913,12 +2146,16 @@ function App() {
           {displayCompiled?.svg ? (
             <div
               className="canvas-artboard"
-              style={{
-                left: displayCanvas?.x ?? 0,
-                top: displayCanvas?.y ?? 0,
-                width: displayCanvas?.w ?? displayCompiled.layout.width,
-                height: displayCanvas?.h ?? displayCompiled.layout.height,
-              }}
+              style={
+                {
+                  left: displayCanvas?.x ?? 0,
+                  top: displayCanvas?.y ?? 0,
+                  width: displayCanvas?.w ?? displayCompiled.layout.width,
+                  height: displayCanvas?.h ?? displayCompiled.layout.height,
+                  // Draw the grid lines at diagram coordinates, where objects snap.
+                  "--grid-origin": `${-(displayCanvas?.x ?? 0)}px ${-(displayCanvas?.y ?? 0)}px`,
+                } as React.CSSProperties
+              }
             >
               <RenderedDiagram
                 svg={displayCompiled.svg}
@@ -1954,15 +2191,9 @@ function App() {
                   onGestureBegin={() => beginTransaction(activeTabId)}
                   onGestureEnd={() => endTransaction(activeTabId)}
                   onGestureCancel={() => cancelTransaction(activeTabId)}
-                  onMove={(kind, id, _x, _y, dx, dy) => {
-                    return previewMutate((doc) => {
-                      const item = { kind, id } as SelectionItem;
-                      const active = selection.some((candidate) => candidate.kind === kind && candidate.id === id)
-                        ? selection
-                        : [item];
-                      return moveSelection(doc, active, dx, dy, compiled.layout);
-                    });
-                  }}
+                  onMove={(moving, dx, dy) =>
+                    previewMutate((doc) => moveSelection(doc, moving, dx, dy, compiled.layout))
+                  }
                   onResize={(kind, id, bounds, unlockAspect) => {
                     return previewMutate((doc) =>
                       kind === "group"
@@ -1995,6 +2226,26 @@ function App() {
                 />
               )}
               {compiled.ok &&
+                editingResource &&
+                (() => {
+                  const resource = compiled.doc.resources.find((candidate) => candidate.id === editingResource.id);
+                  const node = compiled.layout.nodes.find((candidate) => candidate.id === editingResource.id);
+                  if (!resource || !node) return null;
+                  return (
+                    <ResourceInlineEditor
+                      key={editingResource.id}
+                      node={node}
+                      canvasOrigin={{ x: displayCanvas?.x ?? 0, y: displayCanvas?.y ?? 0 }}
+                      initial={editingResource.initial}
+                      placeholder={
+                        resource.props.iconAsset ? "No label" : (getCatalogEntry(resource.type)?.serviceName ?? "Label")
+                      }
+                      onFinish={finishResourceEdit}
+                      onCancel={() => setEditingResource(null)}
+                    />
+                  );
+                })()}
+              {compiled.ok &&
                 editingAnnotation?.mode === "inline" &&
                 (() => {
                   const annotation = compiled.doc.annotations.find(
@@ -2016,10 +2267,15 @@ function App() {
                   );
                 })()}
             </div>
-          ) : (
+          ) : compilationLoading ? null : (
             <div className="empty-canvas">No valid diagram to preview yet.</div>
           )}
         </CanvasStage>
+        {compilationLoading && !displayCompiled && (
+          <div className="canvas-loading" role="status">
+            Rendering diagram…
+          </div>
+        )}
         {!compiledFromCache.ok && displayCompiled && (
           <div className="source-error-banner" role="alert">
             <strong>
@@ -2037,6 +2293,8 @@ function App() {
                 ref={titleInputRef}
                 className="title-input"
                 value={titleDraft}
+                // An edit during the first render would strand the "Opening" overlay.
+                readOnly={compilationLoading}
                 maxLength={DIAGRAM_LIMITS.titleCharacters}
                 placeholder="Untitled diagram"
                 title="Rename diagram"
@@ -2076,6 +2334,7 @@ function App() {
             {(activeFileSync || activeTab.filename || isTabDirty(activeTab)) && (
               <FileSyncIndicator
                 status={activeFileSync?.status ?? "browser-only"}
+                filename={activeTab.filename}
                 onReload={() => void reloadTabFromDisk(activeTab.id)}
                 onSave={saveActive}
                 onSaveAs={openSaveAs}
@@ -2110,6 +2369,26 @@ function App() {
               <IconGrid />
               <span>Snap to grid</span>
             </button>
+            <span className="toolbar-tooltip-control">
+              <button
+                type="button"
+                className="snap-toggle align-grid-button"
+                aria-label="Align to grid"
+                aria-describedby="align-grid-tooltip"
+                disabled={!canAlignToGrid}
+                onClick={() => alignItemsToGrid(selection)}
+              >
+                <IconAlignGrid />
+              </button>
+              <span id="align-grid-tooltip" className="toolbar-tooltip" role="tooltip">
+                <strong>{alignToGridLabel}</strong>
+                <span>
+                  {selection.length
+                    ? "Moves the selected items onto the grid. Undo restores them."
+                    : "Moves everything onto the grid. Select items first to align only those."}
+                </span>
+              </span>
+            </span>
           </div>
           <div className="topbar-right">
             <EntityNavigator
@@ -2138,6 +2417,11 @@ function App() {
                 )}
               </>
             )}
+            {workspaceConflict === "dismissed" && (
+              <button type="button" className="text-button" onClick={reviewWorkspaceConflict}>
+                Review workspace
+              </button>
+            )}
             {persistenceWarning && (
               <button
                 type="button"
@@ -2148,7 +2432,14 @@ function App() {
                 Download source
               </button>
             )}
-            {isTabDirty(activeTab) && <span className="dirty-pill">Unsaved</span>}
+            {isTabDirty(activeTab) && (
+              <span
+                className="dirty-pill"
+                title={activeFileSync ? "Changes not yet in the file" : "Not in a file yet. Save to keep a .dgm copy."}
+              >
+                Unsaved
+              </span>
+            )}
             <div className="history-controls">
               <button
                 type="button"
@@ -2187,7 +2478,7 @@ function App() {
               {currentSourceValid ? (
                 <ExportMenu selectionCount={selection.length} onOpenExport={setExportDialogFormat} />
               ) : (
-                <button type="button" className="primary-button" disabled>
+                <button type="button" className="primary-button" disabled title="Fix the source error to export">
                   Export
                 </button>
               )}
@@ -2199,7 +2490,14 @@ function App() {
           <nav className="studio-tabbar-leading" aria-label="File menu">
             <TopMenu label="File" Icon={IconMenu} iconOnly items={fileMenuItems} />
             <div className="studio-brand" role="img" aria-label="Dumb Diagrams">
-              <img className="brand-logo" src="./logo_dumbdiagrams.png" alt="" width="128" height="77" />
+              <img
+                className="brand-logo"
+                src="./logo_dumbdiagrams.png"
+                alt=""
+                draggable={false}
+                width="128"
+                height="77"
+              />
               <span className="dd-wordmark" aria-hidden="true">
                 dumb<span className="dd-wordmark__light">diagrams</span>
                 <span className="dd-wordmark__dot">.</span>
@@ -2221,7 +2519,7 @@ function App() {
             canCloseTab={(tab) => !isProtectedDefaultTab(tabs, BLANK_SOURCE, tab.id)}
           />
           <nav className="studio-tabbar-actions" aria-label="Studio menu">
-            <ThemeControl />
+            <ThemeControl {...themeControl} />
             {HOSTED_STUDIO && <HostedPrivacyTrigger onOpen={() => setHostedPrivacyOpen(true)} />}
             <TopMenu label="Help" Icon={IconHelp} items={helpMenuItems} />
           </nav>
@@ -2230,6 +2528,11 @@ function App() {
         <ToolDock
           active={tool}
           onChange={(next) => {
+            // One click on the open drawer's own icon closes it.
+            if (next === tool && isLeftDrawerTool(next)) {
+              beginLeftDrawerClose(next);
+              return;
+            }
             clearLeftDrawerClose();
             if (next === "note") {
               openNoteComposer();
@@ -2247,6 +2550,9 @@ function App() {
             if (next !== "connector") setPendingPort(null);
           }}
         />
+        {isLeftDrawerTool(tool) && (
+          <div className="sheet-scrim" aria-hidden="true" onClick={() => requestLeftDrawerClose(tool)} />
+        )}
 
         {(tool === "note" || closingLeftDrawer === "note") && (
           <FloatingPanel
@@ -2260,8 +2566,14 @@ function App() {
           >
             <NoteComposer
               style={noteComposerStyle}
-              onStyleChange={setNoteComposerStyle}
+              theme={noteComposerTheme}
+              onStyleChange={(next) => {
+                setNoteComposerStyle(next);
+                setNoteComposerTheme("");
+              }}
+              onThemeChange={setNoteComposerTheme}
               onCreate={() => createNote(noteComposerStyle)}
+              onCancel={() => requestLeftDrawerClose("note")}
             />
           </FloatingPanel>
         )}
@@ -2286,6 +2598,7 @@ function App() {
               onFontSizeChange={setTextFontSize}
               onAlignChange={setTextAlign}
               onCreate={createText}
+              onCancel={() => requestLeftDrawerClose("text")}
             />
           </FloatingPanel>
         )}
@@ -2302,30 +2615,14 @@ function App() {
           >
             <AssetBrowser
               mode="resources"
+              onDragHint={showDragHint}
+              lockedProvider={compiled.ok ? lockedProvider(compiled.doc) : undefined}
               onAddService={addCatalogResource}
               onAddGroup={() => {}}
-              onImportSvg={async (file) => {
-                if (!compiled.ok) return;
-                const tabId = activeTabId;
-                const originalSource = sourceRef.current;
-                const parent =
-                  primarySelection(selection)?.kind === "group" ? primarySelection(selection)!.id : undefined;
-                const at = snapPoint(
-                  parent
-                    ? insertionPoint(compiled.layout, parent)
-                    : leftStagingInsertionPoint(compiled.doc, compiled.layout, 240),
-                  snapToGrid,
-                );
-                const result = await importSvgFile(file, compiled.doc, parent, at);
-                if (activeTabRef.current !== tabId || sourceRef.current !== originalSource) return;
-                if (result.isErr()) {
-                  if (result.error.code === "unexpected") console.error("SVG import failed", result.error.cause);
-                  setToast(result.error.message);
-                  return;
-                }
-                if (!updateDocument(result.value.doc)) return;
-                setSelection([{ kind: "resource", id: result.value.id }]);
-                setToast(`Imported ${file.name}`);
+              custom={{
+                embedded: compiled.ok ? documentIcons(compiled.doc) : [],
+                onPlace: placeIcons,
+                onNotify: setToast,
               }}
             />
           </FloatingPanel>
@@ -2343,10 +2640,11 @@ function App() {
           >
             <AssetBrowser
               mode="groups"
+              onDragHint={showDragHint}
+              lockedProvider={compiled.ok ? lockedProvider(compiled.doc) : undefined}
               onAddService={() => {}}
               onAddGroup={addCatalogGroup}
               onAddBoundary={addBoundary}
-              onImportSvg={() => {}}
             />
           </FloatingPanel>
         )}
@@ -2361,11 +2659,14 @@ function App() {
             closing={closingLeftDrawer === "connector"}
             width={LEFT_DRAWER_WIDTH}
           >
-            <ConnectorDrawer pendingPort={pendingPort} />
+            <ConnectorDrawer
+              pendingName={pendingPort && compiled.ok ? endpointLabel(compiled.doc, pendingPort.nodeId) : undefined}
+              pendingPort={pendingPort}
+            />
           </FloatingPanel>
         )}
 
-        {compiled.ok && selection.some((item) => item.kind === "edge") && (
+        {compiled.ok && selection.length === 1 && selection[0]!.kind === "edge" && (
           <FloatingPanel
             className="drawer-sheet edge-sheet"
             title="Connector"
@@ -2382,6 +2683,10 @@ function App() {
                 <EdgePanel
                   edge={edge}
                   routePinned={routePinned}
+                  sourceLabel={endpointLabel(compiled.doc, edge.source)}
+                  targetLabel={endpointLabel(compiled.doc, edge.target)}
+                  sourceIconUrl={endpointIcon(compiled.doc, edge.source)}
+                  targetIconUrl={endpointIcon(compiled.doc, edge.target)}
                   onUpdateLabel={(label) =>
                     mutateCurrent((doc) => renameEdge(doc, edge.id, normalizeSingleLineText(label)))
                   }
@@ -2412,11 +2717,11 @@ function App() {
           <FloatingPanel
             className="drawer-sheet source-sheet"
             title="Source"
-            subtitle="Valid edits sync to the canvas"
+            subtitle="Valid edits sync to the canvas as you type"
             onClose={() => requestLeftDrawerClose("code")}
             onCloseAnimationEnd={() => finishLeftDrawerClose("code")}
             closing={closingLeftDrawer === "code"}
-            width={LEFT_DRAWER_WIDTH}
+            width={SOURCE_DRAWER_WIDTH}
           >
             <Suspense
               fallback={
@@ -2459,8 +2764,8 @@ function App() {
               query={layersQuery}
               onQuery={setLayersQuery}
               onSelect={selectItem}
-              canGroup={canGroupSelection(compiled.doc, selection)}
-              canUngroup={selection.length === 1 && selection[0]?.kind === "group"}
+              canGroup={canGroupSelection(compiled.doc, selection, compiled.layout)}
+              canUngroup={ungroupTargets(compiled.doc, selection).length > 0}
               onGroup={() => groupCurrentSelection()}
               onUngroup={() => ungroupCurrentSelection()}
               onToggleVisible={(item) => {
@@ -2481,7 +2786,19 @@ function App() {
           </FloatingPanel>
         )}
 
-        {selection.length > 0 && compiled.ok && !selection.some((item) => item.kind === "edge") && (
+        {compiled.ok && selection.length > 1 && (
+          <SelectionPanel
+            doc={compiled.doc}
+            layout={compiled.layout}
+            selection={selection}
+            onApply={mutateCurrent}
+            onSelect={setSelection}
+            onDelete={() => removeCurrentSelection(selection)}
+            onClose={() => setSelection([])}
+          />
+        )}
+
+        {compiled.ok && selection.length === 1 && selection[0]!.kind !== "edge" && (
           <Inspector
             doc={compiled.doc}
             layout={compiled.layout}
@@ -2492,9 +2809,9 @@ function App() {
               const normalized =
                 item.kind === "annotation" ? normalizeMultilineText(label) : normalizeSingleLineText(label);
               mutateCurrent((doc) => {
-                if (item.kind === "resource") return renameResource(doc, item.id, normalized);
+                if (item.kind === "resource")
+                  return renameResource(doc, item.id, normalized, compiled.layout ?? undefined);
                 if (item.kind === "group") return renameGroup(doc, item.id, normalized);
-                if (item.kind === "edge") return renameEdge(doc, item.id, normalized);
                 if (item.kind === "annotation") return updateAnnotationText(doc, item.id, normalized);
                 return doc;
               });
@@ -2518,8 +2835,6 @@ function App() {
             onTextEditFinish={(text) => finishAnnotationEdit(text)}
             onTextEditCancel={(originalText) => cancelAnnotationEdit(originalText)}
             onLimitError={setToast}
-            onAlign={(axis) => mutateCurrent((doc) => alignSelection(doc, selection, compiled.layout!, axis))}
-            onDistribute={(axis) => mutateCurrent((doc) => distributeSelection(doc, selection, compiled.layout!, axis))}
             onSetIconSize={(size) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
@@ -2528,7 +2843,9 @@ function App() {
             onSetResourceLabelPosition={(position) => {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
-              mutateCurrent((doc) => setResourceLabelPosition(doc, resource.id, position));
+              mutateCurrent((doc) =>
+                setResourceLabelPosition(doc, resource.id, position, compiled.layout ?? undefined),
+              );
             }}
             onSetGroupLabelPosition={(position) => {
               const group = selection.find((item) => item.kind === "group");
@@ -2539,6 +2856,18 @@ function App() {
               const group = selection.find((item) => item.kind === "group");
               if (!group) return;
               mutateCurrent((doc) => setGroupIconHidden(doc, group.id, hidden));
+            }}
+            onSetResourceMainLabel={(label) => {
+              const resource = selection.find((item) => item.kind === "resource");
+              if (!resource) return;
+              mutateCurrent((doc) => setResourceMainLabel(doc, resource.id, label, compiled.layout ?? undefined));
+            }}
+            onSetResourceMainLabelHidden={(hidden) => {
+              const resource = selection.find((item) => item.kind === "resource");
+              if (!resource) return;
+              mutateCurrent((doc) =>
+                setResourceMainLabelHidden(doc, resource.id, hidden, compiled.layout ?? undefined),
+              );
             }}
             onSetBoundaryAppearance={(patch) => {
               const group = selection.find((item) => item.kind === "group");
@@ -2560,25 +2889,6 @@ function App() {
               if (!group) return;
               mutateCurrent((doc) => updateGroupStep(doc, group.id, step));
             }}
-            onUpdateEdge={(style, kind) => {
-              const edge = selection.find((item) => item.kind === "edge");
-              if (!edge) return;
-              mutateCurrent((doc) => updateEdgePreservingLayout(doc, edge.id, { style, kind }, compiled.layout));
-            }}
-            onPinRoute={() => {
-              const edgeItem = selection.find((item) => item.kind === "edge");
-              const edge = edgeItem
-                ? compiled.layout.edges.find((candidate) => candidate.id === edgeItem.id)
-                : undefined;
-              if (edge) {
-                mutateCurrent((doc) => setRoute(doc, edge.id, normalizeOrthogonalRoute(edge.points)));
-              }
-            }}
-            onAutoRoute={() => {
-              const edge = selection.find((item) => item.kind === "edge");
-              if (!edge) return;
-              mutateCurrent((doc) => clearRoute(doc, edge.id));
-            }}
             onDelete={() => {
               removeCurrentSelection(selection);
             }}
@@ -2596,14 +2906,6 @@ function App() {
           >
             <IconFit />
           </button>
-          <button
-            type="button"
-            className="status-capsule-button status-capsule-reset"
-            onClick={() => updateViewport({ ...viewport, zoom: 1 })}
-            aria-label="Reset zoom"
-          >
-            100%
-          </button>
           <div className="status-capsule-zoom" role="group" aria-label="Zoom controls">
             <button
               type="button"
@@ -2615,6 +2917,15 @@ function App() {
             </button>
             <button
               type="button"
+              className="status-capsule-button status-capsule-reset"
+              onClick={resetZoom}
+              aria-label="Reset zoom"
+              title="Reset zoom to 100%"
+            >
+              <span className="status-capsule-readout">{Math.round(viewport.zoom * 100)}%</span>
+            </button>
+            <button
+              type="button"
               className="status-capsule-button status-capsule-step"
               onClick={() => updateViewport({ ...viewport, zoom: clampZoom(viewport.zoom + 0.1) })}
               aria-label="Zoom in"
@@ -2622,16 +2933,26 @@ function App() {
               +
             </button>
           </div>
-          <span className="status-capsule-readout">{Math.round(viewport.zoom * 100)}%</span>
         </div>
 
         <footer
           className="privacy-footer"
           aria-label="Privacy notice"
-          title="Your diagrams stay on this device. DumbDiagrams does not upload or store them on our servers."
+          title="Your diagrams stay on this device. Dumb Diagrams does not upload or store them on our servers."
         >
-          <span className="privacy-footer-brand">© 2026 DumbDiagrams</span>
+          <span className="privacy-footer-brand">© 2026 Dumb Diagrams</span>
           <span aria-label={`Studio version ${__DUMB_DIAGRAMS_VERSION__}`}>v{__DUMB_DIAGRAMS_VERSION__}</span>
+          <span className="privacy-footer-divider" aria-hidden="true">
+            |
+          </span>
+          <a
+            className="privacy-footer-link"
+            href="https://github.com/dumbdiagrams/dumb-diagrams"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            AGPL-3.0 · Source
+          </a>
           <span className="privacy-footer-divider" aria-hidden="true">
             |
           </span>
@@ -2642,8 +2963,21 @@ function App() {
         </footer>
 
         {toast && (
-          <div key={`${toast}-${toastNonce}`} className="toast" role="status">
+          <div key={`${toast}-${toastNonce}`} className={`toast${undoAvailable ? " has-action" : ""}`} role="status">
             {toast}
+            {undoAvailable && (
+              <button
+                type="button"
+                className="toast-action"
+                aria-label="Undo that change"
+                onClick={() => {
+                  setToast(null);
+                  undo();
+                }}
+              >
+                Undo
+              </button>
+            )}
           </div>
         )}
         {operation && !operation.blocking && (
@@ -2702,14 +3036,24 @@ function App() {
           </Suspense>
         )}
 
-        <HelpModal
-          open={helpOpen}
-          onClose={() => setHelpOpen(false)}
-          onExamples={() => {
-            setHelpOpen(false);
-            setExamplesOpen(true);
-          }}
-        />
+        {helpOpen && (
+          <Suspense fallback={null}>
+            <HelpModal
+              open={helpOpen}
+              onClose={() => setHelpOpen(false)}
+              onExamples={() => {
+                setHelpOpen(false);
+                setExamplesOpen(true);
+              }}
+            />
+          </Suspense>
+        )}
+
+        {supportOpen && (
+          <Suspense fallback={null}>
+            <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
+          </Suspense>
+        )}
 
         {HOSTED_STUDIO && (
           <HostedExperience
@@ -2720,29 +3064,80 @@ function App() {
             onPrivacyOpenChange={setHostedPrivacyOpen}
             settingsOpen={hostedSettingsOpen}
             onSettingsOpenChange={setHostedSettingsOpen}
+            onSelectTourItem={() => {
+              const target =
+                navigableEntities.find((entity) => entity.kind === "group") ??
+                navigableEntities.find((entity) => entity.kind === "resource");
+              if (!target) return false;
+              // Same path as a Layers row click: selects without changing the open drawer.
+              selectItem(target, "replace");
+              return true;
+            }}
           />
         )}
 
         {!HOSTED_STUDIO && workspaceReady && <BrowserCompatibilityNotice />}
 
-        <CommandPalette open={commandPaletteOpen} commands={commands} onClose={() => setCommandPaletteOpen(false)} />
+        {commandPaletteOpen && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={commandPaletteOpen}
+              commands={commands}
+              onClose={() => setCommandPaletteOpen(false)}
+            />
+          </Suspense>
+        )}
 
-        {currentCompilation && (
-          <ExportDialog
-            open={exportDialogFormat !== null}
-            initialFormat={exportDialogFormat ?? "svg"}
-            title={documentNameForDisplay(currentCompilation.doc)}
-            source={source}
-            doc={currentCompilation.doc}
-            layout={currentCompilation.layout}
-            selection={selection}
-            getPortableSvg={() => renderPortableSvg(currentCompilation.doc, currentCompilation.layout)}
-            onClose={() => setExportDialogFormat(null)}
-            onToast={setToast}
-          />
+        {currentCompilation && getPortableSvg && exportDialogFormat !== null && (
+          <Suspense fallback={null}>
+            <ExportDialog
+              open
+              initialFormat={exportDialogFormat}
+              title={documentNameForDisplay(currentCompilation.doc)}
+              source={source}
+              doc={currentCompilation.doc}
+              layout={currentCompilation.layout}
+              selection={selection}
+              getPortableSvg={getPortableSvg}
+              onClose={() => setExportDialogFormat(null)}
+              onToast={setToast}
+            />
+          </Suspense>
         )}
 
         <SaveAsDialog ref={saveAsDialogRef} onSave={saveAs} onLimitExceeded={notifySaveAsLimit} />
+
+        <Modal
+          open={workspaceConflict === "open"}
+          title="Workspace changed in another tab"
+          onClose={dismissWorkspaceConflict}
+          className="confirm-dialog workspace-conflict-dialog"
+          width={500}
+        >
+          <div className="confirm-modal">
+            <p>
+              Another browser tab saved a newer workspace. You can continue with the drafts in this tab or replace them
+              with the newer workspace. Download any drafts you want to keep before switching or closing this tab.
+            </p>
+            <div className="modal-actions modal-actions-spread">
+              <button type="button" className="text-button" onClick={exportCurrentSource}>
+                Download current diagram
+              </button>
+              <button type="button" className="secondary-button" data-autofocus onClick={dismissWorkspaceConflict}>
+                Keep editing here
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  if (!openNewerWorkspace()) setToast("Could not clear this tab’s recovery copy.");
+                }}
+              >
+                Open newer workspace
+              </button>
+            </div>
+          </div>
+        </Modal>
 
         <Modal
           open={Boolean(requestedCloseTab)}
@@ -2785,7 +3180,7 @@ function App() {
               <button type="button" className="text-button" onClick={() => setFileConflictRequest(null)}>
                 Cancel
               </button>
-              <button type="button" className="text-button" onClick={() => void reloadConflictingFile()}>
+              <button type="button" className="secondary-button" onClick={() => void reloadConflictingFile()}>
                 Reload from disk
               </button>
               <button type="button" className="danger-button" onClick={() => void overwriteConflictingFile()}>
@@ -2816,13 +3211,24 @@ function App() {
             ) : (
               <p>These diagrams have no unsaved changes and will be closed.</p>
             )}
-            <p>The recycle bin keeps the latest 10 closed diagrams.</p>
+            <ul className="confirm-list" aria-label="Diagrams that will be closed">
+              {bulkCloseRequest?.names.map((name, index) => (
+                <li key={`${index}-${name}`}>{name}</li>
+              ))}
+            </ul>
+            <p className="confirm-note">The recycle bin keeps the latest 10 closed diagrams.</p>
             <div className="modal-actions modal-actions-spread">
               <button type="button" className="text-button" onClick={() => setBulkCloseRequest(null)}>
                 Cancel
               </button>
-              <button type="button" className="danger-button" onClick={() => void confirmBulkClose()}>
-                {bulkCloseRequest?.dirtyCount ? "Discard and close" : "Close tabs"}
+              <button
+                type="button"
+                className={bulkCloseRequest?.dirtyCount ? "danger-button" : "primary-button"}
+                onClick={() => void confirmBulkClose()}
+              >
+                {bulkCloseRequest?.dirtyCount
+                  ? "Discard and close"
+                  : `Close ${bulkCloseRequest?.tabCount ?? 0} tab${bulkCloseRequest?.tabCount === 1 ? "" : "s"}`}
               </button>
             </div>
           </div>
@@ -2853,15 +3259,17 @@ function App() {
         </Modal>
 
         {recycleBinOpen && (
-          <RecycleBinModal
-            open
-            tabs={recentlyClosed}
-            getLabel={tabLabel}
-            onClose={() => setRecycleBinOpen(false)}
-            onRestore={restoreFromRecycleBin}
-            onRemove={removeFromRecycleBin}
-            onClear={emptyRecycleBin}
-          />
+          <Suspense fallback={null}>
+            <RecycleBinModal
+              open
+              tabs={recentlyClosed}
+              getLabel={tabLabel}
+              onClose={() => setRecycleBinOpen(false)}
+              onRestore={restoreFromRecycleBin}
+              onRemove={removeFromRecycleBin}
+              onClear={emptyRecycleBin}
+            />
+          </Suspense>
         )}
 
         {tabContextMenu && tabContextTarget && (
@@ -2879,19 +3287,25 @@ function App() {
             x={contextMenu.x}
             y={contextMenu.y}
             onClose={() => setContextMenu(null)}
-            items={buildContextMenuItems(contextMenu.selection, compiled.doc, {
-              onCopy: () => void copySelection(contextMenu.selection),
-              onCut: () => void cutSelection(contextMenu.selection),
-              onPaste: () => void pasteSelection(contextMenu.canvasPoint),
-              onDuplicate: () => duplicateCurrentSelection(contextMenu.selection),
-              onDelete: () => removeCurrentSelection(contextMenu.selection),
-              onGroup: () => groupCurrentSelection(contextMenu.selection),
-              onDeleteGroup: () => removeCurrentSelection(contextMenu.selection),
-              onFitGroup: () => fitCurrentGroup(contextMenu.selection),
-              onUngroup: () => ungroupCurrentSelection(contextMenu.selection),
-              onDeleteGroupAndContents: () => deleteGroupAndContents(contextMenu.selection),
-              onMutate: (change) => mutateCurrent(change),
-            })}
+            items={buildContextMenuItems(
+              contextMenu.selection,
+              compiled.doc,
+              {
+                onCopy: () => void copySelection(contextMenu.selection),
+                onCut: () => void cutSelection(contextMenu.selection),
+                onPaste: () => void pasteSelection(contextMenu.canvasPoint),
+                onDuplicate: () => duplicateCurrentSelection(contextMenu.selection),
+                onDelete: () => removeCurrentSelection(contextMenu.selection),
+                onGroup: () => groupCurrentSelection(contextMenu.selection),
+                onDeleteGroup: () => removeCurrentSelection(contextMenu.selection),
+                onFitGroup: () => fitCurrentGroup(contextMenu.selection),
+                onUngroup: () => ungroupCurrentSelection(contextMenu.selection),
+                onDeleteGroupAndContents: () => deleteGroupAndContents(contextMenu.selection),
+                onMutate: (change) => mutateCurrent(change),
+                onAlignToGrid: () => alignItemsToGrid(contextMenu.selection),
+              },
+              compiled.layout,
+            )}
           />
         )}
       </section>
@@ -2899,12 +3313,12 @@ function App() {
   );
 }
 
-function ConnectorDrawer({ pendingPort }: { pendingPort: PendingPort }) {
+function ConnectorDrawer({ pendingPort, pendingName }: { pendingPort: PendingPort; pendingName?: string }) {
   return (
     <div className="callout">
       {pendingPort ? (
         <>
-          Starting at <strong>{pendingPort.nodeId}</strong> · {pendingPort.side.toUpperCase()}{" "}
+          Starting at <strong>{pendingName ?? pendingPort.nodeId}</strong> · {pendingPort.side.toUpperCase()}{" "}
           {Math.round(pendingPort.offset * 100)}%. Pick a target port.
         </>
       ) : (

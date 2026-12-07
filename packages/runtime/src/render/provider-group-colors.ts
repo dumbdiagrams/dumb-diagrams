@@ -3,6 +3,8 @@ import type { Grammar } from "../core/index.js";
 export interface GroupColorDefaults {
   stroke: string;
   fill: string;
+  /** Replaces the group kind's dash pattern; `null` draws a solid line. */
+  dash?: string | null;
 }
 
 const AZURE_GROUP_COLORS: Record<string, GroupColorDefaults> = {
@@ -23,9 +25,28 @@ const GCP_GROUP_COLORS: Record<string, GroupColorDefaults> = {
   "gcp.subnet": palette("#9AA0A6", 0.03),
 };
 
+// SAP solution-diagram palette: blue for SAP areas, grey for everything else.
+const SAP_BLUE = "#0070F2";
+const SAP_GREY = "#475E75";
+const SAP_TEAL = "#07838F";
+
+const SAP_GROUP_COLORS: Record<string, GroupColorDefaults> = {
+  "sap.btp": solid(SAP_BLUE, 0.04),
+  "sap.subaccount": solid(SAP_BLUE, 0),
+  "sap.region": palette(SAP_GREY, 0.02),
+  "sap.cloud-foundry-space": palette(SAP_BLUE, 0.03),
+  "sap.kyma-namespace": palette(SAP_BLUE, 0.03),
+  "sap.cloud-solution": solid(SAP_BLUE, 0.04),
+  "sap.s4hana": solid(SAP_TEAL, 0.03),
+  "sap.on-premise": solid(SAP_GREY, 0.03),
+  "sap.internet": palette(SAP_GREY, 0.02),
+  "sap.third-party": solid(SAP_GREY, 0.05),
+};
+
 const PROVIDER_GROUP_COLORS: Partial<Record<Grammar, Record<string, GroupColorDefaults>>> = {
   azure: AZURE_GROUP_COLORS,
   gcp: GCP_GROUP_COLORS,
+  sap: SAP_GROUP_COLORS,
 };
 
 export function resolveProviderGroupColors(grammar: Grammar, type: string | undefined): GroupColorDefaults | null {
@@ -35,6 +56,10 @@ export function resolveProviderGroupColors(grammar: Grammar, type: string | unde
 
 function palette(stroke: string, alpha = 0.04): GroupColorDefaults {
   return { stroke, fill: fillFromStroke(stroke, alpha) };
+}
+
+function solid(stroke: string, alpha: number): GroupColorDefaults {
+  return { ...palette(stroke, alpha), dash: null };
 }
 
 function fillFromStroke(stroke: string, alpha: number): string {

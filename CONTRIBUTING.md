@@ -19,8 +19,10 @@ pnpm dev:cli      # the compiled CLI's Studio server (after pnpm build)
 
 pnpm uses a local isolated package store in both development and CI.
 
-Editor tests import the built runtime, so run
-`pnpm --filter @dumb-diagrams/runtime build` after changing runtime code.
+Vitest aliases `@dumb-diagrams/runtime/*` to `packages/runtime/src/`, while
+typechecking and builds consume the compiled runtime output; run
+`pnpm --filter @dumb-diagrams/runtime build` after changing runtime code if
+running standalone build or script checks.
 
 ## Common commands
 
@@ -28,8 +30,9 @@ The root scripts are ordered around these everyday workflows:
 
 | Workflow | Command |
 | --- | --- |
-| Run local Studio with hot reload | `pnpm dev` |
-| Run the website and local Studio | `pnpm dev:website` |
+| Run local Studio with hot reload | `pnpm dev:studio` (or `pnpm dev`) |
+| Run the website with hot reload | `pnpm dev:website` |
+| Run the website and local hosted Studio | `pnpm dev:all` |
 | Run the built CLI's Studio server | `pnpm build && pnpm dev:cli` |
 | Run all unit and integration tests | `pnpm test` |
 | Run Studio browser tests | `pnpm build && pnpm test:e2e` |
@@ -46,10 +49,10 @@ analytics-enabled subdirectory build used in CI.
 | `pnpm test` | All Vitest suites: runtime, editor model and state, CLI, integration, compat corpus |
 | `pnpm exec vitest run <path>` | One file or folder, e.g. `pnpm exec vitest run packages/runtime/src/dsl` |
 | `pnpm test:coverage` | Vitest with coverage, then the floors in `scripts/check-coverage.mjs` |
-| `pnpm test:e2e` | Playwright on Chromium (the release browser) against the built editor |
+| `pnpm test:e2e` | Playwright on Chromium (the release browser) against Vite dev server (or built editor when `PLAYWRIGHT_USE_PREVIEW=true`) |
 | `pnpm exec playwright test e2e/<name>.spec.ts` | One Playwright spec |
 | `pnpm test:e2e:compat` | Best-effort WebKit pass; not a release gate |
-| `pnpm typecheck` | Editor TypeScript (runtime and CLI are typechecked by their builds) |
+| `pnpm typecheck` | Editor and CLI TypeScript (runtime is typechecked by its build) |
 | `pnpm check:pr` | Fast PR gate: versions, Biome lint, import boundaries, Result ESLint, editor typecheck (~1 min) |
 | `pnpm fix:style` | Apply Biome safe fixes on tracked paths (same scope as `check:style`) |
 | `pnpm check:style` | Biome lint in CI mode (no writes) |
@@ -59,7 +62,8 @@ analytics-enabled subdirectory build used in CI.
 | `pnpm test:golden` | Frozen SVG, geometry, format compatibility, and editor operation output |
 
 After `pnpm install`, [Husky](https://typicode.github.io/husky/) installs the
-Git hooks from `.husky`: **pre-commit** runs `biome check --staged` (run
+Git hooks from `.husky`: **pre-commit** formats staged files in the index via
+`scripts/format-staged.mjs` and runs `biome check --staged` (run
 `pnpm fix:style` to fix). **Pre-push** runs `pnpm check:pr`, the Chromium
 Studio browser suite, and `pnpm check:website:ci` only when pushing to `main`;
 feature branch and tag pushes do not run these checks. To run the browser suite,
@@ -72,10 +76,11 @@ IDE) cannot find `pnpm` or Node, put your version manager's setup in
 `~/.config/husky/init.sh`, for example
 `eval "$(fnm env --shell bash)" && fnm use`.
 
-CI runs two chains that you can run locally too: `pnpm ci:verify` (style,
-dependencies, advisories, build, coverage, typecheck, examples, routing,
-performance, package smoke, asset budgets) and `pnpm ci:e2e`.
-`pnpm check:release` runs both plus the website checks.
+CI runs seven parallel required jobs (`verify`, `test`, `e2e` across 3 shards,
+`e2e-packed`, `website`, `hosted-studio`, and `cli` on Windows), gated by
+`ci-required`. Locally, `pnpm ci:verify`, `pnpm ci:e2e`, and
+`pnpm check:website` mirror those checks, and `pnpm check:release` runs the
+full release and website gate.
 
 ## Focused testing workflows
 

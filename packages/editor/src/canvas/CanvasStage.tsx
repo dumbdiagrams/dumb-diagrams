@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 
+import type { Point } from "@dumb-diagrams/runtime/core";
+import { isStudioDrag } from "../catalog-dnd";
 import type { Viewport } from "../model/types";
 import { IconFolderOpen } from "../ui/icons";
+import { WheelResampler, isSteppedWheel, wheelEventTime } from "./wheel-resampler";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2.5;
@@ -40,7 +43,8 @@ export function normalizedWheelDelta(value: number, deltaMode: number, pageSize:
   return value;
 }
 
-function isFileDrag(dataTransfer: DataTransfer): boolean {
+export function isFileDrag(dataTransfer: DataTransfer): boolean {
+  if (isStudioDrag(Array.from(dataTransfer.types))) return false;
   return (
     Array.from(dataTransfer.types).includes("Files") ||
     Array.from(dataTransfer.items).some((item) => item.kind === "file") ||
@@ -88,6 +92,29 @@ export function defaultViewportForContent(
   };
 }
 
+/** Matches the portrait-phone block in styles/responsive.css. */
+const PHONE_LAYOUT_QUERY = "(max-width: 479px)";
+
+/** Centroid of the active touches, plus the spread of the first two for pinch zoom. */
+function touchSpread(points: Iterable<Point>): Point & { distance: number } {
+  const list = [...points];
+  const x = list.reduce((sum, point) => sum + point.x, 0) / list.length;
+  const y = list.reduce((sum, point) => sum + point.y, 0) / list.length;
+  const [a, b] = list;
+  return { x, y, distance: a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 };
+}
+
+/** Whether the wheel target or an ancestor can still scroll toward `deltaX`. */
+function canScrollSideways(target: EventTarget | null, deltaX: number): boolean {
+  for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
+    if (el.scrollWidth <= el.clientWidth) continue;
+    const { overflowX } = getComputedStyle(el);
+    if (overflowX !== "auto" && overflowX !== "scroll") continue;
+    if (deltaX < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1) return true;
+  }
+  return false;
+}
+
 export function CanvasStage({
   children,
   id,
@@ -113,7 +140,7 @@ export function CanvasStage({
   onFitRequest?: (fit: () => void) => void;
   onCatalogDragOver?: (event: DragEvent<HTMLDivElement>) => void;
   onCatalogDrop?: (event: DragEvent<HTMLDivElement>, point: { x: number; y: number }) => void;
-  onFileDrop?: (files: FileList) => void;
+  onFileDrop?: (files: FileList, point: Point) => void;
   onContextMenu?: (clientX: number, clientY: number, point: { x: number; y: number }) => void;
   marqueeEnabled?: boolean;
   onMarqueePreview?: (gesture: CanvasMarqueeGesture | null) => void;
@@ -135,7 +162,8 @@ export function CanvasStage({
   const pendingViewportOptionsRef = useRef<ViewportChangeOptions | undefined>(undefined);
   const viewportCommitTimerRef = useRef<number | null>(null);
   const wheelFrameRef = useRef<number | null>(null);
-  const wheelTargetRef = useRef<Viewport | null>(null);
+  const wheelResamplerRef = useRef<WheelResampler | null>(null);
+  wheelResamplerRef.current ??= new WheelResampler();
 
   const applyViewport = useCallback((next: Viewport) => {
     viewportRef.current = next;
@@ -193,10 +221,17 @@ export function CanvasStage({
       pendingViewportOptionsRef.current = undefined;
       if (wheelFrameRef.current !== null) window.cancelAnimationFrame(wheelFrameRef.current);
       wheelFrameRef.current = null;
-      wheelTargetRef.current = null;
+      wheelResamplerRef.current?.reset();
     },
     [],
   );
+
+  /** Stop wheel motion where it is, e.g. when a drag pan takes over. */
+  const cancelWheelMotion = useCallback(() => {
+    if (wheelFrameRef.current !== null) window.cancelAnimationFrame(wheelFrameRef.current);
+    wheelFrameRef.current = null;
+    wheelResamplerRef.current?.reset();
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -220,16 +255,11 @@ export function CanvasStage({
 
     const frameIfNeeded = () => {
       if (framedKeyRef.current === defaultFrameKey) return;
-      const width = el.getBoundingClientRect().width;
-      if (!width) return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width) return;
 
       framedKeyRef.current = defaultFrameKey;
-      const framed = defaultViewportForContent(
-        width,
-        contentSize.width,
-        el.getBoundingClientRect().height,
-        contentSize.height,
-      );
+      const framed = defaultViewportForContent(rect.width, contentSize.width, rect.height, contentSize.height);
       onViewportChange(
         {
           ...framed,
@@ -272,10 +302,25 @@ export function CanvasStage({
     const el = ref.current;
     if (!el) return;
 
+    const resampler = wheelResamplerRef.current!;
+    let lastContinuousWheelAt = Number.NEGATIVE_INFINITY;
+    const step = (now: number) => {
+      wheelFrameRef.current = null;
+      const next = resampler.sample(now);
+      if (!next) return;
+      enqueueViewportChange(next, { userInitiated: true });
+      // Keep the input history: the next event may still belong to this gesture.
+      if (resampler.settled(now)) return;
+      wheelFrameRef.current = window.requestAnimationFrame(step);
+    };
+
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      const cur = wheelTargetRef.current ?? viewportRef.current;
+      // While frames are pending, continue from the requested viewport rather
+      // than the resampled frame on screen.
+      const idle = wheelFrameRef.current === null;
+      const cur = (idle ? null : resampler.target) ?? viewportRef.current;
       const deltaX = normalizedWheelDelta(e.deltaX, e.deltaMode, el.clientWidth);
       const deltaY = normalizedWheelDelta(e.deltaY, e.deltaMode, el.clientHeight);
       let next: Viewport;
@@ -296,14 +341,15 @@ export function CanvasStage({
           panY: cur.panY - deltaY,
         };
       }
-      wheelTargetRef.current = next;
-      if (wheelFrameRef.current !== null) return;
-      wheelFrameRef.current = window.requestAnimationFrame(() => {
-        wheelFrameRef.current = null;
-        const target = wheelTargetRef.current;
-        wheelTargetRef.current = null;
-        if (target) enqueueViewportChange(target, { userInitiated: true });
-      });
+      const receivedAt = performance.now();
+      const time = wheelEventTime(e, receivedAt);
+      if (isSteppedWheel(e, time - lastContinuousWheelAt)) {
+        resampler.glide(time, next, viewportRef.current);
+      } else {
+        lastContinuousWheelAt = time;
+        resampler.push(time, next, viewportRef.current, idle, receivedAt);
+      }
+      if (idle) wheelFrameRef.current = window.requestAnimationFrame(step);
     };
 
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -311,8 +357,11 @@ export function CanvasStage({
   }, [enqueueViewportChange]);
 
   useEffect(() => {
+    // Block swipe back/forward navigation, but let scrollable content such as
+    // the Source editor scroll sideways.
     const onNav = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault();
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if (!canScrollSideways(e.target, e.deltaX)) e.preventDefault();
     };
     window.addEventListener("wheel", onNav, { passive: false });
     return () => window.removeEventListener("wheel", onNav);
@@ -350,18 +399,18 @@ export function CanvasStage({
       }}
       onDrop={(event) => {
         setFileDropActive(false);
-        if (isFileDrag(event.dataTransfer)) {
-          event.preventDefault();
-          onFileDrop?.(event.dataTransfer.files);
-          return;
-        }
-        if (!onCatalogDrop) return;
         const rect = event.currentTarget.getBoundingClientRect();
         const current = viewportRef.current;
-        onCatalogDrop(event, {
+        const point = {
           x: (event.clientX - rect.left - current.panX) / current.zoom,
           y: (event.clientY - rect.top - current.panY) / current.zoom,
-        });
+        };
+        if (isFileDrag(event.dataTransfer)) {
+          event.preventDefault();
+          onFileDrop?.(event.dataTransfer.files, point);
+          return;
+        }
+        onCatalogDrop?.(event, point);
       }}
       onClick={(event) => {
         if (interactivePointerRef.current) {
@@ -392,10 +441,70 @@ export function CanvasStage({
           document.activeElement.blur();
       }}
       onPointerDown={(e) => {
+        // Phones have no room for marquee selection: one finger pans the canvas and two pinch-zoom it.
+        if (
+          e.pointerType === "touch" &&
+          window.matchMedia(PHONE_LAYOUT_QUERY).matches &&
+          !(e.target as Element).closest("[data-interactive]")
+        ) {
+          e.preventDefault();
+          cancelWheelMotion();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const points = new Map<number, Point>([[e.pointerId, { x: e.clientX, y: e.clientY }]]);
+          let origin = viewportRef.current;
+          let start = touchSpread(points.values());
+          const reanchor = () => {
+            origin = viewportRef.current;
+            start = touchSpread(points.values());
+          };
+          const add = (ev: PointerEvent) => {
+            if (ev.pointerType !== "touch") return;
+            // A second finger joins the gesture even when it lands on a diagram item.
+            ev.preventDefault();
+            ev.stopPropagation();
+            points.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            reanchor();
+          };
+          const move = (ev: PointerEvent) => {
+            if (!points.has(ev.pointerId)) return;
+            points.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            const now = touchSpread(points.values());
+            if (Math.hypot(now.x - start.x, now.y - start.y) < 1 && now.distance === start.distance) return;
+            setPanning(true);
+            interactivePointerRef.current = true;
+            const zoom =
+              start.distance && now.distance ? clampZoom((origin.zoom * now.distance) / start.distance) : origin.zoom;
+            const worldX = (start.x - rect.left - origin.panX) / origin.zoom;
+            const worldY = (start.y - rect.top - origin.panY) / origin.zoom;
+            previewViewportChange(
+              { zoom, panX: now.x - rect.left - worldX * zoom, panY: now.y - rect.top - worldY * zoom },
+              { userInitiated: true },
+            );
+          };
+          const end = (ev: PointerEvent) => {
+            if (!points.delete(ev.pointerId)) return;
+            if (points.size) {
+              reanchor();
+              return;
+            }
+            flushViewportChange();
+            setPanning(false);
+            window.removeEventListener("pointerdown", add, true);
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", end);
+            window.removeEventListener("pointercancel", end);
+          };
+          window.addEventListener("pointerdown", add, true);
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", end);
+          window.addEventListener("pointercancel", end);
+          return;
+        }
         const shouldPan = e.button === 1 || (e.button === 0 && spaceRef.current);
         if (shouldPan) {
           if (e.button === 0 && (e.target as Element).closest("[data-interactive]")) return;
           e.preventDefault();
+          cancelWheelMotion();
           const startX = e.clientX;
           const startY = e.clientY;
           const origin = viewportRef.current;
@@ -478,13 +587,33 @@ export function CanvasStage({
             },
           };
         };
+        let pendingMarquee: CanvasMarqueeGesture | null = null;
+        let marqueeRafId = 0;
+        const cancelMarqueeRaf = () => {
+          if (marqueeRafId) {
+            window.cancelAnimationFrame(marqueeRafId);
+            marqueeRafId = 0;
+          }
+          pendingMarquee = null;
+        };
         const move = (event: PointerEvent) => {
           if (!dragged && Math.hypot(event.clientX - startClient.x, event.clientY - startClient.y) <= 4) return;
           dragged = true;
           interactivePointerRef.current = true;
-          onMarqueePreview?.(gestureAt(event.clientX, event.clientY));
+          pendingMarquee = gestureAt(event.clientX, event.clientY);
+          if (!marqueeRafId) {
+            marqueeRafId = window.requestAnimationFrame(() => {
+              marqueeRafId = 0;
+              if (pendingMarquee) {
+                const next = pendingMarquee;
+                pendingMarquee = null;
+                onMarqueePreview?.(next);
+              }
+            });
+          }
         };
         const cleanup = () => {
+          cancelMarqueeRaf();
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
           window.removeEventListener("pointercancel", cancel);

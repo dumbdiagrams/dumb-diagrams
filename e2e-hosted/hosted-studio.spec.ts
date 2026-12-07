@@ -143,7 +143,7 @@ test("supports tour keyboard controls without URL diagram sharing", async ({ pag
   await page.getByRole("menuitem", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Hosted Studio settings" });
   await settings.getByRole("button", { name: "Start quick tour" }).click();
-  const tour = page.getByRole("dialog", { name: /Quick tour step 1 of 5/ });
+  const tour = page.getByRole("dialog", { name: /Quick tour step 1 of 10/ });
   await expect(tour).toBeVisible();
   // Inspect the first animation frame after Next, rather than waiting for
   // eventual positioning: new copy must never paint at the previous anchor.
@@ -156,14 +156,96 @@ test("supports tour keyboard controls without URL diagram sharing", async ({ pag
         resolve({
           title: document.querySelector(".hosted-tour-tooltip h2")!.textContent,
           left: document.querySelector(".hosted-tour-spotlight")!.getBoundingClientRect().left,
-          anchorLeft: document.querySelector(".studio-tabbar-actions .top-menu-trigger")!.getBoundingClientRect().left,
+          anchorLeft: document.querySelector(".tool-dock")!.getBoundingClientRect().left,
         });
       });
     });
   });
-  expect(frame.title).toBe("Find examples");
+  expect(frame.title).toBe("Explore the tools");
   expect(frame.left).toBeCloseTo(frame.anchorLeft - 6, 0);
-  await page.getByRole("dialog", { name: /Quick tour step 2 of 5/ }).getByRole("button", { name: "Skip" }).focus();
+  await page.getByRole("dialog", { name: /Quick tour step 2 of 10/ }).getByRole("button", { name: "Skip" }).focus();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: /Quick tour step/ })).toHaveCount(0);
+});
+
+test("walks all 10 Quick Tour steps with Back, Next, Done, and Don't show persistence", async ({ page }) => {
+  await page.goto("/");
+  await dismissWelcome(page, true);
+  await importCanary(page);
+
+  await page.getByRole("button", { name: "Help" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("dialog", { name: "Hosted Studio settings" }).getByRole("button", { name: "Start quick tour" }).click();
+
+  const expectedTitles = [
+    "Open a diagram",
+    "Explore the tools",
+    "Resources drawer",
+    "Grab an icon",
+    "Boundaries drawer",
+    "Layers drawer",
+    "Source drawer",
+    "Customize a selection",
+    "Find examples",
+    "Save and export",
+  ] as const;
+
+  for (let step = 0; step < expectedTitles.length; step += 1) {
+    const dialog = page.getByRole("dialog", { name: `Quick tour step ${step + 1} of 10` });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("h2")).toHaveText(expectedTitles[step]!);
+
+    if (step === 2) {
+      await expect(page.locator(".asset-sheet")).toBeVisible();
+    } else if (step === 3) {
+      await expect(page.locator(".hosted-tour-demo-label")).toHaveText("Drag to canvas");
+    } else if (step === 4) {
+      await expect(page.locator(".asset-sheet")).toBeVisible();
+      // Verify Back returns to step 4 and Next comes back to step 5.
+      await dialog.getByRole("button", { name: "Back", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Quick tour step 4 of 10" })).toBeVisible();
+      await page.getByRole("dialog", { name: "Quick tour step 4 of 10" }).getByRole("button", { name: "Next", exact: true }).click();
+      await expect(dialog).toBeVisible();
+    } else if (step === 5) {
+      await expect(page.locator('.layers-sheet .layer-row[aria-selected="true"]')).toHaveCount(1);
+    } else if (step === 6) {
+      await expect(page.locator(".source-sheet")).toBeVisible();
+    } else if (step === 7) {
+      await expect(page.locator(".inspector-sheet")).toBeVisible();
+    } else if (step === 8) {
+      await expect(dialog).toContainText("Browse examples");
+    } else if (step === 9) {
+      await expect(dialog).toContainText("Save your .dgm file");
+      await dialog.getByLabel("Don’t offer this tour again").check();
+    }
+
+    const action = step === expectedTitles.length - 1 ? "Done" : "Next";
+    await dialog.getByRole("button", { name: action, exact: true }).click();
+  }
+
+  await expect(page.getByRole("dialog", { name: /Quick tour step/ })).toHaveCount(0);
+
+  // Reload and verify Don't show persistence hides the tour offer in welcome / settings.
+  await page.reload();
+  const prefs = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("dumb-diagrams:hosted-preferences:v1") ?? "{}"),
+  );
+  expect(prefs.tourDismissed).toBe(true);
+});
+
+test("shows empty-diagram fallback copy on Inspector step when no items exist", async ({ page }) => {
+  await page.goto("/");
+  await dismissWelcome(page, true);
+
+  await page.getByRole("button", { name: "Help" }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await page.getByRole("dialog", { name: "Hosted Studio settings" }).getByRole("button", { name: "Start quick tour" }).click();
+
+  // Advance to step 8 ("Customize a selection") on the default empty diagram.
+  for (let step = 1; step < 8; step += 1) {
+    await page.getByRole("dialog", { name: `Quick tour step ${step} of 10` }).getByRole("button", { name: "Next", exact: true }).click();
+  }
+  const inspectorStep = page.getByRole("dialog", { name: "Quick tour step 8 of 10" });
+  await expect(inspectorStep).toContainText("This diagram has nothing to select yet.");
+  await inspectorStep.getByRole("button", { name: "Skip", exact: true }).click();
 });

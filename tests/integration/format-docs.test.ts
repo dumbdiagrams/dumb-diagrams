@@ -12,11 +12,14 @@ const docs = {
 };
 const terms = [...new Set([...Object.values(DGM_KEYWORDS), ...Object.values(DGM_VALUES)].flat())];
 
-describe.each(Object.entries(docs))("%s format reference", (_, path) => {
-  const codeWords = new Set(
-    [...readFileSync(resolve(root, path), "utf8").matchAll(/`([^`\n]+)`/g)].flatMap(([, span]) => span!.split(/[\s{}]+/)),
-  );
-  it.each(terms)("documents `%s`", (term) => {
-    expect(codeWords).toContain(term);
+describe("format reference documentation", () => {
+  it.each(Object.entries(docs))("%s documents every DSL keyword and value", (_, path) => {
+    const codeWords = new Set(
+      [...readFileSync(resolve(root, path), "utf8").matchAll(/`([^`\n]+)`/g)].flatMap(([, span]) =>
+        span!.split(/[\s{}]+/),
+      ),
+    );
+    const missing = terms.filter((term) => !codeWords.has(term));
+    expect(missing).toEqual([]);
   });
 });

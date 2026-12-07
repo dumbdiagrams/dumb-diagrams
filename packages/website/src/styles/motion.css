@@ -7,7 +7,9 @@
 @layer base {
   :root {
     --motion-ease: cubic-bezier(.22, 1, .36, 1);
-    --motion-reveal: 700ms;
+    --motion-ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+    --motion-reveal: 1000ms;
+    --motion-stagger: 85ms;
     --motion-border: 2200ms;
   }
 }
@@ -45,10 +47,6 @@
       background: conic-gradient(from var(--trace-angle), transparent 0deg 305deg, var(--brand-navy) 318deg, var(--brand-coral) 330deg, var(--brand-orange) 338deg, transparent 355deg) border-box;
       animation: border-orbit 8s linear infinite;
     }
-    .provider-strip-list li::before { animation: provider-pulse 12s linear infinite; }
-    .provider-strip-list li:nth-child(2)::before { animation-delay: -9s; }
-    .provider-strip-list li:nth-child(3)::before { animation-delay: -6s; }
-    .provider-strip-list li:nth-child(4)::before { animation-delay: -3s; }
   }
   @keyframes border-orbit { to { --trace-angle: 360deg; } }
   @supports (offset-path: rect(0 100% 100% 0)) {
@@ -69,14 +67,57 @@
     }
   }
   @keyframes border-travel { to { offset-distance: 100%; } }
-  @keyframes provider-pulse {
-    0%, 18%, 100% { border-color: var(--orange-dark); background: var(--orange-dark); }
-    25%, 93% { border-color: var(--muted); background: var(--paper); }
+}
+
+/* Scroll entrances (driven by scripts/reveal.ts). Hidden states exist only under .motion-ok,
+   which the head script sets when motion is allowed and the module is known to run. */
+@layer components {
+  .split-line { display: block; overflow: hidden; padding-bottom: .14em; margin-bottom: -.14em; }
+  .split-inner { display: block; }
+  .motion-ok [data-reveal]:not([data-reveal="stagger"], [data-reveal="split"]):not(.is-revealed),
+  .motion-ok [data-reveal="stagger"]:not(.is-revealed) > :not([data-reveal]) { opacity: 0; }
+  .motion-ok [data-reveal="split"]:not([data-split="done"]),
+  .motion-ok [data-reveal="split"]:not(.is-revealed) .split-inner { opacity: 0; }
+
+  .motion-ok [data-reveal]:not([data-reveal="stagger"], [data-reveal="split"]).is-revealed {
+    animation: dd-rise var(--motion-reveal) var(--motion-ease-out-expo) var(--reveal-delay, 0ms) both;
   }
+  .motion-ok [data-reveal="stagger"].is-revealed > :not([data-reveal]) {
+    animation: dd-rise var(--motion-reveal) var(--motion-ease-out-expo) calc(var(--reveal-delay, 0ms) + var(--ri, 0) * var(--motion-stagger)) both;
+  }
+  .motion-ok [data-reveal="split"].is-revealed .split-inner {
+    animation: dd-line 1.05s var(--motion-ease-out-expo) calc(var(--reveal-delay, 0ms) + var(--ri, 0) * var(--motion-stagger) + var(--li, 0) * 95ms) both;
+  }
+  /* The hero title is the LCP element: it never starts invisible, it settles into focus. */
+  .motion-ok .hero .hero-copy.is-revealed > h1#hero-title { animation: dd-title 1.2s var(--motion-ease-out-expo) 60ms both; }
+  @keyframes dd-title {
+    from { opacity: .35; translate: 0 22px; filter: blur(8px); }
+    to { opacity: 1; translate: 0 0; filter: none; }
+  }
+  @keyframes dd-rise {
+    from { opacity: 0; translate: 0 28px; filter: blur(5px); }
+    60% { filter: blur(0); }
+    to { opacity: 1; translate: 0 0; filter: none; }
+  }
+  @keyframes dd-line {
+    from { opacity: 0; translate: 0 105%; }
+    30% { opacity: 1; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
+
+/* Lenis smooth scrolling (rules from lenis/dist/lenis.css, kept here so the lazy chunk has no CSS). */
+@layer base {
+  html.lenis, html.lenis body { height: auto; }
+  .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+  .lenis :is([data-lenis-prevent], [data-lenis-prevent-wheel], [data-lenis-prevent-touch], [data-lenis-prevent-vertical], [data-lenis-prevent-horizontal]) { overscroll-behavior: contain; }
+  .lenis.lenis-smooth iframe { pointer-events: none; }
+  .lenis.lenis-autoToggle { transition-property: overflow; transition-duration: 1ms; transition-behavior: allow-discrete; }
 }
 
 @layer responsive {
   @media (prefers-reduced-motion: reduce) {
     .trace-border::after { animation: none !important; opacity: 0; }
+    [data-reveal], [data-reveal] > *, .split-inner { animation: none !important; opacity: 1 !important; translate: none !important; filter: none !important; }
   }
 }

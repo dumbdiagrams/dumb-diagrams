@@ -22,6 +22,14 @@ body {
   color: var(--ink);
 }
 
+/* Code uses the brand code face, never the browser's default monospace. */
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--font-code);
+}
+
 button,
 input,
 select,

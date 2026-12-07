@@ -311,6 +311,29 @@ describe("logical group layout", () => {
     );
   });
 
+  it("fits wide, combining, and mixed-direction boundary labels", () => {
+    const doc = createEmptyDocument("unicode-boundary-labels");
+    doc.resources = [resource("cjk-service", "cjk"), resource("mixed-service", "mixed")];
+    doc.groups = [
+      {
+        id: "cjk",
+        kind: "logical",
+        label: "漢".repeat(120),
+        children: ["cjk-service"],
+      },
+      {
+        id: "mixed",
+        kind: "logical",
+        label: "مرحبا 漢字 e\u0301",
+        children: ["mixed-service"],
+      },
+    ];
+
+    for (const group of layoutDocument(doc).groups) {
+      expect(group.labelRect!.x + group.labelRect!.w).toBeLessThanOrEqual(group.bounds.x + group.bounds.w);
+    }
+  });
+
   it("reserves decorated runs across mixed nested group kinds", () => {
     const doc = createEmptyDocument("mixed-nested-decorated-gap");
     doc.flow = "lr";
@@ -727,4 +750,21 @@ diagram root_label {
 
     expect(orderRootsForFlow(doc, findDiagramRoots(doc))).toEqual(["I", "i"]);
   });
+});
+
+describe("boundary titles", () => {
+  const empty = (type: string, label: string) =>
+    layoutDocument(parseDgm(`diagram titles {\n  grammar aws\n  ${type} only "${label}" {}\n}\n`)).groups[0]!;
+
+  it.each(["aws.region", "aws.az", "aws.vpc", "aws.cloud", "aws.account", "aws.subnet.public"])(
+    "keeps the title of an empty %s inside it",
+    (type) => {
+      for (const label of ["Region", "A considerably longer boundary title that someone typed into the Inspector"]) {
+        const { bounds, labelRect } = empty(type, label);
+        expect(bounds.w).toBeGreaterThanOrEqual(100);
+        expect(labelRect!.w).toBeLessThanOrEqual(bounds.w);
+        expect(bounds.w).toBeGreaterThanOrEqual(label.length * 6);
+      }
+    },
+  );
 });

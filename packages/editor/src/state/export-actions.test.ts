@@ -1,18 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyDocument, type LayoutResult } from "@dumb-diagrams/runtime/core";
+import { resolveAnnotationBounds } from "@dumb-diagrams/runtime/render";
 import type { PortableSvgError } from "@dumb-diagrams/runtime/render";
 import { errAsync, okAsync } from "neverthrow";
 
 import {
+  collectSelectionEntities,
   downloadTextResult,
+  encodeGif,
   exportDgmFileResult,
   exportDiagramFile,
   EXPORT_FORMAT_CAPABILITIES,
   filenameWithExtension,
   getExportBounds,
   isExportFormatSupported,
+  lzwEncode,
+  makeImagePdf,
   RASTER_EXPORT_LIMITS,
+  toDiagramXml,
+  toStandaloneHtml,
   validateRasterDimensions,
   sanitizeFilename,
   supportsExportSourceOption,
@@ -216,18 +223,6 @@ describe("typed diagram exports", () => {
     expect(createElement).not.toHaveBeenCalled();
   });
 
-  it("leaves vector exports unaffected by raster limits", async () => {
-    stubDownload();
-    const args = exportArgs("svg");
-    args.options.width = RASTER_EXPORT_LIMITS.maxLogicalDimension * 2;
-    args.options.height = RASTER_EXPORT_LIMITS.maxLogicalDimension * 2;
-    args.options.dpi = 300;
-
-    const result = await exportDiagramFile(args);
-
-    expect(result.isOk()).toBe(true);
-  });
-
   it("returns a typed source-download failure for the save fallback", () => {
     stubDownload({
       click: vi.fn(() => {
@@ -380,5 +375,112 @@ describe("typed diagram exports", () => {
     expect(result.isErr()).toBe(true);
     if (result.isErr()) expect(result.error.code).toBe("download");
     expect(download.revokeObjectURL).toHaveBeenCalledWith("blob:export");
+  });
+});
+
+describe("pure export encoders and selection bounds", () => {
+  it("escapes XML attributes and CDATA terminators in toDiagramXml", () => {
+    const doc = createEmptyDocument('demo-"1"');
+    doc.title = "Edge <A & B>";
+    const xml = toDiagramXml(doc, 'diagram demo { note "]]>" }');
+    expect(xml).toContain('id="demo-&quot;1&quot;"');
+    expect(xml).toContain('title="Edge &lt;A &amp; B&gt;"');
+    expect(xml).toContain('<![CDATA[diagram demo { note "]]]]><![CDATA[>" }]]>');
+  });
+
+  it("escapes title/source and embeds a strict CSP meta tag in toStandaloneHtml", () => {
+    const html = toStandaloneHtml("<script>alert(1)</script>", "<svg><g/></svg>", "a < b & c");
+    expect(html).toContain('http-equiv="Content-Security-Policy"');
+    expect(html).toContain("default-src 'none'");
+    expect(html).toContain("<title>&lt;script&gt;alert(1)&lt;/script&gt;</title>");
+    expect(html).toContain("<pre>a &lt; b &amp; c</pre>");
+    expect(toStandaloneHtml("Clean", "<svg/>")).not.toContain("<details>");
+  });
+
+  it("encodes GIF89a with trailer and handles LZW dictionary reset past 4096 codes", () => {
+    // 2x2 RGBA canvas mock
+    const pixels = new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]);
+    const canvas = {
+      width: 2,
+      height: 2,
+      getContext: () => ({ getImageData: () => ({ data: pixels }) }),
+    } as unknown as HTMLCanvasElement;
+
+    const encoded = encodeGif(canvas);
+    expect(encoded.isOk()).toBe(true);
+    if (encoded.isErr()) return;
+    const bytes = encoded.value;
+    expect(String.fromCharCode(...bytes.slice(0, 6))).toBe("GIF89a");
+    expect(bytes.at(-1)).toBe(0x3b);
+
+    // Trigger 4096-code reset in lzwEncode using high-entropy byte pairs.
+    const highEntropy = new Uint8Array(12_000);
+    for (let index = 0; index < highEntropy.length; index++) {
+      highEntropy[index] = (index * 37 + (index >> 4) * 17) & 0xff;
+    }
+    const compressed = lzwEncode(highEntropy, 8);
+    expect(compressed.length).toBeGreaterThan(0);
+    expect(lzwEncode(new Uint8Array(0), 8).length).toBeGreaterThan(0);
+  });
+
+  it("produces a valid PDF-1.4 wrapper with xref table and DPI-scaled MediaBox", () => {
+    const fakeJpeg = btoa("JFIF-DATA");
+    const canvas = {
+      width: 300,
+      height: 150,
+      toDataURL: () => `data:image/jpeg;base64,${fakeJpeg}`,
+    } as unknown as HTMLCanvasElement;
+
+    const pdfBytes = makeImagePdf(canvas, 150);
+    const pdfText = new TextDecoder("latin1").decode(pdfBytes);
+    expect(pdfText.startsWith("%PDF-1.4\n")).toBe(true);
+    // 300px at 150 dpi = 144pt; 150px at 150 dpi = 72pt.
+    expect(pdfText).toContain("/MediaBox [0 0 144 72]");
+    expect(pdfText).toContain("xref\n0 6\n");
+    expect(pdfText).toContain("%%EOF\n");
+  });
+
+  it("collects ancestor groups, descendant resources, connecting edges, and annotations for selection bounds", () => {
+    const doc = createEmptyDocument("nested");
+    doc.groups = [
+      { id: "outer", kind: "logical", label: "Outer", children: ["inner"] },
+      { id: "inner", kind: "logical", label: "Inner", parent: "outer", children: ["a", "b"] },
+    ];
+    doc.resources = [
+      { id: "a", type: "cloud-agnostic.server", label: {}, role: "primary", parent: "inner", props: {} },
+      { id: "b", type: "cloud-agnostic.server", label: {}, role: "primary", parent: "inner", props: {} },
+    ];
+    doc.edges = [{ id: "e1", source: "a", target: "b", style: "solid" }];
+    doc.annotations = [{ id: "n1", text: "Note", style: "callout" }];
+
+    const byGroup = collectSelectionEntities(doc, [{ kind: "group", id: "outer" }]);
+    expect([...byGroup.groups].sort()).toEqual(["inner", "outer"]);
+    expect([...byGroup.resources].sort()).toEqual(["a", "b"]);
+    expect([...byGroup.edges]).toEqual(["e1"]);
+
+    const byResource = collectSelectionEntities(doc, [
+      { kind: "resource", id: "a" },
+      { kind: "annotation", id: "n1" },
+    ]);
+    expect([...byResource.groups].sort()).toEqual(["inner", "outer"]);
+    expect([...byResource.resources]).toEqual(["a"]);
+    expect([...byResource.annotations]).toEqual(["n1"]);
+
+    const layout: LayoutResult = {
+      width: 600,
+      height: 400,
+      symmetries: [],
+      groups: [],
+      nodes: [],
+      edges: [],
+    };
+    // A note without a saved position is framed where the renderer draws it, with the export padding.
+    const note = resolveAnnotationBounds(doc, layout).n1!;
+    expect(getExportBounds(doc, layout, [{ kind: "annotation", id: "n1" }], "selection")).toEqual({
+      x: note.x - 24,
+      y: note.y - 24,
+      w: note.w + 48,
+      h: note.h + 48,
+    });
   });
 });

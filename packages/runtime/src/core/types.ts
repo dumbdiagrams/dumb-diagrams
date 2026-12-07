@@ -1,7 +1,7 @@
 export type ID = string;
 
 export type FlowDirection = "lr" | "tb";
-export type Grammar = "aws" | "azure" | "gcp" | "cloud-agnostic";
+export type Grammar = "aws" | "azure" | "gcp" | "sap" | "cloud-agnostic";
 export type ResourceRole = "primary" | "secondary" | "border";
 export type ResourceLabelPosition = "top" | "bottom";
 export type GroupLabelPosition = "top-left" | "top-right";
@@ -9,6 +9,8 @@ export type EdgeStyle = "solid" | "dashed";
 export type EdgeKind = "flow" | "bidirectional" | "peer" | "fail";
 export type EdgeColor = "graphite" | "blue" | "teal" | "purple" | "amber" | "coral" | "red" | "green";
 export type BoundaryFill = "subtle" | "none";
+/** "none" groups its children without drawing a boundary line or fill. */
+export type BoundaryStyle = EdgeStyle | "none";
 
 /** Curated connector colors keep authored diagrams portable and predictable. */
 export const EDGE_COLOR_VALUES: Record<EdgeColor, string> = {
@@ -73,6 +75,8 @@ export interface Rect {
 
 export interface ResourceLabel {
   service?: string;
+  /** Hide the main (service) label, keeping the display label and the resource's semantic type. */
+  hideService?: boolean;
   role?: string;
   /** Where the complete display label is placed relative to the icon. */
   position?: ResourceLabelPosition;
@@ -105,7 +109,7 @@ export interface Group {
   /** Hide a catalog icon while retaining the group's semantic type. */
   hideIcon?: boolean;
   /** Optional authored boundary line style; group-kind styling is the default. */
-  style?: EdgeStyle;
+  style?: BoundaryStyle;
   /** Optional authored boundary color from the portable diagram palette. */
   color?: EdgeColor;
   /** Optional authored boundary fill treatment. */
@@ -217,6 +221,8 @@ export interface NodeGeom {
   labelPosition?: ResourceLabelPosition;
   resourceType: string;
   serviceLabel: string;
+  /** True when the main label is hidden; `serviceLabel` is still kept for accessibility names. */
+  serviceHidden?: boolean;
   /** Pre-wrapped display lines used to keep long provider names compact. */
   serviceLines?: string[];
   roleLabel?: string;

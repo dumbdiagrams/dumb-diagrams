@@ -1,0 +1,16 @@
+dgm 1
+diagram sap_hybrid {
+  grammar sap
+  flow lr
+  title "SAP hybrid landscape"
+
+  sap.btp btp "SAP BTP" {
+    sap.connectivity connectivity "Connectivity"
+  }
+
+  sap.s4hana s4 "SAP S/4HANA On-Premise" {
+    sap.cloud-connector connector "Cloud Connector"
+  }
+
+  connectivity -> connector { id tunnel }
+}

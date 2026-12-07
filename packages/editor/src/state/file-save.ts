@@ -206,7 +206,7 @@ export async function saveWithPicker(
   try {
     handle = await picker({
       suggestedName,
-      types: [{ description: "DumbDiagrams source", accept: { "text/plain": [".dgm"] } }],
+      types: [{ description: "Dumb Diagrams source", accept: { "text/plain": [".dgm"] } }],
     });
   } catch (error) {
     if (isAbortError(error)) return { result: { status: "cancelled" } };

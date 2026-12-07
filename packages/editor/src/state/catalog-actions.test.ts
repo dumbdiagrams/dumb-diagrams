@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createEmptyDocument, getDefaultView, type DiagramDocument } from "@dumb-diagrams/runtime/core";
 import type { SelectionItem } from "../model/types";
-import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { getCatalogEntry, listBrowsableAssets } from "@dumb-diagrams/runtime/catalog";
 import { printDgm } from "@dumb-diagrams/runtime/dsl";
 import { compileDiagramSource } from "../diagram-compiler";
 import { createCatalogActions } from "./catalog-actions";
@@ -66,5 +66,16 @@ describe("catalog insertion workflow", () => {
     });
     expect(commit).not.toHaveBeenCalled();
     expect(notify).toHaveBeenCalledWith("That catalog item is no longer available.");
+  });
+
+  it("explains a second cloud provider in plain words without publishing", () => {
+    const { options, commit, notify } = setup();
+    createCatalogActions(options).addCatalogResource(getCatalogEntry("aws.aws-lambda")!);
+    const doc = commit.mock.calls[0]![0];
+    commit.mockClear();
+    const azure = listBrowsableAssets("azure", "resources")[0]!;
+    createCatalogActions({ ...options, context: { ...options.context, doc } }).addCatalogResource(azure);
+    expect(commit).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith("This diagram uses AWS. Remove its AWS items to add Azure ones.");
   });
 });

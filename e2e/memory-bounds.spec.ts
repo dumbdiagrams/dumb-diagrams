@@ -29,6 +29,8 @@ test("bounds retained memory and diagnostic DOM during dense source edits", asyn
   await waitForStudioReady(page);
   const drawer = await openSourceDrawer(page);
   const editor = drawer.locator(".cm-content");
+  const journal = page.locator(".issue-journal-trigger");
+  const findings = page.locator(".issue-journal-item");
 
   for (let index = 0; index < 20; index += 1) {
     const label = `Memory edit ${index}`;
@@ -37,11 +39,20 @@ test("bounds retained memory and diagnostic DOM during dense source edits", asyn
     await page.keyboard.insertText(denseDiagram(label));
     await editor.blur();
     await expect(page.locator("#res-node0")).toContainText(label);
-    await expect(drawer.locator(".issues > *")).not.toHaveCount(0);
+    // Geometry findings are warnings: they stay out of Source and count in the status menu.
+    await expect(journal).toHaveAccessibleName(/^\d+ warnings$/);
     // 200 detailed geometry findings, their summary, and routing/storage warnings.
-    expect(await drawer.locator(".issues > *").count()).toBeLessThanOrEqual(203);
-    await expect(drawer.locator(".issues")).toContainText("additional failures omitted");
+    expect(Number.parseInt((await journal.getAttribute("aria-label"))!, 10)).toBeLessThanOrEqual(203);
+    await expect(drawer.locator(".issues")).toHaveCount(0);
   }
+
+  // Open the menu once: rendering every row on each edit would dominate the run.
+  await journal.click();
+  await expect(findings).not.toHaveCount(0);
+  expect(await findings.count()).toBeLessThanOrEqual(203);
+  await expect(page.locator(".issue-journal-list")).toContainText("additional failures omitted");
+  await journal.click();
+  await expect(findings).toHaveCount(0);
 
   const profiling = await page.context().newCDPSession(page);
   try {

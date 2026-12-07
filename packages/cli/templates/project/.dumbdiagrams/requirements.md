@@ -25,7 +25,7 @@ secrets, unrelated conversation, or hidden reasoning.
 | Field | Meaning |
 | --- | --- |
 | `version` | `1` |
-| `grammar` | `aws`, `azure`, `gcp`, or `cloud-agnostic` |
+| `grammar` | `aws`, `azure`, `gcp`, `sap`, or `cloud-agnostic` |
 | `components` | `{id, kind, type?, basis}`; `kind` is `resource` or `group`; resource types are required |
 | `relationships` | `{id, source, target, kind?, basis}`; `id` is the `.dgm` edge ID; optional `kind` constrains connector meaning |
 | `counts` | `{id, kind, type, min?, max?, within?, basis}`; at least one bound; `within` names an ancestor group |

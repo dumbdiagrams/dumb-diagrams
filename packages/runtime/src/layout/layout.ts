@@ -1,5 +1,12 @@
 import { getCatalogEntry } from "../catalog/index.js";
-import { getDefaultView, getGroup, getResource, isPrimaryFlowEdge } from "../core/index.js";
+import {
+  CUSTOM_RESOURCE_NAME,
+  effectiveResourceLabel,
+  getDefaultView,
+  getGroup,
+  getResource,
+  isPrimaryFlowEdge,
+} from "../core/index.js";
 import type { DiagramDocument, Group, GroupGeom, ID, LayoutResult, NodeGeom, Rect, Resource } from "../core/index.js";
 import { GRAMMAR, GROUP_STYLES, snap } from "../grammar-aws/index.js";
 
@@ -9,6 +16,7 @@ import { LAYOUT_METRICS } from "./metrics.js";
 import { findDiagramRoots, orderRootsForFlow } from "./roots.js";
 import { childFlowLayers } from "./flow-layers.js";
 import { alignAutomaticIconCentres, isSimpleAutomaticGridFlow } from "./automatic-grid.js";
+import { estimateTextWidth } from "./text-metrics.js";
 
 interface Measured {
   w: number;
@@ -50,8 +58,22 @@ export function layoutDocument(doc: DiagramDocument, options: { compoundFlow?: b
   const layout = finalizeAbsoluteLayout(doc, state);
   applyPinnedViewOverrides(doc, layout);
   const aligned = isSimpleAutomaticGridFlow(doc) ? alignAutomaticIconCentres(doc, layout) : layout;
+  collapseEmptyHeadings(doc, aligned);
   sortLayoutByZIndex(doc, aligned);
   return aligned;
+}
+
+/** A boundary with neither label nor icon has no heading for connectors to avoid. */
+function collapseEmptyHeadings(doc: DiagramDocument, layout: LayoutResult): void {
+  for (const geom of layout.groups) {
+    const group = getGroup(doc, geom.id);
+    if (!group || group.label || !geom.labelRect) continue;
+    const iconless =
+      group.hideIcon ||
+      group.type === "cloud-agnostic.boundary" ||
+      (!group.type && (group.kind === "logical" || group.kind === "overlay"));
+    if (iconless) geom.labelRect = { ...geom.labelRect, w: 0, h: 0 };
+  }
 }
 
 function layoutGroup(doc: DiagramDocument, groupId: ID, state: LayoutState): Measured {
@@ -418,12 +440,14 @@ function layoutRegionGroup(doc: DiagramDocument, group: Group, state: LayoutStat
   const activeColumns = (["left", "feed", "center", "right"] as RegionColumn[]).filter(
     (column) => columns[column].length > 0,
   );
-  const contentW = activeColumns.reduce(
+  const columnsW = activeColumns.reduce(
     (width, column, index) => width + (index > 0 ? H_GAP : 0) + columnSizes(columns[column]).w,
     0,
   );
+  // The columns alone give an empty region no width at all, and its title would spill out.
+  const contentW = Math.max(columnsW, groupLabelContentWidth(group, style), children.length ? 0 : 100);
 
-  let x = 0;
+  let x = (contentW - columnsW) / 2;
   for (const column of activeColumns) {
     const items = columns[column];
     const size = columnSizes(items);
@@ -510,7 +534,8 @@ function layoutVpcGroup(doc: DiagramDocument, group: Group, state: LayoutState):
   const compactAzureSingletonEndpoint =
     group.type === "azure.vnet" && !hasAzs && rightRail.length === 0 && leftRail.length === 1;
   const contentW = Math.max(
-    compactAzureSingletonEndpoint ? groupLabelContentWidth(group, style) : LAYOUT_METRICS.minVpcContentWidth,
+    compactAzureSingletonEndpoint ? 0 : LAYOUT_METRICS.minVpcContentWidth,
+    groupLabelContentWidth(group, style),
     rightRail.length ? rightX + rightSize.w : azX + azSize.w,
     leftRail.length ? leftSize.w : 0,
   );
@@ -554,10 +579,9 @@ function azureVnetRailGap(doc: DiagramDocument, group: Group): number {
 function layoutAzGroup(doc: DiagramDocument, group: Group, state: LayoutState): Measured {
   const style = GROUP_STYLES.az;
   const children = measureChildren(doc, group.children, state);
-  const contentW = Math.max(
-    LAYOUT_METRICS.minAzContentWidth,
-    children.reduce((width, item, index) => width + item.w + (index > 0 ? H_GAP : 0), 0),
-  );
+  const rowW = children.reduce((width, item, index) => width + item.w + (index > 0 ? H_GAP : 0), 0);
+  const unlabelledW = Math.max(LAYOUT_METRICS.minAzContentWidth, rowW);
+  const contentW = Math.max(unlabelledW, groupLabelContentWidth(group, style));
   const resourceRow = measureResourceRow(doc, children, state);
   const contentH = Math.max(
     LAYOUT_METRICS.minAzContentHeight,
@@ -565,7 +589,7 @@ function layoutAzGroup(doc: DiagramDocument, group: Group, state: LayoutState): 
     Math.max(0, ...children.map((item) => item.h)),
   );
 
-  let x = 0;
+  let x = (contentW - unlabelledW) / 2;
   for (const item of children) {
     const y = resourceRow ? resourceRow.yFor(item, (contentH - resourceRow.height) / 2) : (contentH - item.h) / 2;
     placeLayoutChild(state, item, x, y, doc);
@@ -1240,14 +1264,17 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
   const entry = getCatalogEntry(resource.type);
   const iconSize = resource.role === "secondary" ? GRAMMAR.iconSecondary : GRAMMAR.iconPrimary;
   const customIcon = Boolean(resource.props.iconAsset);
-  const serviceLabel =
-    resource.label.service ?? (customIcon ? (resource.label.role ?? "Custom") : (entry?.serviceName ?? resource.type));
+  const labels = effectiveResourceLabel(resource);
+  const serviceLabel = labels.service ?? (customIcon ? CUSTOM_RESOURCE_NAME : (entry?.serviceName ?? resource.type));
+  // A custom icon has no catalog name to fall back on, so without a main label nothing is drawn.
+  const serviceHidden = Boolean(labels.hideService) || (customIcon && labels.service === undefined);
+  // A custom icon is not the catalog type it borrows, so that type's aliases say nothing about its labels.
+  const aliases = customIcon ? undefined : entry?.aliases;
   const roleLabel =
-    customIcon || isDuplicateCatalogLabel(resource.label.role, serviceLabel, entry?.aliases)
-      ? undefined
-      : resource.label.role;
+    !serviceHidden && isDuplicateCatalogLabel(labels.role, serviceLabel, aliases) ? undefined : labels.role;
   const hidden = state.hideResourceLabels;
-  const serviceLines = hidden ? [] : wrapResourceLabel(serviceLabel, GRAMMAR.serviceFontSize, RESOURCE_LABEL_MAX_WIDTH);
+  const serviceLines =
+    hidden || serviceHidden ? [] : wrapResourceLabel(serviceLabel, GRAMMAR.serviceFontSize, RESOURCE_LABEL_MAX_WIDTH);
   const roleLines =
     roleLabel && !hidden ? wrapResourceLabel(roleLabel, GRAMMAR.roleFontSize, RESOURCE_LABEL_MAX_WIDTH) : [];
   const labelWidth = Math.max(
@@ -1255,11 +1282,12 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
     ...serviceLines.map((line) => estimateTextWidth(line, GRAMMAR.serviceFontSize)),
     ...roleLines.map((line) => estimateTextWidth(line, GRAMMAR.roleFontSize)),
   );
-  const labelHeight = hidden
-    ? 0
-    : serviceLines.length * GRAMMAR.labelLineHeight +
-      (roleLines.length ? roleLines.length * GRAMMAR.labelLineHeight + 6 : 0) +
-      GRAMMAR.labelPad;
+  const labelHeight =
+    hidden || (serviceHidden && roleLines.length === 0)
+      ? 0
+      : serviceLines.length * GRAMMAR.labelLineHeight +
+        (roleLines.length ? roleLines.length * GRAMMAR.labelLineHeight + 6 : 0) +
+        GRAMMAR.labelPad;
   const labelPosition = resource.label.position ?? "bottom";
   const gap = 4;
   const w = Math.max(iconSize, labelWidth) + 16;
@@ -1293,6 +1321,7 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
     labelPosition,
     resourceType: resource.type,
     serviceLabel,
+    serviceHidden: serviceHidden || undefined,
     serviceLines,
     roleLabel,
     roleLines: roleLines.length ? roleLines : undefined,
@@ -1365,7 +1394,7 @@ function storeGroupGeom(state: LayoutState, group: Group, x: number, y: number, 
     w: w - style.padding * 2,
     h: h - style.headerHeight - style.padding * 1.5,
   };
-  const textW = group.label.length * style.fontSize * 0.62;
+  const textW = estimateTextWidth(group.label, style.fontSize, 0.62);
   const labelW = Math.min(w, Math.max(80, style.iconSize + 12 + textW + 12));
   const labelRect: Rect = {
     x: labelPosition.endsWith("right") ? x + w - labelW : x,
@@ -1845,10 +1874,6 @@ function applyNodeSize(node: NodeGeom, width?: number, height?: number): void {
 function shiftRect(rect: Rect, dx: number, dy: number): void {
   rect.x += dx;
   rect.y += dy;
-}
-
-function estimateTextWidth(text: string, fontSize: number): number {
-  return text.length * fontSize * 0.55;
 }
 
 /**

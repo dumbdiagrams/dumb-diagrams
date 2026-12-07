@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentType } from "react";
+import { Keycaps } from "../ui/Keycaps";
 
 export interface ContextMenuItem {
   id: string;
   label: string;
+  icon?: ComponentType;
   disabled?: boolean;
   shortcut?: string;
   danger?: boolean;
@@ -24,6 +26,15 @@ export function ContextMenu({
   ariaLabel?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+
+  // Keep the whole menu on screen when it opens near the right or bottom edge.
+  useLayoutEffect(() => {
+    const menu = ref.current;
+    if (!menu) return;
+    const margin = 8;
+    menu.style.left = `${Math.max(margin, Math.min(x, window.innerWidth - menu.offsetWidth - margin))}px`;
+    menu.style.top = `${Math.max(margin, Math.min(y, window.innerHeight - menu.offsetHeight - margin))}px`;
+  });
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -72,8 +83,9 @@ export function ContextMenu({
               onClose();
             }}
           >
-            <span>{item.label}</span>
-            {item.shortcut && <kbd>{item.shortcut}</kbd>}
+            {item.icon && <item.icon />}
+            <span className="context-menu-label">{item.label}</span>
+            {item.shortcut && <Keycaps shortcut={item.shortcut} />}
           </button>
         ),
       )}

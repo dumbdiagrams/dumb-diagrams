@@ -4,6 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
 import { unified } from '@astrojs/markdown-remark';
 import { dgmLanguage } from './src/lib/dgm-language.mjs';
+import { ddLightTheme } from './src/lib/dd-light-theme.mjs';
 import { analyticsConfig } from './src/lib/analytics-config.mjs';
 import { privacyConfig } from './src/lib/privacy-config.mjs';
 
@@ -32,7 +33,7 @@ export default defineConfig({
   markdown: {
     processor: unified(),
     shikiConfig: {
-      theme: 'github-light',
+      theme: ddLightTheme,
       langs: [dgmLanguage],
     },
   },

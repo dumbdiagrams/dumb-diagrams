@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.11/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -34,7 +34,7 @@
         "useOptionalChain": "off"
       },
       "a11y": {
-        "noLabelWithoutControl": "off",
+        "noLabelWithoutControl": "error",
         "noNoninteractiveTabindex": "off",
         "noStaticElementInteractions": "off",
         "noSvgWithoutTitle": "off",
@@ -46,9 +46,9 @@
       },
       "correctness": {
         "useExhaustiveDependencies": "off",
-        "noUnusedImports": "off",
-        "noUnusedVariables": "off",
-        "noUnusedFunctionParameters": "off"
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUnusedFunctionParameters": "error"
       },
       "security": {
         "noDangerouslySetInnerHtml": "off"

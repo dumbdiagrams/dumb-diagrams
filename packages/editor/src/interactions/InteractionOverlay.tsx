@@ -20,10 +20,16 @@ import { fitAnnotationRect, resolveAnnotationBounds } from "@dumb-diagrams/runti
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { isSelected } from "../editor-model";
+import { dragSelection, outermostMovableBoundary } from "../model/grouping";
 import type { Selection, SelectionItem } from "../model/types";
 import { snapCoordinate } from "../grid.js";
-import { nearestEdgeIdAt, nearestNodePortAt, resolvePortPointerAction } from "./edge-targeting.js";
-import { anchorOrthogonalRouteEndpoints, collapseOrthogonalRoute, moveOrthogonalBend } from "./route-editing.js";
+import { attachmentPoints, nearestEdgeIdAt, nearestNodePortAt, resolvePortPointerAction } from "./edge-targeting.js";
+import {
+  anchorOrthogonalRouteEndpoints,
+  collapseOrthogonalRoute,
+  moveOrthogonalBend,
+  segmentStep,
+} from "./route-editing.js";
 import {
   distanceToResource,
   marqueeSelectionCandidates,
@@ -112,14 +118,7 @@ function InteractionOverlayComponent({
   onGestureBegin: () => void;
   onGestureEnd: () => void;
   onGestureCancel?: () => void;
-  onMove: (
-    kind: "resource" | "group" | "annotation",
-    id: string,
-    x: number,
-    y: number,
-    dx: number,
-    dy: number,
-  ) => boolean | undefined;
+  onMove: (moving: Selection, dx: number, dy: number) => boolean | undefined;
   onResize: (
     kind: "resource" | "group" | "annotation",
     id: string,
@@ -166,6 +165,7 @@ function InteractionOverlayComponent({
   const labelDragRef = useRef<LabelDrag>(null);
   const hoverFrameRef = useRef<number | null>(null);
   const activeGestureRef = useRef<OverlayPointerGesture | null>(null);
+  const movingItemRef = useRef(false);
   const pendingHoverRef = useRef<{
     clientX: number;
     clientY: number;
@@ -227,7 +227,8 @@ function InteractionOverlayComponent({
     ...(hoveredItem?.kind === "resource" ? [hoveredItem.id] : []),
   ]);
 
-  const selectedEdge = selection.find((item) => item.kind === "edge");
+  // Route handles edit one connector, so they only appear when it is the whole selection.
+  const selectedEdge = selection.length === 1 && selection[0]!.kind === "edge" ? selection[0] : undefined;
   const edgeGeom = selectedEdge ? layout.edges.find((edge) => edge.id === selectedEdge.id) : undefined;
   const edgeModel = selectedEdge ? doc.edges.find((edge) => edge.id === selectedEdge.id) : undefined;
   const showEdgeHandles = Boolean(edgeGeom && tool === "select");
@@ -262,20 +263,36 @@ function InteractionOverlayComponent({
     // Transparent connector hit strokes can overlap. Resolve only among
     // nearby edges using the same SVG that received the event, with the
     // browser-hit edge as the tie-breaker for coincident routes.
-    return target?.kind === "edge"
-      ? (nearestEdgeAt(
-          pointFromClient(svg, clientX, clientY, zoom),
-          layout,
-          doc,
-          view,
-          fallback.id,
-          interactionIndex.at(pointFromClient(svg, clientX, clientY, zoom)).edges,
-        ) ?? fallback)
-      : (target ?? fallback);
+    if (target?.kind !== "edge") return target ?? fallback;
+    const hoverPoint = pointFromClient(svg, clientX, clientY, zoom);
+    return nearestEdgeAt(hoverPoint, layout, doc, view, fallback.id, interactionIndex.at(hoverPoint).edges) ?? fallback;
+  };
+
+  const cancelPendingHover = () => {
+    pendingHoverRef.current = null;
+    if (hoverFrameRef.current !== null) {
+      window.cancelAnimationFrame(hoverFrameRef.current);
+      hoverFrameRef.current = null;
+    }
+  };
+
+  const startMoveGesture: StartOverlayGesture = (event, options) => {
+    // Captured pointer events still reach the dragged item while crossing other targets.
+    cancelPendingHover();
+    setHoveredItem(null);
+    const gesture = startGesture(event, {
+      ...options,
+      onCleanup: () => {
+        movingItemRef.current = false;
+        options.onCleanup?.();
+      },
+    });
+    movingItemRef.current = true;
+    return gesture;
   };
 
   const updateHover = (event: React.PointerEvent<SVGElement>) => {
-    if (tool !== "select") return;
+    if (tool !== "select" || movingItemRef.current) return;
     const badgeId =
       event.currentTarget.getAttribute("data-edge-badge-hit") ?? event.currentTarget.getAttribute("data-edge-badge");
     const kind = (event.currentTarget.getAttribute("data-entity-kind") ?? (badgeId ? "edge" : null)) as
@@ -302,23 +319,15 @@ function InteractionOverlayComponent({
   };
 
   const highlightEdge = (edgeId: string) => {
-    if (tool !== "select") return;
-    pendingHoverRef.current = null;
-    if (hoverFrameRef.current !== null) {
-      window.cancelAnimationFrame(hoverFrameRef.current);
-      hoverFrameRef.current = null;
-    }
+    if (tool !== "select" || movingItemRef.current) return;
+    cancelPendingHover();
     setHoveredItem((current) =>
       current?.kind === "edge" && current.id === edgeId ? current : { kind: "edge", id: edgeId },
     );
   };
 
   const clearHover = (kind: SelectionItem["kind"], id: string) => {
-    pendingHoverRef.current = null;
-    if (hoverFrameRef.current !== null) {
-      window.cancelAnimationFrame(hoverFrameRef.current);
-      hoverFrameRef.current = null;
-    }
+    cancelPendingHover();
     setHoveredItem((current) => (current?.kind === kind && current.id === id ? null : current));
   };
 
@@ -329,9 +338,13 @@ function InteractionOverlayComponent({
     clientX: number,
     clientY: number,
     preferred?: RewireTarget | null,
-  ): RewireTarget | null =>
-    portAt(clientX, clientY) ??
-    nearestNodePortAt(pointFromClient(svg, clientX, clientY, zoom), layout.nodes, 24, preferred);
+  ): RewireTarget | null => {
+    const nearest = nearestNodePortAt(pointFromClient(svg, clientX, clientY, zoom), layout.nodes, 24, preferred);
+    const hit = portAt(clientX, clientY);
+    // Neighbouring dots on a face sit 12 units apart and their hit circles overlap, so DOM order decides which
+    // one the browser reports. The geometrically nearest dot is what the user aimed at.
+    return hit && nearest && hit.nodeId === nearest.nodeId ? nearest : (hit ?? nearest);
+  };
 
   const beginRewire = (event: React.PointerEvent<SVGElement>, edgeId: string, endpoint: "source" | "target") => {
     const handle = event.currentTarget;
@@ -353,6 +366,8 @@ function InteractionOverlayComponent({
     setRewireTarget(null);
     setRewirePreview(layout.edges.find((candidate) => candidate.id === edgeId)?.points ?? null);
 
+    let cachedRewireTargetKey: string | null = null;
+    let cachedRewireRoute: Point[] | null = null;
     const previewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
       if (!edge || !target) {
         const fixed =
@@ -361,24 +376,27 @@ function InteractionOverlayComponent({
             : layout.edges.find((candidate) => candidate.id === edgeId)?.points[0];
         return fixed ? normalizeOrthogonalRoute([fixed, cursor]) : [cursor, cursor];
       }
-      return (
-        routeEdgePreview(
-          doc,
-          layout,
-          edgeId,
-          endpoint === "source"
-            ? {
-                source: target.nodeId,
-                sourcePort: target.side,
-                sourcePortOffset: target.offset,
-              }
-            : {
-                target: target.nodeId,
-                targetPort: target.side,
-                targetPortOffset: target.offset,
-              },
-        ) ?? [cursor, cursor]
-      );
+      const key = `${target.nodeId}:${target.side}:${target.offset}`;
+      if (cachedRewireTargetKey === key && cachedRewireRoute) return cachedRewireRoute;
+      const routed = routeEdgePreview(
+        doc,
+        layout,
+        edgeId,
+        endpoint === "source"
+          ? {
+              source: target.nodeId,
+              sourcePort: target.side,
+              sourcePortOffset: target.offset,
+            }
+          : {
+              target: target.nodeId,
+              targetPort: target.side,
+              targetPortOffset: target.offset,
+            },
+      ) ?? [cursor, cursor];
+      cachedRewireTargetKey = key;
+      cachedRewireRoute = routed;
+      return routed;
     };
     const preview = createFramePreview<{ cursor: Point; target: RewireTarget | null }>(({ cursor, target }) => {
       setRewireTarget(target);
@@ -433,7 +451,7 @@ function InteractionOverlayComponent({
     });
   };
 
-  const beginConnectorDrag = (event: React.PointerEvent<SVGCircleElement>, source: RewireTarget) => {
+  const beginConnectorDrag = (event: React.PointerEvent<SVGElement>, source: RewireTarget) => {
     const handle = event.currentTarget;
     const svg = handle.ownerSVGElement;
     const sourceNode = layout.nodes.find((node) => node.id === source.nodeId);
@@ -442,18 +460,23 @@ function InteractionOverlayComponent({
       : pointFromClient(svg, event.clientX, event.clientY, zoom);
     let latestTarget: RewireTarget | null = null;
 
+    let cachedConnectorTargetKey: string | null = null;
+    let cachedConnectorRoute: Point[] | null = null;
     const previewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
       if (!target) return [sourcePoint, cursor];
-      return (
-        routeConnectionPreview(doc, layout, source.nodeId, target.nodeId, {
-          sourcePort: source.side,
-          targetPort: target.side,
-          sourcePortOffset: source.offset,
-          targetPortOffset: target.offset,
-          style: "solid",
-          kind: "flow",
-        }) ?? [sourcePoint, cursor]
-      );
+      const key = `${target.nodeId}:${target.side}:${target.offset}`;
+      if (cachedConnectorTargetKey === key && cachedConnectorRoute) return cachedConnectorRoute;
+      const routed = routeConnectionPreview(doc, layout, source.nodeId, target.nodeId, {
+        sourcePort: source.side,
+        targetPort: target.side,
+        sourcePortOffset: source.offset,
+        targetPortOffset: target.offset,
+        style: "solid",
+        kind: "flow",
+      }) ?? [sourcePoint, cursor];
+      cachedConnectorTargetKey = key;
+      cachedConnectorRoute = routed;
+      return routed;
     };
     const preview = createFramePreview<{ cursor: Point; target: RewireTarget | null }>(({ cursor, target }) => {
       setConnectorDrag({
@@ -654,28 +677,47 @@ function InteractionOverlayComponent({
     });
   };
 
-  const beginGroupMove = (event: React.PointerEvent<SVGElement>, targetId: string) => {
-    if (tool !== "select") return;
+  /**
+   * Selects what was pressed and returns what a drag from here carries. Pressing a member of a multi-selection
+   * leaves it whole so all of it can be dragged; releasing without a drag then narrows to the pressed item.
+   */
+  const pressForMove = (event: React.PointerEvent<SVGElement>, target: SelectionItem) => {
+    const mode = selectionModeForModifiers(event);
+    const keepsSelection =
+      mode === "replace" && !event.altKey && selection.length > 1 && isSelected(selection, target.kind, target.id);
+    if (!keepsSelection) onSelect(target, mode);
+    const grabbed = mode === "add" ? mergeSelection(selection, [target], mode) : selection;
+    return {
+      moving: dragSelection(doc, grabbed, target, event.altKey),
+      onClick: keepsSelection ? () => onSelect(target, "replace") : undefined,
+    };
+  };
+
+  const pressGroup = (event: React.PointerEvent<SVGElement>, targetId: string) => {
     const target = { kind: "group" as const, id: targetId };
     const targetGroup = layout.groups.find((candidate) => candidate.id === target.id);
-    const targetPlace = targetGroup ? view.places[targetGroup.id] : undefined;
-    if (!targetGroup || targetPlace?.locked) return;
-    const active = selection.some((candidate) => candidate.kind === target.kind && candidate.id === target.id)
-      ? selection
-      : [target];
+    if (tool !== "select" || !targetGroup || view.places[targetGroup.id]?.locked) {
+      onSelect(target, selectionModeForModifiers(event));
+      return;
+    }
+    const { moving, onClick } = pressForMove(event, target);
+    // Snap and align by the boundary that leads the drag, which may be an ancestor of the grabbed one.
+    const leadId = event.altKey ? target.id : outermostMovableBoundary(doc, target.id);
+    const lead = layout.groups.find((candidate) => candidate.id === leadId) ?? targetGroup;
     beginMove(
       event,
       zoom,
       snapToGrid,
-      targetGroup.bounds,
-      (x, y, dx, dy) => onMove("group", target.id, x, y, dx, dy),
-      createMovePreview(event.currentTarget.ownerSVGElement, doc, active),
-      alignmentTargets(layout, doc, active),
+      lead.bounds,
+      (_x, _y, dx, dy) => onMove(moving, dx, dy),
+      createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+      alignmentTargets(layout, doc, moving),
       createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-      startGesture,
+      startMoveGesture,
       onGestureBegin,
       onGestureEnd,
       onGestureCancel,
+      onClick,
     );
   };
 
@@ -688,9 +730,14 @@ function InteractionOverlayComponent({
       viewBox={`${canvas.x} ${canvas.y} ${canvas.w} ${canvas.h}`}
       aria-label="Diagram editing layer"
       onContextMenu={(event) => {
-        if ((event.target as Element).closest("[data-interactive]")) return;
         // CanvasStage owns empty-space menus so right-click also works beyond
         // the artboard and retains the exact clicked world coordinate.
+        const handle = (event.target as Element).closest("[data-interactive]");
+        if (!handle) return;
+        // A port or handle stands for the item it edits.
+        event.preventDefault();
+        event.stopPropagation();
+        onContextMenu(event.clientX, event.clientY, handleOwner(handle, doc));
       }}
     >
       <defs>
@@ -725,7 +772,7 @@ function InteractionOverlayComponent({
             data-entity-kind="group"
             data-entity-id={group.id}
             aria-selected={isSelected(selection, "group", group.id)}
-            aria-label={`Group ${group.label}`}
+            aria-label={group.label ? `Group ${group.label}` : "Group"}
             className={`hit-group ${isSelected(displayedSelection, "group", group.id) ? "is-selected" : ""}`}
             x={group.bounds.x}
             y={group.bounds.y}
@@ -741,9 +788,7 @@ function InteractionOverlayComponent({
               event.stopPropagation();
               // The hit rectangle covers the whole group, so empty interior
               // space should move the group just like its border or icon.
-              const target = { kind: "group" as const, id: group.id };
-              onSelect(target, selectionModeForModifiers(event));
-              if (target.kind === "group") beginGroupMove(event, target.id);
+              pressGroup(event, group.id);
             }}
             onContextMenu={(event) => {
               event.preventDefault();
@@ -818,8 +863,8 @@ function InteractionOverlayComponent({
                 overlapTarget?.kind === "group"
                   ? overlapTarget
                   : (nearestEdgeAt(point, layout, doc, view, edge.id) ?? { kind: "edge" as const, id: edge.id });
-              onSelect(target, selectionModeForModifiers(event));
-              if (target.kind === "group") beginGroupMove(event, target.id);
+              if (target.kind === "group") pressGroup(event, target.id);
+              else onSelect(target, selectionModeForModifiers(event));
             }}
             onContextMenu={(event) => {
               event.preventDefault();
@@ -881,29 +926,27 @@ function InteractionOverlayComponent({
           if (!isPrimaryPointerButton(event)) return;
           event.stopPropagation();
           const target = closestTargetAt(event.clientX, event.clientY) ?? { kind: "resource" as const, id: node.id };
-          onSelect(target, selectionModeForModifiers(event));
-          if (tool === "select" && target.kind === "resource") {
-            const targetNode = layout.nodes.find((candidate) => candidate.id === target.id);
-            const targetPlace = targetNode ? view.places[targetNode.id] : undefined;
-            if (!targetNode || targetPlace?.locked) return;
-            const active = selection.some((candidate) => candidate.kind === target.kind && candidate.id === target.id)
-              ? selection
-              : [target];
-            beginMove(
-              event,
-              zoom,
-              snapToGrid,
-              { ...targetNode.icon },
-              (x, y, dx, dy) => onMove("resource", target.id, x, y, dx, dy),
-              createMovePreview(event.currentTarget.ownerSVGElement, doc, active),
-              alignmentTargets(layout, doc, active),
-              createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-              startGesture,
-              onGestureBegin,
-              onGestureEnd,
-              onGestureCancel,
-            );
+          const targetNode = layout.nodes.find((candidate) => candidate.id === target.id);
+          if (tool !== "select" || target.kind !== "resource" || !targetNode || view.places[targetNode.id]?.locked) {
+            onSelect(target, selectionModeForModifiers(event));
+            return;
           }
+          const { moving, onClick } = pressForMove(event, target);
+          beginMove(
+            event,
+            zoom,
+            snapToGrid,
+            { ...targetNode.icon },
+            (_x, _y, dx, dy) => onMove(moving, dx, dy),
+            createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+            alignmentTargets(layout, doc, moving),
+            createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+            startMoveGesture,
+            onGestureBegin,
+            onGestureEnd,
+            onGestureCancel,
+            onClick,
+          );
         };
         const onNodeContextMenu = (event: React.MouseEvent<SVGRectElement>) => {
           event.preventDefault();
@@ -935,6 +978,12 @@ function InteractionOverlayComponent({
             onPointerLeave={() => clearHover("resource", node.id)}
             onPointerDown={onNodePointerDown}
             onContextMenu={onNodeContextMenu}
+            onDoubleClick={(event) => {
+              if (tool !== "select" || event.shiftKey || event.metaKey || event.ctrlKey) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (!view.places[node.id]?.locked) onEditText({ kind: "resource", id: node.id });
+            }}
           />
         ));
       })}
@@ -968,28 +1017,26 @@ function InteractionOverlayComponent({
                 kind: "annotation" as const,
                 id: annotation.id,
               };
-              onSelect(target, selectionModeForModifiers(event));
-              if (tool === "select" && target.kind === "annotation" && !place?.locked) {
-                const active = selection.some(
-                  (candidate) => candidate.kind === target.kind && candidate.id === target.id,
-                )
-                  ? selection
-                  : [target];
-                beginMove(
-                  event,
-                  zoom,
-                  snapToGrid,
-                  rect,
-                  (x, y, dx, dy) => onMove("annotation", target.id, x, y, dx, dy),
-                  createMovePreview(event.currentTarget.ownerSVGElement, doc, active),
-                  alignmentTargets(layout, doc, active),
-                  createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
-                  startGesture,
-                  onGestureBegin,
-                  onGestureEnd,
-                  onGestureCancel,
-                );
+              if (tool !== "select" || target.kind !== "annotation" || place?.locked) {
+                onSelect(target, selectionModeForModifiers(event));
+                return;
               }
+              const { moving, onClick } = pressForMove(event, target);
+              beginMove(
+                event,
+                zoom,
+                snapToGrid,
+                rect,
+                (_x, _y, dx, dy) => onMove(moving, dx, dy),
+                createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
+                alignmentTargets(layout, doc, moving),
+                createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+                startMoveGesture,
+                onGestureBegin,
+                onGestureEnd,
+                onGestureCancel,
+                onClick,
+              );
             }}
             onDoubleClick={(event) => {
               event.preventDefault();
@@ -1255,7 +1302,9 @@ function InteractionOverlayComponent({
             className={`quick-connect-control${compact ? " is-compact" : ""}`}
             data-quick-connect={node.id}
             aria-label={`Connect from ${node.serviceLabel}`}
-            onPointerEnter={() => setHoveredItem({ kind: "resource", id: node.id })}
+            onPointerEnter={() => {
+              if (!movingItemRef.current) setHoveredItem({ kind: "resource", id: node.id });
+            }}
             onPointerLeave={() => clearHover("resource", node.id)}
           >
             {compact && (
@@ -1270,7 +1319,7 @@ function InteractionOverlayComponent({
             )}
             {portPoints(node.icon).map(({ side, offset, point }) => (
               <g key={`${node.id}-${side}-${offset}`} className="port-control">
-                <circle
+                <ellipse
                   data-interactive
                   data-node-id={node.id}
                   data-port-side={side}
@@ -1280,9 +1329,7 @@ function InteractionOverlayComponent({
                     pendingPort?.nodeId === node.id && pendingPort.side === side && pendingPort.offset === offset
                   }
                   className="port-hit-area"
-                  cx={point.x}
-                  cy={point.y}
-                  r={compact ? 6 : 8}
+                  {...portHitArea(node, side, point, zoom)}
                   onPointerDown={(event) => {
                     if (!isPrimaryPointerButton(event)) return;
                     event.stopPropagation();
@@ -1322,6 +1369,16 @@ function InteractionOverlayComponent({
                   r={compact ? 4.5 : 4}
                 />
               </g>
+            ))}
+            {attachmentPoints(node.id, node.icon, layout.edges).map((point) => (
+              <circle
+                key={`${node.id}-attached-${point.x}-${point.y}`}
+                className="port-handle port-attached"
+                data-port-attached
+                cx={point.x}
+                cy={point.y}
+                r={compact ? 4.5 : 4}
+              />
             ))}
           </g>
         );
@@ -1868,11 +1925,11 @@ function beginSegmentMove(
   const move = (next: PointerEvent) => {
     const updated = origin.map((point) => ({ ...point }));
     if (horizontal) {
-      const y = snapCoordinate(origin[index]!.y + (next.clientY - start.y) / zoom, snapToGrid);
+      const y = origin[index]!.y + segmentStep((next.clientY - start.y) / zoom, snapToGrid, next.altKey);
       updated[index]!.y = y;
       updated[index + 1]!.y = y;
     } else {
-      const x = snapCoordinate(origin[index]!.x + (next.clientX - start.x) / zoom, snapToGrid);
+      const x = origin[index]!.x + segmentStep((next.clientX - start.x) / zoom, snapToGrid, next.altKey);
       updated[index]!.x = x;
       updated[index + 1]!.x = x;
     }
@@ -1945,6 +2002,39 @@ function beginPointMove(
   });
 }
 
+/** Hit circles stay inside half the 12-unit spacing between neighbouring dots so they never overlap. */
+const PORT_HIT_RADIUS = 5.5;
+const PORT_MIN_REACH = 11;
+const PORT_MAX_REACH = 18;
+
+/**
+ * Ports sit close together along a side and close to the icon, which must stay draggable. So the
+ * target grows outward only, further when zoomed out, and not over the name that drags the item.
+ */
+export function portHitArea(
+  node: { icon: Rect; label: Rect },
+  side: Side,
+  point: { x: number; y: number },
+  zoom: number,
+) {
+  const { icon, label } = node;
+  const horizontal = side === "n" || side === "s";
+  const facesLabel = label.h > 0 && (side === "s" ? label.y > icon.y : side === "n" && label.y < icon.y);
+  const along = Math.max(PORT_HIT_RADIUS, (horizontal ? icon.w : icon.h) / 8);
+  const outward = facesLabel
+    ? PORT_HIT_RADIUS
+    : Math.min(PORT_MAX_REACH, Math.max(PORT_MIN_REACH, PORT_MIN_REACH / Math.max(zoom, 0.01)));
+  const depth = (outward + PORT_HIT_RADIUS) / 2;
+  const shift = (outward - PORT_HIT_RADIUS) / 2;
+  const direction = side === "n" || side === "w" ? -1 : 1;
+  return {
+    cx: horizontal ? point.x : point.x + direction * shift,
+    cy: horizontal ? point.y + direction * shift : point.y,
+    rx: horizontal ? along : depth,
+    ry: horizontal ? depth : along,
+  };
+}
+
 function portPoints(rect: { x: number; y: number; w: number; h: number }) {
   return portAnchors(rect);
 }
@@ -1976,4 +2066,20 @@ function pointFromClient(svg: SVGSVGElement | null, clientX: number, clientY: nu
     x: (viewBox?.x ?? 0) + ((clientX - rect.left) / rect.width) * width,
     y: (viewBox?.y ?? 0) + ((clientY - rect.top) / rect.height) * height,
   };
+}
+
+/** The item whose port, handle, or badge this is. */
+function handleOwner(handle: Element, doc: DiagramDocument): SelectionItem | null {
+  const edge = handle.getAttribute("data-edge-id");
+  if (edge) return { kind: "edge", id: edge };
+  const resized = handle.closest("[data-drag-overlay-id]");
+  if (resized) {
+    return {
+      kind: resized.getAttribute("data-drag-overlay-kind") as SelectionItem["kind"],
+      id: resized.getAttribute("data-drag-overlay-id")!,
+    };
+  }
+  const node = handle.getAttribute("data-node-id");
+  if (!node) return null;
+  return { kind: doc.groups.some((group) => group.id === node) ? "group" : "resource", id: node };
 }

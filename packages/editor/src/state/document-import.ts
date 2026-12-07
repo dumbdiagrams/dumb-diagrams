@@ -1,11 +1,9 @@
-import type { DiagramDocument, Point } from "@dumb-diagrams/runtime/core";
+import type { DiagramDocument } from "@dumb-diagrams/runtime/core";
 import { DIAGRAM_LIMITS, hasErrors, normalizeSingleLineText, validateDocument } from "@dumb-diagrams/runtime/core";
 import { getCatalogMap } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult } from "@dumb-diagrams/runtime/dsl";
 import { sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
 import { err, errAsync, ok, ResultAsync, type Result } from "neverthrow";
-import { importSvgAssetResult } from "../model/asset-import";
-import { addCustomResourceResult } from "../model/document-operations";
 import type { OpenFileEntry } from "./file-open";
 
 export type DocumentImportError = {
@@ -150,39 +148,4 @@ function safeFileName(file: File): string {
   } catch {
     return "selected file";
   }
-}
-
-export function importSvgFile(file: File, doc: DiagramDocument, parent: string | undefined, at: Point) {
-  return ResultAsync.fromPromise(
-    Promise.resolve().then(() => prepareSvgFile(file, doc, parent, at)),
-    (cause): DocumentImportError => ({
-      code: "unexpected",
-      message: "SVG import failed unexpectedly. Your diagram was not changed.",
-      cause,
-    }),
-  ).andThen((result) => result);
-}
-
-function prepareSvgFile(file: File, doc: DiagramDocument, parent: string | undefined, at: Point) {
-  if (file.size > DIAGRAM_LIMITS.svgBytes) {
-    return errAsync<never, DocumentImportError>({ code: "size", message: "SVG exceeds 256 KiB limit" });
-  }
-  return ResultAsync.fromPromise(
-    Promise.resolve().then(() => file.text()),
-    (cause): DocumentImportError => ({ code: "read", message: "Unable to read SVG file.", cause }),
-  )
-    .andThen((raw) =>
-      importSvgAssetResult(doc, raw).mapErr(
-        (error): DocumentImportError => ({ code: "asset", message: error.message }),
-      ),
-    )
-    .andThen((imported) =>
-      addCustomResourceResult(
-        imported.doc,
-        imported.assetId,
-        normalizeSingleLineText(file.name.replace(/\.svg$/i, "")),
-        parent,
-        at,
-      ).mapErr((error): DocumentImportError => ({ code: "asset", message: error.message })),
-    );
 }

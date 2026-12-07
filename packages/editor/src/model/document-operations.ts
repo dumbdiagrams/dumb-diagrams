@@ -17,7 +17,6 @@ export type CustomResourceInsertion = { doc: DiagramDocument; id: string };
 export function addCustomResourceResult(
   doc: DiagramDocument,
   assetId: string,
-  label: string,
   parent: string | undefined,
   at: Point,
 ): Result<CustomResourceInsertion, CustomResourceError> {
@@ -33,8 +32,8 @@ export function addCustomResourceResult(
     id,
     type: getCatalogEntry("cloud-agnostic.server")?.type ?? "cloud-agnostic.server",
     parent,
-    // Keep the custom name in the service label; the fallback catalog type is "Server".
-    label: { service: label },
+    // Unlabelled until the user writes one: a file name is rarely what the diagram should say.
+    label: {},
     role: "primary",
     props: { iconAsset: assetId },
   });

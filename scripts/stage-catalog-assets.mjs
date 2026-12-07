@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,11 +11,23 @@ const publicRoot = join(ROOT, "packages/editor/public");
 const assetRoot = join(publicRoot, "catalog-icons");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 cpSync(join(ROOT, "packages/brand/FONT-LICENSES.txt"), join(publicRoot, "FONT-LICENSES.txt"));
+cpSync(join(ROOT, "ICON-NOTICES.md"), join(publicRoot, "ICON-NOTICES.txt"));
+
+function sweepStaleStagingDirs(excludeName) {
+  for (const entry of readdirSync(publicRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (entry.name === excludeName) continue;
+    if (entry.name.startsWith(".catalog-icons-previous-") || entry.name.startsWith(".catalog-icons-stage-")) {
+      rmSync(join(publicRoot, entry.name), { recursive: true, force: true });
+    }
+  }
+}
 
 // Build outside the served directory, then swap the complete tree into place.
 // This keeps a running Vite server from observing a half-populated catalog and
 // turning temporary 404s into permanently broken card previews.
 const stagingRoot = mkdtempSync(join(publicRoot, ".catalog-icons-stage-"));
+const stagingDirName = relative(publicRoot, stagingRoot);
 const stagedAssetRoot = join(stagingRoot, "catalog-icons");
 mkdirSync(stagedAssetRoot, { recursive: true });
 
@@ -41,13 +53,9 @@ try {
     throw error;
   }
   if (existsSync(previousAssetRoot)) rmSync(previousAssetRoot, { recursive: true, force: true });
-
-  // Keep the generated manifest beside the staged assets for static-server tests
-  // and diagnostics. It contains no machine-specific paths.
-  writeFileSync(
-    join(publicRoot, "catalog-manifest.json"),
-    `${JSON.stringify({ schemaVersion: manifest.schemaVersion, generationVersion: manifest.generationVersion, assetFiles: manifest.assetFiles }, null, 2)}\n`,
-  );
+  sweepStaleStagingDirs(stagingDirName);
+  const legacyManifest = join(publicRoot, "catalog-manifest.json");
+  if (existsSync(legacyManifest)) rmSync(legacyManifest, { force: true });
 } finally {
   if (existsSync(stagingRoot)) rmSync(stagingRoot, { recursive: true, force: true });
 }

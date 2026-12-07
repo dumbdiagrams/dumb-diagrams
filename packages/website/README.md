@@ -7,7 +7,8 @@ search index.
 ## Work locally
 
 ```bash
-pnpm dev:website       # website at http://127.0.0.1:4321; local Studio at http://127.0.0.1:49323
+pnpm dev:website       # website only at http://127.0.0.1:4321
+pnpm dev:all           # website at http://127.0.0.1:4321 + local hosted Studio at http://127.0.0.1:49323
 pnpm check:website     # diagnostics, production build, and site tests
 pnpm preview:website   # production preview at http://127.0.0.1:4321, with local Studio; search only works here
 ```
@@ -22,7 +23,7 @@ homepage terminal.
 
 The social card is composed by `scripts/generate-social-card.mjs` from the SVG
 template and the generated factory IoT example. It inlines the SVG icons and
-outlines lettering with the bundled Manrope and IBM Plex Mono fonts, so the
+outlines lettering with the bundled Geist font (Manrope for the wordmark), so the
 standalone SVG needs no installed fonts or linked images. The PNG is rendered
 directly at 2400 × 1260 for social previews. This card's typography is separate
 from the downloadable diagrams; their source and runtime rendering are unchanged.
@@ -79,24 +80,34 @@ required.
 ### Shared Studio regression tests
 
 The local and hosted Studio use the same editor implementation. `pnpm test:e2e`
-runs the editor specs in `e2e/` against the local build; `pnpm test:e2e:hosted`
-runs those exact same specs against the hosted production build with its security
-headers. New editor specs are automatically included in both runs. Shared execution
-settings live in `playwright.shared.ts`.
+runs the full editor suite in `e2e/` against the local build. `pnpm test:e2e:hosted`
+runs two Playwright projects from `playwright.hosted.config.ts` against the hosted
+production build with its CSP and security headers:
 
-The hosted regression project dismisses onboarding through browser preferences.
-A separate `hosted-shell` project runs `e2e-hosted/` with fresh preferences to
-check onboarding, privacy, and hosted settings. Both projects run in the required
-hosted CI job and in `pnpm ci:e2e`. This checks the build intended for deployment;
-it does not inspect the live production hostname.
+- `hosted-shell`: runs `e2e-hosted/` with fresh browser preferences to verify
+  hosted onboarding, Quick Tour, privacy commitments, and hosted settings.
+- `chromium`: runs the `@hosted-smoke`-tagged specs from `e2e/` with onboarding
+  dismissed to verify worker compilation, strict-CSP catalog icon fetching,
+  canvas/source edits, reload recovery, and export parity on the hosted build.
+
+Shared execution settings live in `playwright.shared.ts`. Both projects run in
+the required `hosted-studio` CI job and in `pnpm ci:e2e`. This checks the build
+intended for deployment; it does not inspect the live production hostname.
 
 ## Analytics
 
-Analytics is off unless `PUBLIC_GA_MEASUREMENT_ID` (`G-…`) is set at build
-time. That also requires `PUBLIC_SITE_OPERATOR`, `PUBLIC_PRIVACY_EMAIL`, and
-`PUBLIC_ANALYTICS_RETENTION_MONTHS` (`2` or `14`), or the build fails.
+Analytics is off unless `PUBLIC_GA_MEASUREMENT_ID` (`G-…`) or
+`PUBLIC_CF_BEACON_TOKEN` is set at build time. Either one requires
+`PUBLIC_SITE_OPERATOR` and `PUBLIC_PRIVACY_EMAIL`; setting
+`PUBLIC_GA_MEASUREMENT_ID` also requires `PUBLIC_ANALYTICS_RETENTION_MONTHS`
+(`2` or `14`, matching GA4), or the build fails.
 
-GA4 runs through Partytown only after explicit consent, and nothing is sent to
-Google before that. The footer and `/privacy/` let visitors revoke consent.
+Keep Cloudflare's automatic Web Analytics injection disabled on both Pages
+projects, because it runs outside the consent control. To use Cloudflare Web
+Analytics on the website, copy the site token from its manual JavaScript snippet
+into `PUBLIC_CF_BEACON_TOKEN`. Do not paste the snippet into the pages.
+
+GA4 (through Partytown) and the Cloudflare beacon load only after explicit
+consent. The footer and `/privacy/` let visitors revoke it.
 Review `src/pages/privacy.astro` for your operator and legal details before
 launch; the environment variables alone do not make the notice compliant.

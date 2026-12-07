@@ -145,7 +145,7 @@ export function checkInvariants(layout: LayoutResult, options?: { maxFailures?: 
       }
       for (const group of layout.groups) {
         const labelRect = group.labelRect ?? group.header;
-        if (!rectsOverlap(edge.labelRect, labelRect, 2)) continue;
+        if (!labelRect.w || !rectsOverlap(edge.labelRect, labelRect, 2)) continue;
         recordFailure({
           code: "edge-label-group-collision",
           message: `Label of edge ${edge.id} overlaps boundary label ${group.id}`,
@@ -164,7 +164,7 @@ export function checkInvariants(layout: LayoutResult, options?: { maxFailures?: 
       }
       for (const group of layout.groups) {
         const labelRect = group.labelRect ?? group.header;
-        if (!circleHitsRect(edge.badge, 10, labelRect)) continue;
+        if (!labelRect.w || !circleHitsRect(edge.badge, 10, labelRect)) continue;
         recordFailure({
           code: "edge-badge-group-collision",
           message: `Number of edge ${edge.id} overlaps boundary label ${group.id}`,

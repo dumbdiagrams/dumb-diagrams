@@ -530,7 +530,7 @@ describe("runCli", () => {
       expect(existsSync(join(projectRoot, ".dumbdiagrams/preferences.schema.json"))).toBe(true);
       expect(readFileSync(join(projectRoot, "README.md"), "utf8")).toContain("Edit `preferences.json`");
       const dgmGuide = readFileSync(join(projectRoot, ".dumbdiagrams/dgm.md"), "utf8");
-      for (const grammar of ["aws", "azure", "gcp", "cloud-agnostic"]) {
+      for (const grammar of ["aws", "azure", "gcp", "sap", "cloud-agnostic"]) {
         expect(dgmGuide).toContain(grammar);
       }
       expect(dgmGuide).toContain("Default every new diagram to horizontal left-to-right layout (`flow lr`)");
@@ -544,11 +544,13 @@ describe("runCli", () => {
         ["aws", "First-class"],
         ["azure", "Experimental"],
         ["gcp", "Experimental"],
+        ["sap", "Experimental"],
         ["cloud-agnostic", "Experimental"],
       ] as const) {
         const guide = readFileSync(join(projectRoot, `.dumbdiagrams/providers/${provider}.md`), "utf8");
-        const heading =
-          provider === "aws" ? "AWS" : provider === "azure" ? "Azure" : provider === "gcp" ? "GCP" : "Cloud-agnostic";
+        const heading = { aws: "AWS", azure: "Azure", gcp: "GCP", sap: "SAP", "cloud-agnostic": "Cloud-agnostic" }[
+          provider
+        ];
         expect(guide).toContain(`# ${heading} conventions`);
         expect(guide).toContain(marker);
         if (provider !== "aws")

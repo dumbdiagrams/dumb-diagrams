@@ -6,9 +6,9 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "predev": "pnpm prepare:assets && node scripts/generate-social-card.mjs",
-    "dev": "node ../../scripts/start-website-dev.mjs",
+    "dev": "astro dev --host 127.0.0.1",
     "prebuild": "pnpm prepare:assets && node scripts/generate-social-card.mjs",
-    "build": "astro build && pagefind --site dist --glob 'docs/**/*.html' && pnpm --dir ../.. build:studio:hosted",
+    "build": "astro build && pagefind --site dist --glob 'docs/**/*.html' && node -e \"import('node:fs').then(fs => { for (const f of ['pagefind-ui.js','pagefind-ui.css','pagefind-modular-ui.js','pagefind-modular-ui.css','pagefind-component-ui.js','pagefind-component-ui.css','pagefind-highlight.js']) fs.rmSync('dist/pagefind/' + f, { force: true }); })\" && pnpm --dir ../.. build:studio:hosted",
     "preview": "node ../../scripts/start-website-preview.mjs",
     "precheck": "pnpm --filter @dumb-diagrams/runtime build",
     "check": "astro check",
@@ -17,17 +17,21 @@
     "prepare:assets": "pnpm --filter @dumb-diagrams/runtime build && pnpm --filter create-dumb-diagrams build && node scripts/capture-cli.mjs && node scripts/prepare-assets.mjs && node scripts/prepare-docs-explainers.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.6",
     "@astrojs/partytown": "2.1.9",
-    "@astrojs/sitemap": "3.7.4",
+    "@astrojs/sitemap": "3.7.6",
     "@dumb-diagrams/brand": "workspace:*",
     "@dumb-diagrams/runtime": "workspace:*",
-    "astro": "7.4.5",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
+    "@fontsource/instrument-serif": "5.3.0",
+    "astro": "7.4.13",
+    "lenis": "1.3.29",
     "neverthrow": "8.2.0",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@astrojs/markdown-remark": "^7.3.6",
     "@astrojs/mdx": "^8.1.3",
     "@playwright/test": "^1.65.0",
     "@types/node": "^26.6.6",

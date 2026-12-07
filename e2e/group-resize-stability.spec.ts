@@ -116,7 +116,8 @@ for (const testCase of [
     const groupKey = `group-${testCase.groupId}`;
     const initial = await geometry(page);
     const initialConnectors = await connectorGeometry(page);
-    await resizeFromHandle(page, "e", 120, 0);
+    // A modest east drag keeps the south-east handle clear of the 332px inspector that opens on selection.
+    await resizeFromHandle(page, "e", 48, 0);
     await expect.poll(async () => (await geometry(page))[groupKey]?.w)
       .toBeGreaterThan(initial[groupKey]!.w);
     const afterEast = await geometry(page);

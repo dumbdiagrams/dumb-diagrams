@@ -25,7 +25,12 @@ promise a fixed response time or security support for end-of-life versions.
 
 ## Scope and supply chain
 
-The CLI serves Studio locally and reads files supplied by the user. Reports
+The CLI serves Studio locally and reads files supplied by the user. In an
+interactive terminal, `dumbdiagrams`, `help`, and `init` perform an optional
+`GET https://registry.npmjs.org/create-dumb-diagrams` lookup (1-second timeout,
+public version metadata only; no diagram or project data is sent) to note newer
+CLI releases. The check is skipped automatically when `CI` is set or output is
+non-interactive, and can be opted out with `NO_UPDATE_NOTIFIER=1`. Reports
 involving path traversal, unintended network access, unsafe SVG/HTML handling,
 dependency compromise, or release-workflow credentials are in scope. Do not
 attempt denial-of-service testing against shared infrastructure.

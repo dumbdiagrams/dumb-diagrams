@@ -15,7 +15,7 @@ the versioning policy in [docs/RELEASE.md](./docs/RELEASE.md).
 ### Changed
 
 - **deps-dev:** bump the development group with 13 updates (#26) ([83bd454](https://github.com/dumbdiagrams/dumb-diagrams/commit/83bd454654320a9dbf77eb47ba7383cc83367538))
-- **docs:** update DrawingExtractionExample and related documenta… (#24) ([0a34074](https://github.com/dumbdiagrams/dumb-diagrams/commit/0a34074eae218db4d4743d7af3e1018b35aae61f))
+- **docs:** update DrawingExtractionExample and related documentation (#24) ([0a34074](https://github.com/dumbdiagrams/dumb-diagrams/commit/0a34074eae218db4d4743d7af3e1018b35aae61f))
 
 ## [0.3.0] - 2026-11-13
 

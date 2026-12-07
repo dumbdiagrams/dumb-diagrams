@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("quality presets reveal the runtime-generated winner", async ({ page }, testInfo) => {
+test("quality presets reveal the runtime-generated winner", async ({ page }) => {
   await page.goto("/docs/quality-and-scoring/");
   const presets = [
     ["Hard findings first", "Candidate B wins because hard findings"],
@@ -15,7 +15,6 @@ test("quality presets reveal the runtime-generated winner", async ({ page }, tes
     await expect(page.getByRole("tabpanel")).toHaveCount(1);
     await expect.poll(() => page.getByRole("tabpanel").evaluate(panel => panel.getAnimations({ subtree: true }).length)).toBe(0);
     expect(await page.locator(".quality-explainer").evaluate(figure => figure.getBoundingClientRect().height)).toBe(initialHeight);
-    await page.locator(".quality-explainer").screenshot({ path: testInfo.outputPath(`${label.toLowerCase().replaceAll(" ", "-")}.png`) });
   }
 
   const selected = page.getByRole("tab", { name: /Penalty breaks the tie/ });

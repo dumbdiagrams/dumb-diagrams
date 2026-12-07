@@ -6,6 +6,7 @@ const env = {
   SITE_URL: "https://website.test",
   BASE_PATH: "/diagrams/",
   PUBLIC_GA_MEASUREMENT_ID: "G-TEST12345",
+  PUBLIC_CF_BEACON_TOKEN: "0123456789abcdef0123456789abcdef",
   PUBLIC_SITE_OPERATOR: "Website test operator",
   PUBLIC_PRIVACY_EMAIL: "privacy@example.test",
   PUBLIC_ANALYTICS_RETENTION_MONTHS: "2",

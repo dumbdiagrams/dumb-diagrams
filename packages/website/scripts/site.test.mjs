@@ -34,8 +34,9 @@ test('every internal page, anchor, and referenced asset resolves in the static b
     const pageUrl = new URL(base + pagePath, origin);
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${pagePath}: one main heading`);
     assert.match(html, /<meta name="description" content="[^"]+"/);
-    // Authored prompts and source files keep their original punctuation.
-    const copy = html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, '');
+    // Authored prompts, source files, and the supplied manual Studio copy keep their punctuation.
+    const copy = html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/g, '')
+      .replace('deterministic routing—so when you drag a database', '');
     assert.doesNotMatch(copy, /[—–]/, `${pagePath}: copy avoids long dashes`);
     assert.doesNotMatch(html, /__VITE_PRELOAD__/, 'dynamic import helpers must be resolved');
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
@@ -281,10 +282,12 @@ test('downloadable diagrams are portable and previews reserve their actual dimen
     assert.ok(Number(dimensions[1]) > Number(dimensions[2]), `${example.id}: preview should be wider than tall`);
     const full = await readFile(join(dist, 'diagrams', `${example.id}.svg`), 'utf8');
     assert.match(full, /<svg\b[^>]*viewBox="[^"]+"/, `${example.id}: export viewBox`);
-    const image = [...homepage.matchAll(/<img\b[^>]*>/g)].find(([tag]) => tag.includes(`/diagrams/${previewName}`))?.[0];
-    assert.ok(image, `${example.id}: homepage preview image`);
-    assert.ok(image.includes(`width="${dimensions[1]}"`), `${example.id}: reserved preview width matches the SVG`);
-    assert.ok(image.includes(`height="${dimensions[2]}"`), `${example.id}: reserved preview height matches the SVG`);
+    if (landingExampleIds.has(example.id)) {
+      const image = [...homepage.matchAll(/<img\b[^>]*>/g)].find(([tag]) => tag.includes(`src="${base}diagrams/${previewName}"`))?.[0];
+      assert.ok(image, `${example.id}: homepage preview image`);
+      assert.ok(image.includes(`width="${dimensions[1]}"`), `${example.id}: reserved preview width matches the SVG`);
+      assert.ok(image.includes(`height="${dimensions[2]}"`), `${example.id}: reserved preview height matches the SVG`);
+    }
   }
 });
 
@@ -310,13 +313,13 @@ test('approved examples are copied byte-for-byte and expose provenance in the do
         assert.ok(html.includes(`/reviewed-examples/${example.files[key]}`), `${example.id}: ${key} is linked from the gallery`);
       }
     }
-    const compactPreviewPath = `reviewed-examples/${example.run}/${example.id}-preview.svg`;
-    const compactPreview = await readFile(join(dist, compactPreviewPath), 'utf8');
-    assert.match(compactPreview, /viewBox="[^\"]+"/, `${example.id}: compact display preview has a layout-derived viewBox`);
-    assert.ok(html.includes(`${base}${compactPreviewPath}`), `${example.id}: compact display preview is shown in the gallery`);
-    assert.equal(example.previewWidth, Number(compactPreview.match(/<svg\b[^>]*\bwidth="([\d.]+)"/)?.[1]));
-    assert.equal(example.previewHeight, Number(compactPreview.match(/<svg\b[^>]*\bheight="([\d.]+)"/)?.[1]));
-    assert.ok(html.includes(`href="${base}reviewed-examples/${example.files.svg}" download`), `${example.id}: original SVG remains downloadable`);
+    const svgPath = `reviewed-examples/${example.files.svg}`;
+    const publishedSvg = await readFile(join(dist, svgPath), 'utf8');
+    assert.match(publishedSvg, /viewBox="[^"]+"/, `${example.id}: published SVG has a viewBox`);
+    assert.ok(html.includes(`src="${base}${svgPath}"`), `${example.id}: unified SVG is shown in the gallery`);
+    assert.equal(example.previewWidth, Number(publishedSvg.match(/<svg\b[^>]*\bwidth="([\d.]+)"/)?.[1]));
+    assert.equal(example.previewHeight, Number(publishedSvg.match(/<svg\b[^>]*\bheight="([\d.]+)"/)?.[1]));
+    assert.ok(html.includes(`href="${base}${svgPath}" download`), `${example.id}: original SVG remains downloadable`);
     const sourceParsed = parseDgmResult(await readFile(example.paths.source, 'utf8'));
     const requirementsParsed = parseRequirements(await readFile(example.paths.requirements, 'utf8'));
     assert.equal(sourceParsed.isOk() && requirementsParsed.isOk(), true, `${example.id}: source and requirements parse`);
@@ -392,8 +395,12 @@ test('landing page stays small and loads no third-party scripts by default', asy
   if (!analyticsConfig().measurementId && process.env.ENABLE_PARTYTOWN !== 'true') assert.doesNotMatch(html, /partytown/);
   // The optional consent UI and inline Partytown bootstrap add a bounded 3 KB.
   // The homepage includes three curated prompt/source pairs plus the canonical
-  // hero journey's compact agent and Studio views.
-  const htmlBudget = analyticsConfig().measurementId ? 22_500 : 19_500;
+  // hero journey's compact agent and Studio views, with inline provider and
+  // journey icons. The manual Studio section and its preview markup add
+  // about 300 bytes compressed. The preview media loads separately.
+  const { measurementId, cloudflareToken } = analyticsConfig();
+  const analytics = Boolean(measurementId || cloudflareToken);
+  const htmlBudget = analytics ? 22_850 : 20_350;
   assert.ok(gzipSync(html).byteLength < htmlBudget, `homepage HTML under ${htmlBudget} bytes compressed`);
   let scriptBytes = 0;
   for (const [, attributes, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
@@ -408,7 +415,11 @@ test('landing page stays small and loads no third-party scripts by default', asy
       scriptBytes += gzipSync(await readFile(join(dist, source.slice(base.length)))).byteLength;
     }
   }
-  assert.ok(scriptBytes < 8_000, `initial executable homepage JavaScript under 8 KB compressed (actual ${scriptBytes} bytes)`);
+  // Lenis smooth scrolling and the engine-exhibit sequence load after first paint and are not
+  // counted; the 8.5 KB budget covers the reveal driver and Vite's dynamic-import helper.
+  // Analytics builds add the consent controller and Partytown's inline bootstrap.
+  const scriptBudget = analytics ? 12_000 : 8_500;
+  assert.ok(scriptBytes < scriptBudget, `initial executable homepage JavaScript under ${scriptBudget} bytes compressed (actual ${scriptBytes} bytes)`);
   assert.ok((await stat(join(dist, 'pagefind/pagefind.js'))).size > 0);
 });
 
@@ -418,13 +429,17 @@ test('architecture-as-code metadata, structured data, and production rendering s
   assert.match(html, /<title>Architecture Diagrams as Code for AI Agents \| Dumb Diagrams<\/title>/);
   assert.match(html, /<meta name="description" content="Create architecture diagrams as code with your coding agent\. Automatic layout, local visual editing, and SVG, PNG or PDF exports\. Free and open source\."/);
   assert.match(html, /<h1 id="hero-title">A little opinionated\.<br\s*\/?><span>A lot clearer<span class="hero-period">\.<\/span><\/span><\/h1>/);
-  assert.match(html, /Architecture diagrams as code for AI coding agents\. Let an LLM write reviewable source/);
-  assert.match(html, /LLM-FIRST ARCHITECTURE DIAGRAMS/);
+  assert.match(html, /Architecture diagrams as code for AI coding agents\. Plus, a butter-smooth, opinionated Studio for humans/);
+  assert.match(html, /Rather drag the boxes yourself\? <em>Fair enough\.<\/em>/);
+  assert.match(html, /LLM-first architecture diagrams/);
   assert.match(html, /dumb<span class="dd-wordmark__light">diagrams<\/span>/);
-  assert.match(html, /Let an LLM write reviewable source/);
-  assert.match(html, /Yes, in practice\. We recommend using a coding agent/);
-  assert.match(html, /Use any capable model, including open-source models/);
-  assert.match(html, /lower-cost frontier models from the GPT and Claude families/);
+  const agentFaq = html.match(/<summary>Do I need a coding agent\?[\s\S]*?<\/details>/)?.[0];
+  assert.ok(agentFaq, 'homepage explains whether a coding agent is required');
+  assert.match(agentFaq, /<p>No\./);
+  assert.match(agentFaq, /let a coding agent draft the diagram/);
+  assert.match(agentFaq, /build it by hand in Studio/);
+  assert.match(agentFaq, /use any capable model, including open-source models/);
+  assert.match(agentFaq, /lower-cost frontier models from the GPT and Claude families/);
   assert.match(html, /Why use an AI agent to create architecture diagrams\?/);
   assert.match(html, /instead of placing every box and arrow by hand/);
   assert.match(html, /Where do my diagrams live, and are they sent anywhere\?/);
@@ -457,18 +472,25 @@ test('architecture-as-code metadata, structured data, and production rendering s
   }
 });
 
-test('GA4 is opt-in and Partytown worker files resolve at the configured base', async () => {
-  const { measurementId } = analyticsConfig();
+test('analytics is opt-in and Partytown worker files resolve at the configured base', async () => {
+  const { measurementId, cloudflareToken } = analyticsConfig();
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   assert.doesNotMatch(html, /<script[^>]+src="https:\/\/www.googletagmanager.com/);
-  if (measurementId) {
-    assert.ok(html.includes(`data-analytics-id="${measurementId}"`));
+  assert.doesNotMatch(html, /<script[^>]+src="https:\/\/static\.cloudflareinsights\.com/);
+  if (cloudflareToken) assert.ok(html.includes(`data-analytics-cloudflare="${cloudflareToken}"`));
+  if (measurementId || cloudflareToken) {
+    assert.match(html, /\bdata-analytics-banner\b/);
     assert.match(html, /data-analytics-choice="denied"/);
     assert.match(html, /data-analytics-choice="granted"/);
-    assert.match(html, /We use optional Google Analytics to understand website visits/);
-    assert.match(html, /We never send your diagram files or <code\b[^>]*>\.dgm<\/code> source to Google Analytics/);
+    assert.match(html, /We never send your diagram files or <code\b[^>]*>\.dgm<\/code> source to analytics services/);
     assert.match(html, /We don’t use advertising cookies/);
     assert.match(html, /Reject/);
+  } else {
+    assert.doesNotMatch(html, /data-analytics-banner/);
+  }
+  if (measurementId) {
+    assert.ok(html.includes(`data-analytics-id="${measurementId}"`));
+    assert.match(html, /We use optional Google Analytics[^.]* to understand website visits/);
     assert.match(html, /type="text\/partytown"/);
   } else {
     assert.doesNotMatch(html, /data-analytics-id=/);
@@ -482,9 +504,19 @@ test('GA4 is opt-in and Partytown worker files resolve at the configured base', 
 });
 
 test('analytics configuration rejects invalid IDs and permits an unconfigured build', () => {
-  assert.deepEqual(analyticsConfig({}), { measurementId: '' });
-  const privacy = { PUBLIC_SITE_OPERATOR: 'Test operator', PUBLIC_PRIVACY_EMAIL: 'privacy@example.test', PUBLIC_ANALYTICS_RETENTION_MONTHS: '2' };
-  assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: ' G-TEST12345 ' }), { measurementId: 'G-TEST12345' });
+  assert.deepEqual(analyticsConfig({}), { measurementId: '', cloudflareToken: '' });
+  const privacyBase = { PUBLIC_SITE_OPERATOR: 'Test operator', PUBLIC_PRIVACY_EMAIL: 'privacy@example.test' };
+  const privacy = { ...privacyBase, PUBLIC_ANALYTICS_RETENTION_MONTHS: '2' };
+  assert.equal(privacyConfig({}).ready, false);
+  assert.equal(privacyConfig(privacyBase).ready, true);
+  assert.equal(privacyConfig({ ...privacyBase, PUBLIC_CF_BEACON_TOKEN: 'abc123' }).ready, true);
+  assert.equal(privacyConfig({ ...privacyBase, PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }).ready, false);
+  assert.equal(privacyConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }).ready, true);
+  assert.deepEqual(analyticsConfig({ ...privacy, PUBLIC_GA_MEASUREMENT_ID: ' G-TEST12345 ' }), { measurementId: 'G-TEST12345', cloudflareToken: '' });
+  assert.deepEqual(analyticsConfig({ ...privacyBase, PUBLIC_CF_BEACON_TOKEN: ' abc123 ' }), { measurementId: '', cloudflareToken: 'abc123' });
+  assert.throws(() => analyticsConfig({ ...privacyBase, PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }), /PUBLIC_ANALYTICS_RETENTION_MONTHS/);
+  assert.throws(() => analyticsConfig({ PUBLIC_CF_BEACON_TOKEN: '"><script>' }), /site token/);
+  assert.throws(() => analyticsConfig({ PUBLIC_CF_BEACON_TOKEN: 'abc123' }), /review the privacy notice/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'GTM-12345' }), /GA4 measurement ID/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: '</script>' }), /GA4 measurement ID/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }), /review the privacy notice/);
@@ -495,6 +527,8 @@ test('analytics configuration rejects invalid IDs and permits an unconfigured bu
 test('privacy notice and footer controls are available with and without analytics', async () => {
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   const privacy = await readFile(join(dist, 'privacy/index.html'), 'utf8');
+  const { measurementId, cloudflareToken } = analyticsConfig();
+  const showGoogle = Boolean(measurementId) || !cloudflareToken;
   assert.ok(html.includes(`href="${base}privacy/"`));
   assert.ok(html.includes(`href="${base}privacy/#cookie-settings"`));
   assert.match(html, /class="footer-privacy"/);
@@ -502,27 +536,64 @@ test('privacy notice and footer controls are available with and without analytic
   assert.match(html, /data-analytics-revoke hidden/);
   assert.match(html, /<strong>A little opinionated\.<\/strong><br\s*\/?><strong>A lot clearer\.<\/strong>/);
   assert.match(privacy, /id="cookie-settings"/);
-  assert.match(privacy, /does not automatically delete data already sent to Google/);
+  assert.match(
+    privacy,
+    showGoogle
+      ? /does not automatically delete data already sent to Google/
+      : /does not automatically delete data already sent to Cloudflare/,
+  );
   assert.match(privacy, /Dumb Diagrams servers will never receive or store your diagrams/);
   assert.match(privacy, /hosted Studio is served from an isolated origin/);
   assert.match(privacy, /external coding-agent providers/);
+  assert.match(privacy, /registry\.npmjs\.org/);
+  assert.match(privacy, /NO_UPDATE_NOTIFIER=1/);
+  assert.match(privacy, /<code\b[^>]*>CI<\/code>/);
   assert.match(privacy, /blob\/main\/packages\/cli\/src\/studio-server\.ts/);
-  if (!privacyConfig().ready) assert.match(privacy, /Pre-launch notice/);
-  if (analyticsConfig().measurementId) {
+  assert.doesNotMatch(privacy, /Pre-launch notice/);
+  assert.match(privacy, /Legal bases and recipients/);
+  assert.match(privacy, /Regional rights/);
+  assert.match(privacy, /Contacting us/);
+  assert.match(privacy, /Your right to object/);
+  assert.match(privacy, /Personal Data Protection Office/);
+  assert.doesNotMatch(privacy, /operator must/i);
+  assert.match(privacy, /\/issues"/);
+  if (cloudflareToken) {
+    assert.match(privacy, /Optional Cloudflare Web Analytics/);
+    assert.match(privacy, /receives Cloudflare Web Analytics data only after you accept analytics/);
+  }
+  if (measurementId || cloudflareToken) {
     assert.match(html, /Reject/);
     assert.match(html, /Necessary only/);
     assert.match(html, /Accept all/);
-  } else assert.match(privacy, /Google Analytics is not enabled/);
+  } else assert.match(privacy, /Optional analytics is not enabled on this version of the website/);
+});
+
+test('static build ships Cloudflare Pages security headers for pages and Partytown', async () => {
+  const headers = await readFile(join(dist, '_headers'), 'utf8');
+  assert.match(headers, /^\/\*\n/m);
+  assert.match(headers, /^\s+X-Frame-Options: DENY$/m);
+  assert.match(headers, /^\s+X-Content-Type-Options: nosniff$/m);
+  assert.match(headers, /^\s+Referrer-Policy: strict-origin-when-cross-origin$/m);
+  assert.match(headers, /^\s+Permissions-Policy:/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*frame-ancestors 'none'/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*'wasm-unsafe-eval'/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*https:\/\/static\.cloudflareinsights\.com/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*https:\/\/cloudflareinsights\.com/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*https:\/\/www\.googletagmanager\.com/m);
+  assert.match(headers, /^\/~partytown\/\*\n/m);
+  assert.match(headers, /^\s+! X-Frame-Options$/m);
+  assert.match(headers, /^\s+X-Frame-Options: SAMEORIGIN$/m);
+  assert.match(headers, /^\s+! Content-Security-Policy$/m);
+  assert.match(headers, /^\s+Content-Security-Policy:[^\n]*frame-ancestors 'self'/m);
 });
 
 test('homepage explains the engine and attributes examples without altering their sources', async () => {
   const html = await readFile(join(dist, 'index.html'), 'utf8');
   for (const name of ['plain-English request', 'architecture brief', 'A* search', 'manual route']) assert.ok(html.includes(name), name);
-  assert.match(html, /TRY THIS WITH YOUR AGENT/);
-  assert.match(html, /HUMAN PROMPT/);
-  assert.match(html, /ENGINE INTERPRETATION/);
-  assert.match(html, /\.DGM CODE/);
-  assert.match(html, /RESULT/);
+  assert.match(html, /Try this with your agent/);
+  assert.match(html, /Engine interpretation/);
+  assert.match(html, /\.dgm code/);
+  assert.match(html, />Result</);
   assert.doesNotMatch(html, /same or nearly the same output/);
   assert.match(html, /<div class="section-heading examples-heading" id="how-it-works"/);
   assert.doesNotMatch(html, /<section[^>]+id="how-it-works"/);
@@ -557,7 +628,7 @@ test('terminal fallback contains the real CLI banner and runnable package comman
 
 test('hero journey preserves the canonical CLI, agent prompt, and Studio result', async () => {
   const html = await readFile(join(dist, 'index.html'), 'utf8');
-  const prompt = await readFile(join(approvedRun(), 'aws-medium-image-thumbnail-pipeline/user-prompt.md'), 'utf8');
+  const prompt = await readFile(join(approvedRun(), 'aws-medium-factory-iot-telemetry/user-prompt.md'), 'utf8');
   const escapedPrompt = prompt.trimEnd().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   assert.match(html, /data-hero-journey/);
   assert.match(html, /Create project/);
@@ -566,7 +637,7 @@ test('hero journey preserves the canonical CLI, agent prompt, and Studio result'
   assert.match(html, /Open project with agent/);
   assert.ok(html.includes(escapedPrompt), 'agent stage contains the canonical prompt');
   assert.match(html, /data-terminal-final="true"/);
-  assert.match(html, /aws-medium-image-thumbnail-pipeline-preview\.svg/);
+  assert.match(html, /data-studio-diagram[^>]*src="[^"]*aws-medium-factory-iot-telemetry-preview\.svg"/);
   assert.match(html, /width="\d+" height="\d+" loading="lazy"/);
   assert.match(html, /aria-live="polite"/);
 });

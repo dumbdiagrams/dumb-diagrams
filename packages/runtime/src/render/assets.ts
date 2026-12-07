@@ -3,7 +3,7 @@ import { errAsync, okAsync, ResultAsync } from "neverthrow";
 
 import type { DiagramDocument } from "../core/index.js";
 
-import { sanitizeSvgResult } from "./sanitize-svg.js";
+import { sanitizeSvgResult, type SanitizedSvg } from "./sanitize-svg.js";
 
 export function resolveResourceIcon(
   doc: DiagramDocument,
@@ -31,9 +31,7 @@ export function embedAssetsInSvg(svg: string, doc: DiagramDocument): string {
   const defs = doc.assets
     .flatMap((asset) =>
       sanitizeSvgResult(asset.content).match(
-        (sanitized) => [
-          `<symbol id="asset-${escapeAttr(asset.id)}" viewBox="0 0 ${sanitized.intrinsicW} ${sanitized.intrinsicH}">${stripOuterSvg(sanitized.content)}</symbol>`,
-        ],
+        (sanitized) => [assetSymbol(asset.id, sanitized)],
         () => [],
       ),
     )
@@ -147,8 +145,83 @@ function unsafeIconReason(content: string): string | undefined {
   return undefined;
 }
 
-function stripOuterSvg(content: string): string {
-  return content.replace(/^\s*(?:<\?xml[^>]*>\s*)?<svg[^>]*>/i, "").replace(/<\/svg>\s*$/i, "");
+const ROOT_TAG = /^\s*(?:<\?xml[^>]*>\s*|<!--[\s\S]*?-->\s*)*<svg(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>/i;
+const ROOT_ATTRIBUTE = /([\w:-]+)\s*=\s*("[^"]*"|'[^']*')/g;
+/** Root attributes the drawing inherits, so they have to survive the move into a <symbol>. */
+const INHERITED_ROOT_ATTRIBUTES = new Set([
+  "fill",
+  "fill-opacity",
+  "fill-rule",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "opacity",
+  "clip-path",
+  "clip-rule",
+  "mask",
+]);
+
+/** An embedded icon as a reusable symbol that draws the same as the SVG on its own. */
+function assetSymbol(assetId: string, sanitized: SanitizedSvg): string {
+  const root = ROOT_TAG.exec(sanitized.content);
+  const rootSource = root?.[1] ?? "";
+  const attributes = new Map(
+    [...rootSource.matchAll(ROOT_ATTRIBUTE)].map((match) => [match[1]!.toLowerCase(), match[2]!]),
+  );
+  const unquoted = (name: string) => attributes.get(name)?.slice(1, -1);
+  const inner =
+    !root || /\/\s*$/.test(rootSource)
+      ? ""
+      : sanitized.content.slice(root[0].length).replace(/<\/svg>\s*(?:<!--[\s\S]*?-->\s*)*$/i, "");
+  const inherited = [...attributes]
+    .filter(([name]) => INHERITED_ROOT_ATTRIBUTES.has(name))
+    .map(([name, value]) => ` ${name}=${value}`)
+    .join("");
+  const aspect = attributes.get("preserveaspectratio");
+  const viewBox =
+    parseViewBox(unquoted("viewbox")) ??
+    sizeViewBox(unquoted("width"), unquoted("height")) ??
+    `0 0 ${sanitized.intrinsicW} ${sanitized.intrinsicH}`;
+  const body = inherited ? `<g${inherited}>${inner}</g>` : inner;
+  const scope = `asset-${assetId.replace(/[^\w.-]/g, "_")}--`;
+  return `<symbol id="asset-${escapeAttr(assetId)}" viewBox="${viewBox}"${aspect ? ` preserveAspectRatio=${aspect}` : ""}>${scopeIds(body, scope)}</symbol>`;
+}
+
+function parseViewBox(value: string | undefined): string | undefined {
+  const numbers =
+    value
+      ?.trim()
+      .split(/[\s,]+/)
+      .map(Number) ?? [];
+  return numbers.length === 4 && numbers.every(Number.isFinite) && numbers[2]! > 0 && numbers[3]! > 0
+    ? numbers.join(" ")
+    : undefined;
+}
+
+function sizeViewBox(width: string | undefined, height: string | undefined): string | undefined {
+  const pixels = (value: string | undefined) => Number(/^\s*(\d*\.?\d+)(?:px)?\s*$/.exec(value ?? "")?.[1]);
+  const w = pixels(width);
+  const h = pixels(height);
+  return w > 0 && h > 0 ? `0 0 ${w} ${h}` : undefined;
+}
+
+/** Icons share one document, so two that both define e.g. a gradient "a" must not collide. */
+function scopeIds(markup: string, scope: string): string {
+  const definition = /(\sid\s*=\s*)(["'])(.*?)\2/g;
+  const ids = new Set([...markup.matchAll(definition)].map((match) => match[3]!));
+  if (!ids.size) return markup;
+  return markup
+    .replace(definition, (_match, lead: string, quote: string, id: string) => `${lead}${quote}${scope}${id}${quote}`)
+    .replace(/url\(\s*(["']?)#([^"')\s]+)\1\s*\)/g, (match, _quote: string, id: string) =>
+      ids.has(id) ? `url(#${scope}${id})` : match,
+    )
+    .replace(/(\shref\s*=\s*)(["'])#(.*?)\2/g, (match, lead: string, quote: string, id: string) =>
+      ids.has(id) ? `${lead}${quote}#${scope}${id}${quote}` : match,
+    );
 }
 
 function escapeAttr(value: string): string {

@@ -2,6 +2,15 @@
   "name": "create-dumb-diagrams",
   "version": "0.3.1",
   "homepage": "https://dumbdiagrams.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dumbdiagrams/dumb-diagrams.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/dumbdiagrams/dumb-diagrams/issues"
+  },
+  "funding": "https://ko-fi.com/P5P31WH7UZ",
   "license": "AGPL-3.0-only",
   "description": "LLM-first architecture diagrams that are hard to get wrong: validated .dgm source, deterministic SVG rendering, local CLI, and Studio",
   "type": "module",

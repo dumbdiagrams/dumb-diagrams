@@ -5,6 +5,7 @@ import { parseDgmResult, printDgm } from "../packages/runtime/dist/dsl/index.js"
 import { validateDocument } from "../packages/runtime/dist/core/index.js";
 import { getCatalogMap } from "../packages/runtime/dist/catalog/index.js";
 import { ROOT, MOD, SIMPLE_SERVERLESS, entityBox, waitForStudioReady } from "./support/helpers";
+import { openDiagram, TWO_SERVICES, runCommand } from "./support/studio";
 
 const parseDgm = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 
@@ -21,7 +22,7 @@ test("opens File actions and creates a fresh document tab", async ({ page }) => 
   await expect(wordmark.locator(".dd-wordmark__light")).toHaveCSS("font-weight", "450");
 
   const privacyFooter = page.locator(".privacy-footer");
-  await expect(privacyFooter).toContainText("© 2026 DumbDiagrams");
+  await expect(privacyFooter).toContainText("© 2026 Dumb Diagrams");
   await expect(privacyFooter).toContainText("Your data stays on your device");
 
   await expect(page.locator(".studio-tabbar > *")).toHaveClass([
@@ -39,42 +40,6 @@ test("opens File actions and creates a fresh document tab", async ({ page }) => 
 
   await expect(page.getByRole("tab")).toHaveCount(2);
   await expect(page.locator(".workspace-tab.is-active")).toContainText(/Untitled diagram/i);
-});
-
-test.describe("browser compatibility notice", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
-
-  test("warns when the browser cannot be identified as Google Chrome", async ({ page }) => {
-    await page.addInitScript(() => {
-      // Hosted Studio gates the compatibility notice behind its privacy welcome.
-      localStorage.setItem(
-        "dumb-diagrams:hosted-preferences:v1",
-        JSON.stringify({ welcomeDismissed: true, tourDismissed: true }),
-      );
-    });
-    await page.goto("/");
-
-    const notice = page.getByRole("dialog", { name: "Google Chrome is recommended" });
-    const strictChrome = await page.evaluate(() => {
-      const browserNavigator = navigator as Navigator & {
-        brave?: unknown;
-        userAgentData?: { brands?: Array<{ brand: string }> };
-      };
-      return (
-        !browserNavigator.brave &&
-        browserNavigator.userAgentData?.brands?.some(({ brand }) => brand.trim().toLowerCase() === "google chrome") === true
-      );
-    });
-
-    if (strictChrome) {
-      await expect(notice).toHaveCount(0);
-    } else {
-      await expect(notice).toBeVisible();
-      await expect(notice).toContainText("Brave disables the File System Access API by default");
-      await notice.getByRole("button", { name: "Continue" }).click();
-      await expect(notice).toHaveCount(0);
-    }
-  });
 });
 
 test("protects the final untouched blank untitled draft", async ({ page }) => {
@@ -148,7 +113,7 @@ test("bulk closes tabs with visible progress without recovering empty drafts", a
     return progress?.getAttribute("max") === "4"
       && (status?.textContent ?? "").includes("Closing diagrams");
   });
-  await confirmation.getByRole("button", { name: "Close tabs", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Close 4 tabs", exact: true }).click();
   await sawProgress;
   await expect(page.getByRole("tab")).toHaveCount(1);
 
@@ -281,7 +246,7 @@ test("opens the Help and Examples modals and launches an example in a new tab", 
   await expect(examples.locator(".examples-progress")).toHaveText(/Preparing previews \d+ of 16…|Previews ready/);
   await expect(examples.locator(".example-card")).toHaveCount(16);
   await expect(examples.getByText("Prompt · Try this with your agent", { exact: true })).toHaveCount(16);
-  await expect(examples.getByText("How DumbDiagrams interprets it", { exact: true })).toHaveCount(16);
+  await expect(examples.getByText("How Dumb Diagrams interprets it", { exact: true })).toHaveCount(16);
   await expect(examples.getByText(".dgm code", { exact: true })).toHaveCount(16);
   await expect(examples.getByText("Private Azure Order Processing", { exact: true })).toBeVisible();
   await expect(examples.getByText("GCP Media Processing", { exact: true })).toBeVisible();
@@ -289,7 +254,7 @@ test("opens the Help and Examples modals and launches an example in a new tab", 
 
   const thumbnails = examples.locator(".example-card").filter({ hasText: "Image thumbnail pipeline" });
   await expect(thumbnails.locator(".example-prompt pre").first()).toContainText("Create an AWS image thumbnail pipeline");
-  await thumbnails.getByText("How DumbDiagrams interprets it", { exact: true }).click();
+  await thumbnails.getByText("How Dumb Diagrams interprets it", { exact: true }).click();
   await expect(thumbnails.locator(".example-prompt pre").nth(1)).toContainText(
     "CloudFront fetches the original or thumbnail from the image bucket",
   );
@@ -300,9 +265,9 @@ test("opens the Help and Examples modals and launches an example in a new tab", 
 
   await page.getByRole("button", { name: "Help", exact: true }).click();
   await page.getByRole("menuitem", { name: "Keyboard shortcuts", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "DumbDiagrams Studio help" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Dumb Diagrams Studio help" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "DumbDiagrams Studio help" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Dumb Diagrams Studio help" })).toHaveCount(0);
 });
 
 test("keeps the Help menu inside the viewport", async ({ page }) => {
@@ -355,7 +320,8 @@ test("opens the format picker and export studio with auto-filled canvas options"
   await expect(dialog.getByText(/Auto-filled from the full canvas/)).toBeVisible();
   await expect(dialog.getByText(/Advanced/)).toBeVisible();
 
-  await dialog.locator("select").first().selectOption("svg");
+  await dialog.getByRole("combobox", { name: "Format" }).click();
+  await page.getByRole("option", { name: /^SVG/ }).click();
   const svgDialog = page.getByRole("dialog", { name: "Export SVG" });
   await expect(svgDialog).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
@@ -573,15 +539,31 @@ test("restores each tab's viewport when switching tabs", async ({ page }) => {
   await expect(page.locator(".status-capsule-readout")).toHaveText(customizedReadout ?? "");
 });
 
-test("reorders tabs with drag and preserves the new order after reload", async ({ page }) => {
+test("reorders tabs with drag and preserves the new order after reload @hosted-smoke", async ({ page }) => {
   await page.goto("/");
+  await waitForStudioReady(page);
+  const title = page.getByRole("textbox", { name: "Diagram name", exact: true });
+  await title.fill("Alpha");
+  await title.press("Enter");
+  await expect(page.locator(".workspace-tab.is-active")).toContainText("Alpha");
+
   await page.getByRole("button", { name: "New diagram", exact: true }).click();
+  await expect(page.locator(".workspace-tab")).toHaveCount(2);
+  await title.fill("Beta");
+  await title.press("Enter");
+  await expect(page.locator(".workspace-tab.is-active")).toContainText("Beta");
+
   const tabs = page.locator(".workspace-tab");
-  await expect(tabs).toHaveCount(2);
+  const tabLabels = () =>
+    tabs.locator(".workspace-tab-label").evaluateAll((els) => els.map((el) => el.textContent?.trim() ?? ""));
+  expect(await tabLabels()).toEqual(["Alpha", "Beta"]);
+
   await tabs.nth(1).dragTo(tabs.nth(0));
-  await expect(page.locator(".workspace-tab.is-active")).toContainText(/Untitled diagram/i);
+  await expect.poll(tabLabels).toEqual(["Beta", "Alpha"]);
+
   await page.reload();
-  await expect(page.locator(".workspace-tab.is-active")).toContainText(/Untitled diagram/i);
+  await waitForStudioReady(page);
+  await expect.poll(tabLabels).toEqual(["Beta", "Alpha"]);
 });
 
 test("downloads the canonical source from Save and clears the dirty marker", async ({ page }) => {
@@ -617,13 +599,13 @@ test("saves a Studio-edited curated example as canonical, valid source that keep
   await drag(page, center, { x: center.x, y: center.y + 64 });
 
   await page.locator('[data-entity-kind="resource"][data-entity-id="gateway"]').click();
-  const label = page.getByRole("textbox", { name: "Display label", exact: true });
+  const label = page.getByRole("textbox", { name: "Secondary label", exact: true });
   await label.fill("Public API");
   await label.press("Enter");
 
   await page.getByRole("button", { name: "Layers", exact: true }).click();
   const layers = page.getByRole("dialog", { name: "Layers", exact: true });
-  await layers.locator(".layer-select").filter({ hasText: "api_to_handler" }).click();
+  await layers.locator(".layer-select").filter({ hasText: "Public API → Request handler" }).click();
   const segment = page.locator('[data-segment-handle^="api_to_handler:"]').first();
   const segmentBox = (await segment.boundingBox())!;
   const horizontal = (await segment.getAttribute("class"))?.includes("is-horizontal");
@@ -632,8 +614,8 @@ test("saves a Studio-edited curated example as canonical, valid source that keep
     ? { x: segmentCenter.x, y: segmentCenter.y + 24 }
     : { x: segmentCenter.x + 24, y: segmentCenter.y });
 
-  await layers.locator(".layer-select").filter({ hasText: "Request handler" }).click();
-  await layers.locator(".layer-select").filter({ hasText: "Application data" }).click({ modifiers: ["Shift"] });
+  await layers.locator(".layer-select").filter({ hasText: /^Request handler/ }).click();
+  await layers.locator(".layer-select").filter({ hasText: /^Application data/ }).click({ modifiers: ["Shift"] });
   await layers.getByRole("button", { name: "Group", exact: true }).click();
 
   await page.getByRole("button", { name: "File", exact: true }).click();
@@ -681,29 +663,41 @@ test("imports a real-world SVG export that declares SVG namespaces", async ({ pa
   await page.goto("/");
   await waitForStudioReady(page);
   await page.getByRole("button", { name: "Resources", exact: true }).click();
-  await page.locator('input[type="file"][accept=".svg,image/svg+xml"]').setInputFiles({
+  const drawer = page.getByRole("dialog", { name: "Resources", exact: true });
+  await drawer.getByRole("tab", { name: "Custom" }).click();
+  await drawer.getByTestId("custom-icon-files").setInputFiles({
     name: "inkscape-icon.svg",
     mimeType: "image/svg+xml",
     buffer: Buffer.from('<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="24" height="24" viewBox="0 0 24 24"><path d="M2 2h20v20H2z" fill="#36c"/></svg>'),
   });
-  await expect(page.getByText("Imported inkscape-icon.svg")).toBeVisible();
+  const card = drawer.locator('section[aria-label="My library"] .custom-icon-card', { hasText: "inkscape-icon" });
+  await card.locator(".palette-item").press("Enter");
   await expect(page.locator('[data-entity-kind="resource"]')).toHaveCount(1);
-  await page.getByRole("dialog", { name: "Resources", exact: true }).getByRole("button", { name: "Close" }).click();
-  const inspector = page.getByRole("dialog", { name: "inkscape-icon", exact: true });
-  const mainTitle = inspector.getByRole("textbox", { name: "Main title", exact: true });
-  await expect(mainTitle).toHaveValue("inkscape-icon");
-  await mainTitle.fill("");
-  await mainTitle.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Custom", exact: true })).toBeVisible();
-  await expect(page.locator(".diagram-svg")).toContainText("Custom");
-  await expect(page.locator(".diagram-svg")).not.toContainText("Server");
-  const customInspector = page.getByRole("dialog", { name: "Custom", exact: true });
-  const customTitle = customInspector.getByRole("textbox", { name: "Main title", exact: true });
+  await drawer.getByRole("button", { name: "Close" }).click();
+  // The file name identifies the icon in panels, but nothing is written on the canvas.
+  const customInspector = page.getByRole("dialog", { name: "inkscape-icon", exact: true });
+  await expect(customInspector.getByRole("textbox", { name: "Main label", exact: true })).toHaveValue("");
+  await expect(customInspector.getByRole("button", { name: "Hide main label", exact: true })).toHaveCount(0);
+  await expect(page.locator(".diagram-svg text", { hasText: /inkscape|Custom|Server/ })).toHaveCount(0);
+  const customTitle = customInspector.getByRole("textbox", { name: "Main label", exact: true });
   await customTitle.fill("Company logo");
   await customTitle.press("Enter");
   await expect(page.getByRole("dialog", { name: "Company logo", exact: true })).toBeVisible();
   await expect(page.locator(".diagram-svg")).toContainText("Company logo");
   await expect(page.locator(".diagram-svg")).not.toContainText("Server");
+  const named = page.getByRole("dialog", { name: "Company logo", exact: true });
+  await expect(named.locator("img").first()).toHaveAttribute("src", /^data:image\/svg\+xml/);
+  const secondary = named.getByRole("textbox", { name: "Secondary label", exact: true });
+  await secondary.fill("Marketing site");
+  await secondary.press("Enter");
+  const labelled = page.getByRole("dialog", { name: "Marketing site", exact: true });
+  await expect(page.locator(".diagram-svg")).toContainText("Company logo");
+  await expect(page.locator(".diagram-svg")).toContainText("Marketing site");
+  await labelled.getByRole("button", { name: "Hide main label", exact: true }).click();
+  await expect(page.locator(".diagram-svg")).not.toContainText("Company logo");
+  await expect(page.locator(".diagram-svg")).toContainText("Marketing site");
+  await labelled.getByRole("button", { name: "Show main label", exact: true }).click();
+  await expect(page.locator(".diagram-svg")).toContainText("Company logo");
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.locator('[data-entity-kind="resource"]')).toHaveCount(0);
 });
@@ -772,4 +766,47 @@ diagram provider-warning {
   await page.locator(".issue-journal-trigger").click();
   await page.locator(".issue-journal-item").filter({ hasText: "(table_one)" }).click();
   await expect(page.locator('[data-entity-kind="resource"][data-entity-id="table_one"]').first()).toHaveAttribute("aria-selected", "true");
+});
+
+const importFile = (page: Page, name: string, content: string | Buffer) =>
+  page.locator('input[type="file"]').first().setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(content) });
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("an emptied diagram name falls back to a usable title", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const title = page.getByRole("textbox", { name: "Diagram name", exact: true });
+  await title.fill("   ");
+  await title.press("Enter");
+  await expect(title).not.toHaveValue("   ");
+  await expect(page.locator(".crash-recovery")).toHaveCount(0);
+  await expect(resources(page)).toHaveCount(2);
+});
+
+test("refuses an eleventh tab from every way of creating one", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const tabs = page.getByRole("tab");
+  const create = page.getByRole("button", { name: "New diagram", exact: true });
+  for (let count = await tabs.count(); count < 10; count++) {
+    await create.click();
+    await expect(tabs).toHaveCount(count + 1);
+  }
+  await page.keyboard.press("ControlOrMeta+n");
+  await expect(page.locator(".toast")).toContainText("up to 10 open diagrams");
+  await importFile(page, "eleventh.dgm", TWO_SERVICES);
+  await expect(page.locator(".toast")).toContainText("up to 10 open diagrams");
+  await runCommand(page, "Duplicate tab");
+  await expect(tabs).toHaveCount(10);
+});
+
+test("palette duplicates, closes and reopens a tab", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  const tabs = page.getByRole("tab");
+  const count = await tabs.count();
+  await runCommand(page, "Duplicate tab");
+  await expect(tabs).toHaveCount(count + 1);
+  await runCommand(page, "Close tab");
+  await expect(tabs).toHaveCount(count);
+  await runCommand(page, "Reopen closed tab");
+  await expect(tabs).toHaveCount(count + 1);
 });

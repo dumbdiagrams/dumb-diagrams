@@ -4,16 +4,17 @@ import type {
   LayoutResult,
   AnnotationStyle,
   BoundaryFill,
-  EdgeStyle,
-  EdgeKind,
+  BoundaryStyle,
   EdgeColor,
   ResourceLabelPosition,
   GroupLabelPosition,
   TextFontFamily,
   TextAlign,
 } from "@dumb-diagrams/runtime/core";
-import { DIAGRAM_LIMITS, characterLength, EDGE_COLOR_VALUES } from "@dumb-diagrams/runtime/core";
-import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { DIAGRAM_LIMITS, characterLength, effectiveResourceLabel } from "@dumb-diagrams/runtime/core";
+import { boundaryLabelPosition, boundaryLineStyle, canHideBoundaryIcon } from "../model/boundary-display";
+import { customIconUrl, hasMainLabel, resourceName } from "../model/resource-display";
+import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
 import {
   primarySelection,
@@ -24,8 +25,11 @@ import {
 } from "../editor-model";
 import type { Selection, SelectionItem } from "../model/types";
 import { FloatingPanel } from "../ui/FloatingPanel";
+import { Keycaps } from "../ui/Keycaps";
+import { IconNote, IconResources } from "../ui/icons";
 import { rejectOversizedPaste } from "../ui/text-input";
 import { TextFormattingControls, NoteStyleOptions } from "./AnnotationControls";
+import { ColorOptions } from "./ColorOptions";
 
 const INSPECTOR_KIND_LABELS: Record<SelectionItem["kind"], string> = {
   resource: "Service",
@@ -33,17 +37,6 @@ const INSPECTOR_KIND_LABELS: Record<SelectionItem["kind"], string> = {
   edge: "Connection",
   annotation: "Note",
 };
-
-const BOUNDARY_COLOR_OPTIONS: Array<{ id: EdgeColor; label: string }> = [
-  { id: "graphite", label: "Navy" },
-  { id: "blue", label: "Slate" },
-  { id: "teal", label: "Teal" },
-  { id: "purple", label: "Purple" },
-  { id: "amber", label: "Orange" },
-  { id: "coral", label: "Coral" },
-  { id: "red", label: "Red" },
-  { id: "green", label: "Green" },
-];
 
 export function Inspector({
   doc,
@@ -55,19 +48,16 @@ export function Inspector({
   onTextEditFinish,
   onTextEditCancel,
   onLimitError,
-  onAlign,
-  onDistribute,
   onSetIconSize,
   onSetResourceLabelPosition,
   onSetGroupLabelPosition,
   onSetGroupIconHidden,
+  onSetResourceMainLabel,
+  onSetResourceMainLabelHidden,
   onSetBoundaryAppearance,
   onSetAnnotationStyle,
   onSetTextFormat,
   onUpdateGroupStep,
-  onUpdateEdge,
-  onPinRoute,
-  onAutoRoute,
   onDelete,
   onClose,
 }: {
@@ -80,51 +70,46 @@ export function Inspector({
   onTextEditFinish: (text: string) => void;
   onTextEditCancel: (originalText: string) => void;
   onLimitError: (message: string) => void;
-  onAlign: (axis: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
-  onDistribute: (axis: "horizontal" | "vertical") => void;
   onSetIconSize: (size: ResourceIconSize) => void;
   onSetResourceLabelPosition: (position: ResourceLabelPosition) => void;
   onSetGroupLabelPosition: (position: GroupLabelPosition) => void;
   onSetGroupIconHidden: (hidden: boolean) => void;
-  onSetBoundaryAppearance: (patch: { style?: EdgeStyle; color?: EdgeColor; fill?: BoundaryFill }) => void;
+  onSetResourceMainLabel: (label: string) => void;
+  onSetResourceMainLabelHidden: (hidden: boolean) => void;
+  onSetBoundaryAppearance: (patch: { style?: BoundaryStyle; color?: EdgeColor; fill?: BoundaryFill }) => void;
   onSetAnnotationStyle: (style: AnnotationStyle) => void;
   onSetTextFormat: (format: { font?: TextFontFamily; fontSize?: number; align?: TextAlign; theme?: string }) => void;
   onUpdateGroupStep: (step?: number) => void;
-  onUpdateEdge: (style: EdgeStyle, kind: EdgeKind) => void;
-  onPinRoute: () => void;
-  onAutoRoute: () => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
   const item = primarySelection(selection);
-  const edge = item?.kind === "edge" ? doc.edges.find((candidate) => candidate.id === item.id) : undefined;
   const resource = item?.kind === "resource" ? doc.resources.find((candidate) => candidate.id === item.id) : undefined;
   const group = item?.kind === "group" ? doc.groups.find((candidate) => candidate.id === item.id) : undefined;
-  const canHideGroupIcon = Boolean(
-    group?.type &&
-      group.type !== "cloud-agnostic.boundary" &&
-      getCatalogEntry(group.type)?.provider === "cloud-agnostic",
-  );
+  const canHideGroupIcon = Boolean(group && canHideBoundaryIcon(group));
   const annotation =
     item?.kind === "annotation" ? doc.annotations.find((candidate) => candidate.id === item.id) : undefined;
-  const routePinned = Boolean(item && doc.views[0]?.routes[item.id]?.pin);
 
   const resourceServiceLabel = resource
     ? layout.nodes.find((candidate) => candidate.id === resource.id)?.serviceLabel
     : undefined;
   const isCustomResource = Boolean(resource?.props.iconAsset);
+  const resourceLabel = resource ? effectiveResourceLabel(resource) : undefined;
+  const canHideMainLabel = Boolean(resource && hasMainLabel(resource));
   const title = resource
-    ? isCustomResource
-      ? (resource.label.service ?? resource.label.role ?? "Custom")
-      : (resource.label.role ?? resource.label.service ?? resourceServiceLabel ?? resource.id)
-    : (group?.label ?? edge?.label ?? annotation?.text ?? edge?.id ?? item?.id ?? `${selection.length} selected`);
+    ? resourceName(resource, resourceServiceLabel ?? resource.id)
+    : group
+      ? group.label || "Group"
+      : (annotation?.text ?? item?.id ?? "Selection");
 
-  const editableLabel = resource
-    ? isCustomResource
-      ? (resource.label.service ?? resource.label.role ?? "")
-      : (resource.label.role ?? "")
-    : title;
+  const editableLabel = resource ? (resourceLabel?.role ?? "") : group ? group.label : title;
   const [labelDraft, setLabelDraft] = useState(editableLabel);
+  const [mainLabelDraft, setMainLabelDraft] = useState(resourceLabel?.service ?? "");
+  const mainLabelTarget = resource?.id ?? "";
+  const mainLabelSaved = resourceLabel?.service ?? "";
+  useEffect(() => {
+    setMainLabelDraft(mainLabelSaved);
+  }, [mainLabelTarget, mainLabelSaved]);
   const annotationTextAtFocus = useRef(annotation?.text ?? "");
   const labelTextareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTarget = item ? `${item.kind}:${item.id}` : "";
@@ -148,69 +133,102 @@ export function Inspector({
   useEffect(() => {
     setResourceIconSizeDraft(authoredResourceIconSize);
   }, [resource?.id, authoredResourceIconSize]);
-  const authoredGroupLabelPosition: GroupLabelPosition = group?.labelPosition?.endsWith("right")
-    ? "top-right"
-    : "top-left";
+  const authoredGroupLabelPosition: GroupLabelPosition = group ? boundaryLabelPosition(group) : "top-left";
   const [groupLabelPositionDraft, setGroupLabelPositionDraft] =
     useState<GroupLabelPosition>(authoredGroupLabelPosition);
   useEffect(() => {
     setGroupLabelPositionDraft(authoredGroupLabelPosition);
   }, [group?.id, authoredGroupLabelPosition]);
 
+  const catalogType = resource?.type ?? group?.type;
+  // A custom icon only borrows a catalog type, so none of that type's name or picture applies.
+  const catalogEntry = catalogType && !isCustomResource ? getCatalogEntry(catalogType) : undefined;
+  const customIcon = resource && customIconUrl(doc, resource);
+  const headerIcon = customIcon ? (
+    <img src={customIcon} alt="" draggable={false} width={28} height={28} />
+  ) : catalogEntry ? (
+    <img src={catalogIconUrl(catalogEntry.browserPath)} alt="" draggable={false} width={28} height={28} />
+  ) : annotation ? (
+    <IconNote aria-hidden="true" />
+  ) : resource || group ? (
+    <IconResources aria-hidden="true" />
+  ) : undefined;
+
   return (
     <FloatingPanel
       className="inspector-sheet"
+      icon={headerIcon}
       title={title}
       subtitle={
-        selection.length > 1
-          ? `${selection.length} selected`
-          : item
-            ? item.kind === "annotation" && annotation && annotationStyle(annotation) === "text"
-              ? "Text"
-              : INSPECTOR_KIND_LABELS[item.kind]
-            : "Selection"
+        item
+          ? item.kind === "annotation" && annotation && annotationStyle(annotation) === "text"
+            ? "Text"
+            : INSPECTOR_KIND_LABELS[item.kind]
+          : "Selection"
       }
       onClose={onClose}
-      width={280}
+      width={332}
     >
-      {selection.length > 1 && (
-        <div className="property-section">
-          <label>Alignment</label>
-          <div className="button-grid">
-            <button type="button" onClick={() => onAlign("left")}>
-              Left
-            </button>
-            <button type="button" onClick={() => onAlign("center")}>
-              Center
-            </button>
-            <button type="button" onClick={() => onAlign("right")}>
-              Right
-            </button>
-            <button type="button" onClick={() => onAlign("top")}>
-              Top
-            </button>
-            <button type="button" onClick={() => onAlign("middle")}>
-              Middle
-            </button>
-            <button type="button" onClick={() => onAlign("bottom")}>
-              Bottom
-            </button>
+      {resource && (
+        <div className="property-section inspector-label-section">
+          <div className="inspector-label-row">
+            <label htmlFor="inspector-main-label">Main label</label>
+            <span className="input-limit" aria-live="polite">
+              {characterLength(mainLabelDraft)} / {DIAGRAM_LIMITS.labelCharacters}
+            </span>
           </div>
-          <div className="button-pair">
-            <button type="button" onClick={() => onDistribute("horizontal")}>
-              Distribute H
-            </button>
-            <button type="button" onClick={() => onDistribute("vertical")}>
-              Distribute V
-            </button>
-          </div>
+          <input
+            id="inspector-main-label"
+            value={mainLabelDraft}
+            placeholder={
+              isCustomResource ? "No label" : (catalogEntry?.serviceName ?? resourceServiceLabel ?? "Service name")
+            }
+            maxLength={DIAGRAM_LIMITS.labelCharacters}
+            disabled={canHideMainLabel && Boolean(resource.label.hideService)}
+            onChange={(event) => setMainLabelDraft(event.target.value)}
+            onBlur={() => {
+              if (mainLabelDraft.trim() !== mainLabelSaved) onSetResourceMainLabel(mainLabelDraft);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          {canHideMainLabel && (
+            <div className="button-pair" role="group" aria-label="Main label visibility">
+              <button
+                type="button"
+                className={resource.label.hideService ? "" : "is-active"}
+                aria-pressed={!resource.label.hideService}
+                onClick={() => onSetResourceMainLabelHidden(false)}
+              >
+                Show main label
+              </button>
+              <button
+                type="button"
+                className={resource.label.hideService ? "is-active" : ""}
+                aria-pressed={Boolean(resource.label.hideService)}
+                onClick={() => onSetResourceMainLabelHidden(true)}
+              >
+                Hide main label
+              </button>
+            </div>
+          )}
+          <p className="property-hint">
+            {isCustomResource
+              ? "Optional. Custom icons have no label until you write one."
+              : "Optional. Rename or hide the default service name; the secondary label below stays."}
+          </p>
         </div>
       )}
-      {(resource || group || edge || annotation) && (
-        <div className="property-section">
-          <label htmlFor="inspector-label">
-            {annotation ? "Content" : isCustomResource ? "Main title" : "Display label"}
-          </label>
+      {(resource || group || annotation) && (
+        <div className="property-section inspector-label-section">
+          <div className="inspector-label-row">
+            <label htmlFor="inspector-label">{annotation ? "Content" : "Secondary label"}</label>
+            <span id="inspector-label-limit" className="input-limit" aria-live="polite">
+              {characterLength(labelDraft)} /{" "}
+              {annotation ? DIAGRAM_LIMITS.annotationCharacters : DIAGRAM_LIMITS.labelCharacters}
+            </span>
+          </div>
           {annotation ? (
             <textarea
               ref={labelTextareaRef}
@@ -248,7 +266,7 @@ export function Inspector({
             <input
               id="inspector-label"
               value={labelDraft}
-              placeholder={resource ? (isCustomResource ? "Custom" : "Optional label") : undefined}
+              placeholder={resource ? "Optional label" : group ? "No label" : undefined}
               maxLength={DIAGRAM_LIMITS.labelCharacters}
               onChange={(event) => setLabelDraft(event.target.value)}
               onPaste={(event) =>
@@ -263,15 +281,11 @@ export function Inspector({
               aria-describedby="inspector-label-limit"
             />
           )}
-          <span id="inspector-label-limit" className="input-limit" aria-live="polite">
-            {characterLength(labelDraft)} /{" "}
-            {annotation ? DIAGRAM_LIMITS.annotationCharacters : DIAGRAM_LIMITS.labelCharacters}
-          </span>
         </div>
       )}
       {annotation && (
         <div className="property-section">
-          <label>Note style</label>
+          <span className="property-control-label">Note style</span>
           <NoteStyleOptions selectedStyle={annotationStyle(annotation)} onStyleChange={onSetAnnotationStyle} />
         </div>
       )}
@@ -291,7 +305,7 @@ export function Inspector({
       )}
       {resource && (
         <div className="property-section">
-          <label>Icon size</label>
+          <span className="property-control-label">Icon size</span>
           <div className="button-pair">
             <button
               type="button"
@@ -318,19 +332,30 @@ export function Inspector({
       )}
       {resource && (
         <div className="property-section">
-          <label htmlFor="resource-label-position">Display label position</label>
-          <select
-            id="resource-label-position"
-            value={resourceLabelPositionDraft}
-            onChange={(event) => {
-              const position = event.target.value as ResourceLabelPosition;
-              setResourceLabelPositionDraft(position);
-              onSetResourceLabelPosition(position);
-            }}
-          >
-            <option value="top">Above icon</option>
-            <option value="bottom">Below icon</option>
-          </select>
+          <span className="property-control-label" id="resource-label-position-label">
+            Display label position
+          </span>
+          <div className="button-pair" role="group" aria-labelledby="resource-label-position-label">
+            {(
+              [
+                ["bottom", "Below icon"],
+                ["top", "Above icon"],
+              ] as const
+            ).map(([position, text]) => (
+              <button
+                key={position}
+                type="button"
+                className={resourceLabelPositionDraft === position ? "is-active" : ""}
+                aria-pressed={resourceLabelPositionDraft === position}
+                onClick={() => {
+                  setResourceLabelPositionDraft(position);
+                  onSetResourceLabelPosition(position);
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
           <p className="property-hint">
             Automatic connectors avoid the side occupied by the label unless a straight line to an aligned icon fits.
           </p>
@@ -338,28 +363,38 @@ export function Inspector({
       )}
       {group && (
         <div className="property-section">
-          <label htmlFor="group-label-position">Display label position</label>
-          <select
-            id="group-label-position"
-            value={groupLabelPositionDraft}
-            onChange={(event) => {
-              const position = event.target.value as GroupLabelPosition;
-              setGroupLabelPositionDraft(position);
-              onSetGroupLabelPosition(position);
-            }}
-          >
-            <option value="top-left">Top left</option>
-            <option value="top-right">Top right</option>
-          </select>
+          <span className="property-control-label" id="group-label-position-label">
+            Display label position
+          </span>
+          <div className="button-pair" role="group" aria-labelledby="group-label-position-label">
+            {(
+              [
+                ["top-left", "Top left"],
+                ["top-right", "Top right"],
+              ] as const
+            ).map(([position, text]) => (
+              <button
+                key={position}
+                type="button"
+                className={groupLabelPositionDraft === position ? "is-active" : ""}
+                aria-pressed={groupLabelPositionDraft === position}
+                onClick={() => {
+                  setGroupLabelPositionDraft(position);
+                  onSetGroupLabelPosition(position);
+                }}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {group && (
         <div className="property-section boundary-appearance-section">
-          <label>Boundary line</label>
-          <div className="button-pair" role="radiogroup" aria-label="Boundary line style">
-            {(["solid", "dashed"] as EdgeStyle[]).map((style) => {
-              const inheritedStyle = ["region", "az", "logical", "overlay"].includes(group.kind) ? "dashed" : "solid";
-              const selected = (group.style ?? inheritedStyle) === style;
+          <span className="property-control-label">Boundary line</span>
+          <div className="button-pair button-triplet" role="radiogroup" aria-label="Boundary line style">
+            {(["solid", "dashed", "none"] as BoundaryStyle[]).map((style) => {
+              const selected = boundaryLineStyle(group) === style;
               return (
                 <button
                   key={style}
@@ -369,66 +404,47 @@ export function Inspector({
                   className={selected ? "is-active" : ""}
                   onClick={() => onSetBoundaryAppearance({ style })}
                 >
-                  {style === "solid" ? "Solid" : "Dashed"}
+                  {style === "solid" ? "Solid" : style === "dashed" ? "Dashed" : "None"}
                 </button>
               );
             })}
           </div>
-          <label>Boundary color</label>
-          <div className="edge-color-options boundary-color-options" role="radiogroup" aria-label="Boundary color">
-            <button
-              className={`edge-color-option edge-color-auto${group.color === undefined ? " is-active" : ""}`}
-              type="button"
-              role="radio"
-              aria-checked={group.color === undefined}
-              onClick={() => onSetBoundaryAppearance({ color: undefined })}
-              title="Use the boundary type's default color"
-            >
-              <span className="edge-color-swatch is-auto" aria-hidden="true" />
-              <span>Default</span>
-            </button>
-            {BOUNDARY_COLOR_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                className={`edge-color-option${group.color === option.id ? " is-active" : ""}`}
-                type="button"
-                role="radio"
-                aria-checked={group.color === option.id}
-                onClick={() => onSetBoundaryAppearance({ color: option.id })}
-                title={option.label}
-              >
-                <span
-                  className="edge-color-swatch"
-                  style={{ backgroundColor: EDGE_COLOR_VALUES[option.id] }}
-                  aria-hidden="true"
-                />
-                <span>{option.label}</span>
-              </button>
-            ))}
-          </div>
-          <label>Interior fill</label>
-          <div className="button-pair" role="radiogroup" aria-label="Boundary fill">
-            {(["subtle", "none"] as BoundaryFill[]).map((fill) => {
-              const selected = (group.fill ?? "subtle") === fill;
-              return (
-                <button
-                  key={fill}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  className={selected ? "is-active" : ""}
-                  onClick={() => onSetBoundaryAppearance({ fill })}
-                >
-                  {fill === "subtle" ? "Subtle" : "None"}
-                </button>
-              );
-            })}
-          </div>
+          {group.style === "none" ? (
+            <p className="property-hint">No line or fill is drawn. The items stay grouped.</p>
+          ) : (
+            <>
+              <span className="property-control-label">Boundary color</span>
+              <ColorOptions
+                label="Boundary color"
+                value={group.color}
+                defaultTitle="Use the boundary type's default color"
+                onChange={(color) => onSetBoundaryAppearance({ color })}
+              />
+              <span className="property-control-label">Interior fill</span>
+              <div className="button-pair" role="radiogroup" aria-label="Boundary fill">
+                {(["subtle", "none"] as BoundaryFill[]).map((fill) => {
+                  const selected = (group.fill ?? "subtle") === fill;
+                  return (
+                    <button
+                      key={fill}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={selected ? "is-active" : ""}
+                      onClick={() => onSetBoundaryAppearance({ fill })}
+                    >
+                      {fill === "subtle" ? "Subtle" : "None"}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
       {group && canHideGroupIcon && (
         <div className="property-section">
-          <label>Boundary icon</label>
+          <span className="property-control-label">Boundary icon</span>
           <div className="button-pair">
             <button
               type="button"
@@ -505,56 +521,27 @@ export function Inspector({
               <code className="readonly-value">{resource.type}</code>
             </div>
             <div className="inspector-detail">
+              <span className="inspector-detail-label">Source id</span>
+              <code className="readonly-value">{resource.id}</code>
+            </div>
+            <div className="inspector-detail">
               <span className="inspector-detail-label">Parent group</span>
               <div className="readonly-value">
                 {resource.parent
-                  ? (doc.groups.find((candidate) => candidate.id === resource.parent)?.label ?? resource.parent)
+                  ? doc.groups.find((candidate) => candidate.id === resource.parent)?.label || resource.parent
                   : "Canvas"}
               </div>
             </div>
           </div>
         </details>
       )}
-      {edge && (
-        <>
-          <div className="property-section">
-            <label>Line style</label>
-            <div className="button-pair">
-              {(["solid", "dashed"] as EdgeStyle[]).map((style) => (
-                <button
-                  key={style}
-                  className={edge.style === style ? "is-active" : ""}
-                  type="button"
-                  onClick={() => onUpdateEdge(style, edge.kind ?? "flow")}
-                >
-                  {style}
-                </button>
-              ))}
-            </div>
-            <label htmlFor="edge-kind">Meaning</label>
-            <select
-              id="edge-kind"
-              value={edge.kind ?? "flow"}
-              onChange={(event) => onUpdateEdge(edge.style, event.target.value as EdgeKind)}
-            >
-              <option value="flow">Flow</option>
-              <option value="bidirectional">Bidirectional</option>
-              <option value="peer">Peer</option>
-              <option value="fail">Failure</option>
-            </select>
-          </div>
-          <div className="property-section">
-            <label>Route</label>
-            <button className="wide-button" type="button" onClick={routePinned ? onAutoRoute : onPinRoute}>
-              {routePinned ? "Use auto route" : "Pin current route"}
-            </button>
-          </div>
-        </>
-      )}
       <div className="inspector-footer">
         <button className="danger-button" type="button" onClick={onDelete}>
           Delete
         </button>
+        <span className="inspector-footer-hint">
+          <Keycaps shortcut="⌫" /> also deletes
+        </span>
       </div>
     </FloatingPanel>
   );

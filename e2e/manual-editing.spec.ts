@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { MOD, ROOT, SIMPLE_SERVERLESS, entityBox, waitForStudioReady } from "./support/helpers";
+import { activeSource, entity, openDiagram, TWO_SERVICES } from "./support/studio";
 
 type Bounds = { x: number; y: number; w: number; h: number };
 type Geometry = Record<string, Bounds>;
@@ -117,4 +118,25 @@ test("A shortcut pressed while a drop is still routing builds on the dropped pos
   await page.keyboard.press(`${MOD}+KeyD`);
   await expect(resources).toHaveCount(count + 1);
   expect((await geometry(page))["res-cdn"]!.y).toBeGreaterThan(authored + 48);
+});
+
+const resources = (page: Page) => page.locator('[data-entity-kind="resource"]');
+
+test("a long run of undo and redo returns to exactly the same sources", async ({ page }) => {
+  await openDiagram(page, TWO_SERVICES);
+  await entity(page, "resource", "client").click();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ControlOrMeta+d");
+  await expect(resources(page)).toHaveCount(5);
+  await expect.poll(() => activeSource(page)).toContain("two-services");
+  await page.waitForTimeout(500);
+  const edited = await activeSource(page);
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  const redo = page.getByRole("button", { name: "Redo", exact: true });
+  for (let i = 0; i < 3; i++) await undo.click();
+  await expect(resources(page)).toHaveCount(2);
+  await expect(undo).toBeDisabled();
+  for (let i = 0; i < 3; i++) await redo.click();
+  await expect(resources(page)).toHaveCount(5);
+  await expect(redo).toBeDisabled();
+  await expect.poll(() => activeSource(page)).toBe(edited);
 });

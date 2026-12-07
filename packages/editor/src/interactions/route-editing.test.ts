@@ -8,6 +8,7 @@ import {
   anchorOrthogonalRouteEndpoints,
   collapseOrthogonalRoute,
   moveOrthogonalBend,
+  segmentStep,
   snapBendMergeTarget,
 } from "./route-editing.js";
 
@@ -202,5 +203,15 @@ describe("async-docs e1 bend merge", () => {
     const committed = collapseOrthogonalRoute(anchorOrthogonalRouteEndpoints(merged, source.icon, target.icon));
 
     expect(committed.length).toBeLessThan(routed!.points.length);
+  });
+});
+
+describe("segmentStep", () => {
+  it("rounds to 4px steps when snapToGrid is enabled unless Alt/free mode is held", () => {
+    expect(segmentStep(5, true, false)).toBe(4);
+    expect(segmentStep(6, true, false)).toBe(8);
+    expect(segmentStep(-7, true, false)).toBe(-8);
+    expect(segmentStep(5.4, true, true)).toBe(5);
+    expect(segmentStep(5.6, false, false)).toBe(6);
   });
 });

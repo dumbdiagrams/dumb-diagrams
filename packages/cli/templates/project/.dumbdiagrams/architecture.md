@@ -10,8 +10,9 @@ replace an explicit choice merely because another design is more common.
 
 The authored grammar is single-provider. Select it before writing the brief or
 `.dgm`: AWS/Amazon Web Services or an unambiguous AWS service selects `aws`
-(First-class); Azure/Microsoft Azure selects `azure` (Experimental); and
-GCP/Google Cloud selects `gcp` (Experimental). Explicit cloud-agnostic or
+(First-class); Azure/Microsoft Azure selects `azure` (Experimental);
+GCP/Google Cloud selects `gcp` (Experimental); and SAP, SAP BTP, or SAP
+S/4HANA selects `sap` (Experimental). Explicit cloud-agnostic or
 provider-neutral language, and requests with no provider signal, select
 `cloud-agnostic` (Experimental). Omitted provider signals do not require a
 question.
