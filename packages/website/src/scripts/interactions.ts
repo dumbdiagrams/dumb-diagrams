@@ -1,5 +1,3 @@
-import "./mobile-nav";
-
 const copyResets = new WeakMap<HTMLButtonElement, number>();
 const copyLabels = new WeakMap<HTMLButtonElement, string>();
 const MIN_DIAGRAM_ZOOM = 0.25;
@@ -249,36 +247,21 @@ document.querySelectorAll<HTMLElement>("[data-diagram-preview]").forEach((previe
     zoom = 1;
     update();
   });
-  // Touch: one finger pans through native scrolling; two fingers pinch to zoom.
-  const touches = new Map<number, PointerEvent>();
-  let pinch = 0;
-  const gap = () => {
-    const [a, b] = [...touches.values()];
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  };
-  viewport.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") return;
-    touches.set(event.pointerId, event);
-    if (touches.size === 2) pinch = gap();
-  });
-  viewport.addEventListener("pointermove", (event) => {
-    if (!touches.has(event.pointerId)) return;
-    touches.set(event.pointerId, event);
-    if (touches.size !== 2 || !pinch) return;
-    const next = gap();
-    zoom = Math.min(MAX_DIAGRAM_ZOOM, Math.max(MIN_DIAGRAM_ZOOM, zoom * (next / pinch)));
-    pinch = next;
-    viewport.style.setProperty("--diagram-zoom", String(zoom));
-    fit.textContent = `${Math.round(zoom * 100)}%`;
-    zoomOut.disabled = zoom <= MIN_DIAGRAM_ZOOM;
-    zoomIn.disabled = zoom >= MAX_DIAGRAM_ZOOM;
-  });
-  for (const type of ["pointerup", "pointercancel"]) {
-    viewport.addEventListener(type, (event) => {
-      touches.delete((event as PointerEvent).pointerId);
-      pinch = 0;
-    });
-  }
+  // Touch: one finger pans through native scrolling; two fingers pinch to zoom (loaded on demand).
+  if (matchMedia("(pointer: coarse)").matches)
+    void import("./pinch-zoom").then(({ pinchZoom }) =>
+      pinchZoom(
+        viewport,
+        () => zoom,
+        (next) => {
+          zoom = Math.min(MAX_DIAGRAM_ZOOM, Math.max(MIN_DIAGRAM_ZOOM, next));
+          viewport.style.setProperty("--diagram-zoom", String(zoom));
+          fit.textContent = `${Math.round(zoom * 100)}%`;
+          zoomOut.disabled = zoom <= MIN_DIAGRAM_ZOOM;
+          zoomIn.disabled = zoom >= MAX_DIAGRAM_ZOOM;
+        },
+      ),
+    );
   image.addEventListener("load", center);
   preview.addEventListener("preview:visible", center);
   update();
@@ -307,3 +290,6 @@ if (docsNavigation) {
 
 const studioUrl = localHosts.has(window.location.hostname) ? `http://127.0.0.1:${localStudioPort}/` : hostedStudioUrl;
 for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-studio-link]")) link.href = studioUrl;
+
+// The phone menu is a <details> that works without script; its close animation loads once the page is idle.
+if (document.querySelector("[data-mobile-nav]")) setTimeout(() => void import("./mobile-nav"), 1200);
