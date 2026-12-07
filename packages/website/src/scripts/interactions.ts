@@ -119,7 +119,7 @@ document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((tablist) => {
       exitTimer = window.setTimeout(() => {
         exitingPanel?.removeAttribute("data-exiting");
         exitingPanel = null;
-      }, 200);
+      }, 780);
     }
     // Reveal an offscreen mobile tab without scrolling the whole page.
     const listBounds = tablist.getBoundingClientRect();
@@ -141,6 +141,15 @@ document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((tablist) => {
       tabs[next].focus({ preventScroll: true });
     });
   });
+  // Phone pager under each example: switch, then bring the picker back into view.
+  if (exampleTabs)
+    document.querySelectorAll<HTMLElement>("[data-example-go]").forEach((button, index) =>
+      button.addEventListener("click", () => {
+        const next = tabs[(index + 1) % tabs.length];
+        select(next);
+        next.focus({ preventScroll: true });
+      }),
+    );
 });
 
 const codeLabels: Record<string, string> = {

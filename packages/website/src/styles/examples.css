@@ -1,12 +1,29 @@
 @layer reset {
-  /* Side-by-side layouts keep every example in the grid so switching never changes the height.
-     Stacked layouts drop the hidden ones, so a short prompt does not leave a gap. */
-  @media (min-width: 801px) { .example-panels > .example-panel[hidden] { display: grid !important; } }
+  /* Every example stays in the grid so switching never changes the height. Must live in the reset layer: !important there beats the global [hidden] rule, later layers cannot.
+     Phones keep hidden panels in the grid too, so switching never shifts layout and the old one can slide out. */
+  .example-panels > .example-panel[hidden] { display: grid !important; }
 }
 @layer pages {
   /* Only a user selection gets motion; initial visible panels remain still. */
   @keyframes example-tab-enter { from { opacity: 0; } to { opacity: 1; } }
   @keyframes example-tab-exit { from { opacity: 1; } to { opacity: 0; } }
+  /* Phones: every panel keeps its place in the same grid cell (the tallest sets the height), so switching
+     never changes layout and the pager button stays put. Only the content slides: old out left, new in from the right. */
+  @keyframes example-swipe-enter { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes example-swipe-exit { from { transform: none; } to { transform: translateX(-100%); } }
+  @media (max-width: 800px) { .example-panels { overflow-x: clip; } }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 800px) {
+    .example-panels > .example-panel[hidden][data-exiting] { animation: none; }
+    .example-panel[data-exiting] > :not(.example-pager),
+    .example-panel.tab-transition-enter:not([hidden]) > :not(.example-pager) { animation-duration: 760ms; animation-timing-function: cubic-bezier(.65,0,.25,1); animation-fill-mode: both; }
+    .example-panel[data-exiting] > :not(.example-pager) { animation-name: example-swipe-exit; }
+    .example-panel.tab-transition-enter:not([hidden]) > :not(.example-pager) { animation-name: example-swipe-enter; }
+    .example-panel.tab-transition-enter:not([hidden]) > .example-pager { animation: example-tab-enter 640ms ease-out both; }
+    .example-panel[data-exiting] > .example-pager { animation: example-tab-exit 640ms ease-out both; }
+    .example-panel.tab-transition-enter:not([hidden]) > .example-description p,
+    .example-panel.tab-transition-enter:not([hidden]) .diagram-viewer > .diagram-viewport img,
+    .example-panel.tab-transition-enter:not([hidden]) .example-input [role='tabpanel']:not([hidden]) { animation: none; }
+  }
   @media (prefers-reduced-motion: no-preference) {
     .example-panel[hidden][data-exiting] { visibility: visible; z-index: 1; animation: example-tab-exit 200ms ease-out both; }
     .example-panel.tab-transition-enter:not([hidden]) > .example-description p,
@@ -18,6 +35,7 @@
   }
   .examples-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; margin-bottom: 44px; }
   .examples-heading > p { margin: 0 0 6px; max-width: 310px; color: var(--muted); font-size: 13px; line-height: 1.85; }
+  .example-pager { display: none; }
   .example-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .example-tabs button { display: flex; align-items: center; gap: 14px; min-height: 70px; padding: 16px 18px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; text-align: left; font-size: 13px; line-height: 1.5; cursor: pointer; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
   .example-tabs button::after { content: '→'; margin-left: auto; color: var(--muted); font-size: 15px; transition: color 180ms ease, transform 180ms ease; }
@@ -63,6 +81,6 @@
 }
 @layer responsive {
   @media (max-width: 1100px) { .example-workspace { grid-template-columns: minmax(0,1fr) minmax(0,1.8fr); gap: 12px; } .example-tabs button { font-size: 15px; } }
-  @media (max-width: 800px) { .example-panel { --diagram-viewport-height: 400px; } .examples-heading { display: block; } .examples-heading > p { margin-top: 22px; max-width: 460px; } .example-workspace { grid-template-columns: 1fr; gap: 16px; } .example-input { height: auto; } .prompt-text, .source-code { height: auto; min-height: 0; max-height: 200px; flex: none; } .examples-footnote { align-items: flex-start; flex-direction: column; gap: 14px; } .examples-footnote-links { justify-content: flex-start; } }
+  @media (max-width: 800px) { .example-panel { --diagram-viewport-height: 400px; } .examples-heading { display: block; } .examples-heading > p { margin-top: 22px; max-width: 460px; } .example-workspace { grid-template-columns: 1fr; gap: 16px; } .example-input { height: auto; } .prompt-text, .source-code { height: 200px; min-height: 0; max-height: 200px; flex: none; } .examples-footnote { align-items: flex-start; flex-direction: column; gap: 14px; } .examples-footnote-links { justify-content: flex-start; } }
   @media (max-width: 540px) { .example-panel { --diagram-viewport-height: 320px; } .example-description { padding: 18px 0; } .example-description p { font-size: 13px; } .prompt-text { font-size: 12px; } .examples-footnote-links { align-items: flex-start; flex-direction: column; } }
 }

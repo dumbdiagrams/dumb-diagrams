@@ -416,9 +416,10 @@ test('landing page stays small and loads no third-party scripts by default', asy
     }
   }
   // Lenis smooth scrolling and the engine-exhibit sequence load after first paint and are not
-  // counted; the 8.5 KB budget covers the reveal driver and Vite's dynamic-import helper.
+  // counted; the 8.6 KB budget covers the reveal driver, the tab and phone example pager
+  // handlers, and Vite's dynamic-import helper.
   // Analytics builds add the consent controller and Partytown's inline bootstrap.
-  const scriptBudget = analytics ? 12_000 : 8_500;
+  const scriptBudget = analytics ? 12_000 : 8_600;
   assert.ok(scriptBytes < scriptBudget, `initial executable homepage JavaScript under ${scriptBudget} bytes compressed (actual ${scriptBytes} bytes)`);
   assert.ok((await stat(join(dist, 'pagefind/pagefind.js'))).size > 0);
 });
