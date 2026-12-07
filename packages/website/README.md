@@ -7,7 +7,8 @@ search index.
 ## Work locally
 
 ```bash
-pnpm dev:website       # website at http://127.0.0.1:4321; local Studio at http://127.0.0.1:49323
+pnpm dev:website       # website only at http://127.0.0.1:4321
+pnpm dev:all           # website at http://127.0.0.1:4321 + local hosted Studio at http://127.0.0.1:49323
 pnpm check:website     # diagnostics, production build, and site tests
 pnpm preview:website   # production preview at http://127.0.0.1:4321, with local Studio; search only works here
 ```

@@ -30,8 +30,9 @@ The root scripts are ordered around these everyday workflows:
 
 | Workflow | Command |
 | --- | --- |
-| Run local Studio with hot reload | `pnpm dev` |
-| Run the website and local Studio | `pnpm dev:website` |
+| Run local Studio with hot reload | `pnpm dev:studio` (or `pnpm dev`) |
+| Run the website with hot reload | `pnpm dev:website` |
+| Run the website and local hosted Studio | `pnpm dev:all` |
 | Run the built CLI's Studio server | `pnpm build && pnpm dev:cli` |
 | Run all unit and integration tests | `pnpm test` |
 | Run Studio browser tests | `pnpm build && pnpm test:e2e` |

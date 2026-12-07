@@ -6,7 +6,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "predev": "pnpm prepare:assets && node scripts/generate-social-card.mjs",
-    "dev": "node ../../scripts/start-website-dev.mjs",
+    "dev": "astro dev --host 127.0.0.1",
     "prebuild": "pnpm prepare:assets && node scripts/generate-social-card.mjs",
     "build": "astro build && pagefind --site dist --glob 'docs/**/*.html' && node -e \"import('node:fs').then(fs => { for (const f of ['pagefind-ui.js','pagefind-ui.css','pagefind-modular-ui.js','pagefind-modular-ui.css','pagefind-component-ui.js','pagefind-component-ui.css','pagefind-highlight.js']) fs.rmSync('dist/pagefind/' + f, { force: true }); })\" && pnpm --dir ../.. build:studio:hosted",
     "preview": "node ../../scripts/start-website-preview.mjs",

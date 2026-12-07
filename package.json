@@ -8,7 +8,9 @@
   },
   "scripts": {
     "dev": "pnpm --filter @dumb-diagrams/editor dev",
+    "dev:studio": "pnpm --filter @dumb-diagrams/editor dev",
     "dev:website": "pnpm --filter @dumb-diagrams/website dev",
+    "dev:all": "pnpm --filter @dumb-diagrams/website predev && node scripts/start-website-dev.mjs",
     "dev:cli": "node packages/cli/dist/index.js studio",
     "build": "pnpm catalog:generate && pnpm --filter @dumb-diagrams/runtime build && pnpm --filter @dumb-diagrams/editor build && pnpm --filter create-dumb-diagrams exec tsc -p tsconfig.json",
     "build:website": "pnpm --filter @dumb-diagrams/website build",
