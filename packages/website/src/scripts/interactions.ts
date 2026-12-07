@@ -1,3 +1,5 @@
+// The phone menu is a <details> that works without script; its animation module loads right away, off the initial bundle.
+if (document.querySelector("[data-mobile-nav]")) void import("./mobile-nav");
 const copyResets = new WeakMap<HTMLButtonElement, number>();
 const copyLabels = new WeakMap<HTMLButtonElement, string>();
 const MIN_DIAGRAM_ZOOM = 0.25;
@@ -290,6 +292,3 @@ if (docsNavigation) {
 
 const studioUrl = localHosts.has(window.location.hostname) ? `http://127.0.0.1:${localStudioPort}/` : hostedStudioUrl;
 for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-studio-link]")) link.href = studioUrl;
-
-// The phone menu is a <details> that works without script; its close animation loads once the page is idle.
-if (document.querySelector("[data-mobile-nav]")) setTimeout(() => void import("./mobile-nav"), 1200);

@@ -66,18 +66,12 @@ document.querySelectorAll<HTMLDetailsElement>("[data-mobile-nav]").forEach((menu
     document.documentElement.classList.toggle("mobile-nav-open", menu.open);
   });
 
-  // Leaving for another page: let the browser navigate at full speed instead of animating a close
-  // that would compete with the page load. Only same-page links close the menu.
-  panel.querySelectorAll("a").forEach((link) =>
-    link.addEventListener("click", () => {
-      if (link.target !== "_blank" && link.pathname !== location.pathname) return;
-      close();
-    }),
-  );
-  // Back/forward restores the page from cache with the menu as it was left.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted && menu.open) finish(false);
-  });
+  // Other pages navigate at full speed with no close animation; only same-page links close the menu.
+  // Back/forward restores the page from cache, so pageshow resets it.
+  panel
+    .querySelectorAll("a")
+    .forEach((link) => link.addEventListener("click", () => link.pathname === location.pathname && close()));
+  addEventListener("pageshow", (event) => event.persisted && menu.open && finish(false));
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && menu.open) close(true);

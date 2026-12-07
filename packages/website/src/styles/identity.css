@@ -472,7 +472,7 @@ body .site-footer .brand > img { width: 40px; margin-right: 10px; }
 /* Phones: one big primary button first, the two guides as tidy full-width rows beneath it. */
 @media (max-width: 540px) {
   html body .examples-footnote-links { width: 100%; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; margin-top: 4px; }
-  html body .examples-footnote-links .examples-cloud-link { order: -1; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; }
-  html body .examples-footnote-links .examples-cloud-link span { color: var(--orange); font-size: 18px; }
-  html:not(#_) body .examples-footnote-links > a:not(.button) { margin-inline: 0; background: var(--paper-card); display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--paper-card); font-size: 15px; text-decoration: none; }
+  html body .examples-footnote-links .examples-cloud-link { order: -1; box-sizing: border-box; width: 100%; min-width: 0; gap: 12px; white-space: normal; text-align: left; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; }
+  html body .examples-footnote-links .examples-cloud-link span { flex: none; color: var(--orange); font-size: 18px; }
+  html:not(#_) body .examples-footnote-links > a:not(.button) { box-sizing: border-box; margin-inline: 0; background: var(--paper-card); display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--paper-card); font-size: 15px; text-decoration: none; }
 }
