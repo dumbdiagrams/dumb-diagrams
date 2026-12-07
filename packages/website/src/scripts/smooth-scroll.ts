@@ -4,14 +4,17 @@ import type Lenis from "lenis";
 // scrollbars stay native. Off when the visitor prefers reduced motion, and while a modal is
 // open. Lenis loads after first paint so it never counts against the initial script budget.
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+// Touch devices already scroll natively with inertia; Lenis there only adds main-thread work.
+const touch = window.matchMedia("(hover: none), (pointer: coarse)");
 let lenis: Lenis | undefined;
 let loading: Promise<void> | undefined;
 
 async function start() {
-  if (lenis || reduced.matches || document.body.classList.contains("docs-page")) return;
+  if (lenis || reduced.matches || touch.matches || document.body.classList.contains("docs-page")) return;
   loading ??= import("./lenis-setup").then(({ createLenis }) => {
     loading = undefined;
-    if (!reduced.matches && !lenis && !document.body.classList.contains("docs-page")) lenis = createLenis();
+    if (!reduced.matches && !touch.matches && !lenis && !document.body.classList.contains("docs-page"))
+      lenis = createLenis();
   });
   await loading;
 }

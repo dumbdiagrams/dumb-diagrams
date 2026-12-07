@@ -1017,7 +1017,7 @@ body,
   }
 
   .app .floating-panel.drawer-sheet:is(.asset-sheet, .source-sheet, .layers-sheet) {
-    height: min(80svh, calc(100% - var(--studio-chrome-height) - var(--phone-dock-height) - 12px));
+    height: min(50svh, calc(100% - var(--studio-chrome-height) - var(--phone-dock-height) - 12px));
     max-height: none;
   }
 
@@ -1083,4 +1083,28 @@ body,
   .app .modal-body {
     padding: 14px 16px 16px;
   }
+}
+
+.mobile-note { display: none; }
+@media (max-width: 479px) {
+  .mobile-note {
+    position: fixed;
+    top: calc(var(--studio-chrome-height) + 8px);
+    right: 8px;
+    left: 8px;
+    z-index: 16;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .mobile-note p { margin: 0; flex: 1; }
+  .mobile-note button { flex: none; min-height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: var(--accent); font-weight: 700; }
 }

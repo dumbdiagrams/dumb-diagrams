@@ -165,6 +165,7 @@ import { viewportAtFullSize, visibleCanvasRect } from "./interactions/visible-ca
 import { useUndoOffer } from "./state/use-undo-offer";
 import { rootInsertionPoint } from "./state/insertion-point";
 import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
+import { MobileNote } from "./ui/MobileNote";
 import "./styles.css";
 
 initTheme();
@@ -509,7 +510,11 @@ function App() {
     if (message !== null) setToastNonce((current) => current + 1);
     setToastMessage(message);
   };
-  const showDragHint = () => setToast("Drag it onto the canvas to add it");
+  // Touch screens cannot drag out of the drawer; every card has an Add button instead.
+  const showDragHint = () => {
+    if (!window.matchMedia("(pointer: coarse), (max-width: 520px)").matches)
+      setToast("Drag it onto the canvas to add it");
+  };
 
   const documentCommands = useDocumentCommands({
     source,
@@ -2106,6 +2111,7 @@ function App() {
 
   return (
     <div className="app" aria-busy={!workspaceReady || Boolean(operation)}>
+      <MobileNote />
       <section className="canvas-pane">
         <CanvasStage
           id="diagram-canvas"

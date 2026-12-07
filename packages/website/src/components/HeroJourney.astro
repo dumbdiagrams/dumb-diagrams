@@ -116,7 +116,7 @@ const previewHeight = Number(dimensions[2]);
           </div>
           <div class="studio-canvas">
             <div class="studio-artboard"><img class="studio-diagram" data-studio-diagram src={url('diagrams/aws-medium-factory-iot-telemetry-preview.svg')} width={previewWidth} height={previewHeight} loading="lazy" alt="Rendered AWS factory IoT telemetry diagram" /></div>
-            <div class="studio-zoom"><button type="button" data-act="zoom-out" aria-label="Zoom out"><JourneyIcon name="minus" size={14} /></button><span class="studio-zoom-readout">100%</span><button type="button" data-act="zoom-in" aria-label="Zoom in"><JourneyIcon name="plus" size={14} /></button><button type="button" class="studio-zoom-fit" data-act="zoom-fit" aria-label="Fit to screen"><JourneyIcon name="fit" size={14} /></button></div>
+            <div class="studio-zoom"><button type="button" class="studio-zoom-move" data-act="move" aria-pressed="false" aria-label="Move diagram with one finger"><JourneyIcon name="move" size={14} /></button><button type="button" data-act="zoom-out" aria-label="Zoom out"><JourneyIcon name="minus" size={14} /></button><span class="studio-zoom-readout">100%</span><button type="button" data-act="zoom-in" aria-label="Zoom in"><JourneyIcon name="plus" size={14} /></button><button type="button" class="studio-zoom-fit" data-act="zoom-fit" aria-label="Fit to screen"><JourneyIcon name="fit" size={14} /></button></div>
           </div>
         </div>
       </div>

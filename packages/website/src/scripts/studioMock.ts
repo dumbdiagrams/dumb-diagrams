@@ -78,6 +78,7 @@ export function mountStudioMock(root: HTMLElement) {
   // Phones open zoomed in on the start of the flow so labels are legible.
   const phone = window.matchMedia("(max-width: 540px)");
   let userZoomed = false;
+  let moveMode = false;
   let pan = { x: 0, y: 0 };
   let placed = 0;
   let toastTimer = 0;
@@ -107,7 +108,7 @@ export function mountStudioMock(root: HTMLElement) {
     artboard.style.scale = String(zoom);
     readout.textContent = `${Math.round(zoom * 100)}%`;
     // Page scrolling keeps the finger until the visitor zooms on purpose.
-    canvas.classList.toggle("is-zoomed", zoom > 1 && userZoomed);
+    canvas.classList.toggle("is-zoomed", moveMode || (zoom > 1 && userZoomed));
   }
 
   function setZoom(value: number) {
@@ -118,6 +119,8 @@ export function mountStudioMock(root: HTMLElement) {
   function fit() {
     pan = { x: 0, y: 0 };
     userZoomed = false;
+    moveMode = false;
+    root.querySelector('[data-act="move"]')?.setAttribute("aria-pressed", "false");
     setZoom(phone.matches ? 2 : 1);
   }
 
@@ -481,6 +484,12 @@ export function mountStudioMock(root: HTMLElement) {
       setZoom(zoom - 0.25);
     },
     "zoom-fit": fit,
+    move(self) {
+      moveMode = self.getAttribute("aria-pressed") !== "true";
+      self.setAttribute("aria-pressed", String(moveMode));
+      applyView();
+      say(moveMode ? "Drag the canvas to move around." : "Move off. Dragging scrolls the page.");
+    },
     tab: () => say("Tabs switch diagrams in the real Studio.", true),
     "new-tab": () => say("New diagrams start in the real Studio.", true),
   };

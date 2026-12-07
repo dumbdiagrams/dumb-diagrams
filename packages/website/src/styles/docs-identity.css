@@ -166,11 +166,12 @@
     body .docs-layout { grid-template-columns: 1fr; gap: 0; }
     body .docs-topbar { flex-direction: column; align-items: stretch; height: auto; padding: 14px 0; gap: 12px; }
     body .docs-topbar nav { flex-wrap: wrap; gap: 4px 8px; font-size: 13px; }
-    body .docs-sidebar { padding: 20px 0 0; }
+    body .docs-sidebar { position: static; max-height: none; overflow: visible; overscroll-behavior: auto; padding: 20px 0 0; }
     body .docs-navigation { border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-card); }
     body .docs-navigation > summary { height: 48px; padding: 0 14px; font-size: 14px; font-weight: 700; color: var(--ink); }
-    body .docs-navigation > nav { padding: 14px 2px; border-top: 1px solid var(--rule); }
-    body .nav-group a { font-size: 13.5px; }
+    body .docs-navigation > nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px 12px; padding: 16px 12px; border-top: 1px solid var(--rule); }
+    body .nav-group h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-soft); }
+    body .nav-group a { padding: 6px 8px; margin-inline: -8px; font-size: 13.5px; }
     body .search-trigger { width: 100%; font-size: 14px; }
     body .prose pre { font-size: 12px; }
     body .prose .diagram-source-editor pre { font-size: 11.5px; }

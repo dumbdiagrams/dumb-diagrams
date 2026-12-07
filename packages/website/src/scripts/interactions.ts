@@ -249,6 +249,36 @@ document.querySelectorAll<HTMLElement>("[data-diagram-preview]").forEach((previe
     zoom = 1;
     update();
   });
+  // Touch: one finger pans through native scrolling; two fingers pinch to zoom.
+  const touches = new Map<number, PointerEvent>();
+  let pinch = 0;
+  const gap = () => {
+    const [a, b] = [...touches.values()];
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  };
+  viewport.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    touches.set(event.pointerId, event);
+    if (touches.size === 2) pinch = gap();
+  });
+  viewport.addEventListener("pointermove", (event) => {
+    if (!touches.has(event.pointerId)) return;
+    touches.set(event.pointerId, event);
+    if (touches.size !== 2 || !pinch) return;
+    const next = gap();
+    zoom = Math.min(MAX_DIAGRAM_ZOOM, Math.max(MIN_DIAGRAM_ZOOM, zoom * (next / pinch)));
+    pinch = next;
+    viewport.style.setProperty("--diagram-zoom", String(zoom));
+    fit.textContent = `${Math.round(zoom * 100)}%`;
+    zoomOut.disabled = zoom <= MIN_DIAGRAM_ZOOM;
+    zoomIn.disabled = zoom >= MAX_DIAGRAM_ZOOM;
+  });
+  for (const type of ["pointerup", "pointercancel"]) {
+    viewport.addEventListener(type, (event) => {
+      touches.delete((event as PointerEvent).pointerId);
+      pinch = 0;
+    });
+  }
   image.addEventListener("load", center);
   preview.addEventListener("preview:visible", center);
   update();

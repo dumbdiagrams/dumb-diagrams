@@ -278,11 +278,11 @@
     body .mobile-nav[open]:not([data-closing]) > summary { border-color: rgba(255,255,255,.28); background: transparent; color: #fff; }
     body .mobile-nav__icon, body .mobile-nav__icon::before, body .mobile-nav__icon::after { display: block; width: 16px; height: 1.75px; border-radius: 2px; background: currentColor; content: ""; }
     body .mobile-nav__icon { position: relative; transition: background-color .15s ease .1s; }
-    body .mobile-nav__icon::before, body .mobile-nav__icon::after { position: absolute; left: 0; transition: top .2s ease .15s, transform .25s var(--motion-ease); }
-    body .mobile-nav__icon::before { top: -5px; }
-    body .mobile-nav__icon::after { top: 5px; }
+    body .mobile-nav__icon::before, body .mobile-nav__icon::after { position: absolute; left: 0; transition: transform .25s var(--motion-ease) .15s; }
+    body .mobile-nav__icon::before { top: 0; transform: translateY(-5px); }
+    body .mobile-nav__icon::after { top: 0; transform: translateY(5px); }
     body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon { background: transparent; transition-delay: 0s; }
-    body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::before, body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::after { top: 0; transition: top .2s ease, transform .3s var(--motion-ease) .18s; }
+    body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::before, body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::after { transition: transform .3s var(--motion-ease) .18s; }
     body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::before { transform: rotate(45deg); }
     body .mobile-nav[open]:not([data-closing]) .mobile-nav__icon::after { transform: rotate(-45deg); }
     /* The logo rides above the sheet in white while it is open. */
@@ -291,7 +291,7 @@
     body .site-header:has(.mobile-nav[open]:not([data-closing])) .brand .dd-wordmark { --brand-wordmark-color: #fff; }
 
     /* Full-screen sheet: grows out of the toggle as a circle and folds back into it. */
-    body .mobile-nav__sheet { --origin: calc(100% - 42px) 36px; position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 112px 24px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--ink); color: #fff; }
+    body .mobile-nav__sheet { --origin: calc(100% - 42px) 36px; position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 112px 24px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--ink); color: #fff; will-change: clip-path; }
     body .mobile-nav__sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); pointer-events: none; }
     body .mobile-nav[open] .mobile-nav__sheet { animation: mobile-nav-in .6s cubic-bezier(.76, 0, .24, 1) both; }
     body .mobile-nav[data-closing] .mobile-nav__sheet { animation: mobile-nav-out .42s cubic-bezier(.6, 0, .3, 1) .06s both; }
@@ -451,7 +451,7 @@
 @keyframes mobile-nav-in { from { clip-path: circle(22px at var(--origin)); } to { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } }
 @keyframes mobile-nav-out { from { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } 75% { opacity: 1; } to { clip-path: circle(22px at var(--origin)); opacity: 0; visibility: hidden; } }
 @keyframes mobile-nav-item { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
-@keyframes mobile-nav-item-out { to { opacity: 0; transform: translateY(-14px); filter: blur(2px); } }
+@keyframes mobile-nav-item-out { to { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) {
   body .mobile-nav .mobile-nav__sheet, body .mobile-nav :is(nav > a, .mobile-nav__foot) { animation: none !important; }
 }

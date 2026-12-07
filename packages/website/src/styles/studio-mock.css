@@ -127,3 +127,10 @@
   }
   @media (prefers-reduced-motion: reduce) { .studio-item, .studio-drawer, .studio-menu { animation: none; } .studio-toast { transition: none; } }
 }
+@layer pages {
+  .studio-zoom-move { display: none !important; }
+  @media (hover: none), (pointer: coarse) {
+    .studio-zoom-move { display: grid !important; margin-right: 4px; }
+    .studio-zoom-move[aria-pressed="true"] { background: #f0531e; color: #fff; }
+  }
+}
