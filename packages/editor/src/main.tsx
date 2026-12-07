@@ -2550,6 +2550,9 @@ function App() {
             if (next !== "connector") setPendingPort(null);
           }}
         />
+        {isLeftDrawerTool(tool) && (
+          <div className="sheet-scrim" aria-hidden="true" onClick={() => requestLeftDrawerClose(tool)} />
+        )}
 
         {(tool === "note" || closingLeftDrawer === "note") && (
           <FloatingPanel

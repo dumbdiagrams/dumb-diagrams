@@ -75,6 +75,9 @@ export function mountStudioMock(root: HTMLElement) {
 
   let openTool = "";
   let zoom = 1;
+  // Phones open zoomed in on the start of the flow so labels are legible.
+  const phone = window.matchMedia("(max-width: 540px)");
+  let userZoomed = false;
   let pan = { x: 0, y: 0 };
   let placed = 0;
   let toastTimer = 0;
@@ -103,7 +106,8 @@ export function mountStudioMock(root: HTMLElement) {
     artboard.style.translate = `${pan.x}px ${pan.y}px`;
     artboard.style.scale = String(zoom);
     readout.textContent = `${Math.round(zoom * 100)}%`;
-    canvas.classList.toggle("is-zoomed", zoom > 1);
+    // Page scrolling keeps the finger until the visitor zooms on purpose.
+    canvas.classList.toggle("is-zoomed", zoom > 1 && userZoomed);
   }
 
   function setZoom(value: number) {
@@ -113,7 +117,8 @@ export function mountStudioMock(root: HTMLElement) {
 
   function fit() {
     pan = { x: 0, y: 0 };
-    setZoom(1);
+    userZoomed = false;
+    setZoom(phone.matches ? 2 : 1);
   }
 
   function drag(handle: HTMLElement, event: PointerEvent, move: (dx: number, dy: number) => void) {
@@ -135,7 +140,7 @@ export function mountStudioMock(root: HTMLElement) {
     // Pointer capture would swallow node clicks, so drags only start on empty canvas.
     if (event.button !== 0 || target.closest('button, .studio-item, g[id^="res-"]')) return;
     // A finger on the unzoomed canvas should keep scrolling the page.
-    if (event.pointerType === "touch" && zoom <= 1) return;
+    if (event.pointerType === "touch" && !canvas.classList.contains("is-zoomed")) return;
     const start = { ...pan };
     drag(canvas, event, (dx, dy) => {
       pan = { x: start.x + dx, y: start.y + dy };
@@ -467,8 +472,14 @@ export function mountStudioMock(root: HTMLElement) {
       root.dataset.studioTheme = dark ? "dark" : "light";
       self.setAttribute("aria-pressed", String(dark));
     },
-    "zoom-in": () => setZoom(zoom + 0.25),
-    "zoom-out": () => setZoom(zoom - 0.25),
+    "zoom-in": () => {
+      userZoomed = true;
+      setZoom(zoom + 0.25);
+    },
+    "zoom-out": () => {
+      userZoomed = true;
+      setZoom(zoom - 0.25);
+    },
     "zoom-fit": fit,
     tab: () => say("Tabs switch diagrams in the real Studio.", true),
     "new-tab": () => say("New diagrams start in the real Studio.", true),
@@ -491,6 +502,7 @@ export function mountStudioMock(root: HTMLElement) {
     } else closeDrawer();
   });
 
+  fit();
   return {
     reset() {
       closeDrawer();

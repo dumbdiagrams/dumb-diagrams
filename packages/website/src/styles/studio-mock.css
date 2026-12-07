@@ -17,6 +17,8 @@
   .studio-canvas.is-zoomed { touch-action: none; }
   .studio-zoom { z-index: 2; cursor: default; }
   .studio-artboard { position: relative; }
+  /* Phones open at 200% (studioMock.ts); anchoring left keeps the start of the flow in view. */
+  @media (max-width: 540px) { .studio-artboard { transform-origin: 0 50%; } }
   .studio-diagram g[id^="res-"] { cursor: pointer; transition: opacity .2s ease, filter .2s ease; }
   .studio-diagram g[id^="res-"]:hover, .studio-diagram g.is-picked { filter: drop-shadow(0 0 7px #f7982c); }
   .studio-diagram g.is-off { visibility: hidden; }

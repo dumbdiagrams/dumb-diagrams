@@ -92,6 +92,18 @@ export function defaultViewportForContent(
   };
 }
 
+/** Matches the portrait-phone block in styles/responsive.css. */
+const PHONE_LAYOUT_QUERY = "(max-width: 479px)";
+
+/** Centroid of the active touches, plus the spread of the first two for pinch zoom. */
+function touchSpread(points: Iterable<Point>): Point & { distance: number } {
+  const list = [...points];
+  const x = list.reduce((sum, point) => sum + point.x, 0) / list.length;
+  const y = list.reduce((sum, point) => sum + point.y, 0) / list.length;
+  const [a, b] = list;
+  return { x, y, distance: a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 };
+}
+
 /** Whether the wheel target or an ancestor can still scroll toward `deltaX`. */
 function canScrollSideways(target: EventTarget | null, deltaX: number): boolean {
   for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
@@ -429,6 +441,65 @@ export function CanvasStage({
           document.activeElement.blur();
       }}
       onPointerDown={(e) => {
+        // Phones have no room for marquee selection: one finger pans the canvas and two pinch-zoom it.
+        if (
+          e.pointerType === "touch" &&
+          window.matchMedia(PHONE_LAYOUT_QUERY).matches &&
+          !(e.target as Element).closest("[data-interactive]")
+        ) {
+          e.preventDefault();
+          cancelWheelMotion();
+          const rect = e.currentTarget.getBoundingClientRect();
+          const points = new Map<number, Point>([[e.pointerId, { x: e.clientX, y: e.clientY }]]);
+          let origin = viewportRef.current;
+          let start = touchSpread(points.values());
+          const reanchor = () => {
+            origin = viewportRef.current;
+            start = touchSpread(points.values());
+          };
+          const add = (ev: PointerEvent) => {
+            if (ev.pointerType !== "touch") return;
+            // A second finger joins the gesture even when it lands on a diagram item.
+            ev.preventDefault();
+            ev.stopPropagation();
+            points.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            reanchor();
+          };
+          const move = (ev: PointerEvent) => {
+            if (!points.has(ev.pointerId)) return;
+            points.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            const now = touchSpread(points.values());
+            if (Math.hypot(now.x - start.x, now.y - start.y) < 1 && now.distance === start.distance) return;
+            setPanning(true);
+            interactivePointerRef.current = true;
+            const zoom =
+              start.distance && now.distance ? clampZoom((origin.zoom * now.distance) / start.distance) : origin.zoom;
+            const worldX = (start.x - rect.left - origin.panX) / origin.zoom;
+            const worldY = (start.y - rect.top - origin.panY) / origin.zoom;
+            previewViewportChange(
+              { zoom, panX: now.x - rect.left - worldX * zoom, panY: now.y - rect.top - worldY * zoom },
+              { userInitiated: true },
+            );
+          };
+          const end = (ev: PointerEvent) => {
+            if (!points.delete(ev.pointerId)) return;
+            if (points.size) {
+              reanchor();
+              return;
+            }
+            flushViewportChange();
+            setPanning(false);
+            window.removeEventListener("pointerdown", add, true);
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", end);
+            window.removeEventListener("pointercancel", end);
+          };
+          window.addEventListener("pointerdown", add, true);
+          window.addEventListener("pointermove", move);
+          window.addEventListener("pointerup", end);
+          window.addEventListener("pointercancel", end);
+          return;
+        }
         const shouldPan = e.button === 1 || (e.button === 0 && spaceRef.current);
         if (shouldPan) {
           if (e.button === 0 && (e.target as Element).closest("[data-interactive]")) return;

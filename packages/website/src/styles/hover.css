@@ -81,6 +81,8 @@ html:not(#_) .journey-next-arrow { transition: background-color .25s ease, color
 html:not(#_) .journey-stage-nav button:is(:hover, :focus-visible):not([aria-selected='true']) { color: var(--brand-navy); }
 html:not(#_) .journey-stage-nav button:is(:hover, :focus-visible):not([aria-selected='true']) .journey-stage-track { background: color-mix(in srgb, var(--hover-fill) 55%, var(--rule, #e0d9ce)); }
 html:not(#_) .example-tabs button:is(:hover, :focus-visible):not([aria-selected='true']) { color: var(--brand-navy); box-shadow: inset 0 2px color-mix(in srgb, var(--hover-fill) 55%, var(--rule, #e0d9ce)); }
+/* Phones stack the example tabs, so the track runs down the left edge. */
+@media (max-width: 540px) { html:not(#_) .example-tabs button:is(:hover, :focus-visible):not([aria-selected='true']) { box-shadow: inset 2px 0 color-mix(in srgb, var(--hover-fill) 55%, var(--rule, #e0d9ce)); } }
 html:not(#_) :is(.journey-stage-nav, .example-tabs) button:focus-visible { outline-offset: 4px; }
 
 /* ---------- Bare text tabs and header links: sliding underline ---------- */

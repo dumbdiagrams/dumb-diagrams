@@ -877,3 +877,210 @@ body,
 .app .workspace-tab-number {
   margin-right: auto;
 }
+
+.app .sheet-scrim {
+  display: none;
+}
+
+/* Portrait phones: the tool rail becomes a bottom tab bar and every panel and
+ * dialog opens as a bottom sheet above it. The split-screen layout above stays
+ * in charge from 480px up. Keep in sync with PHONE_LAYOUT_QUERY in CanvasStage. */
+@media (max-width: 479px) {
+  :root {
+    --phone-dock-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+
+  @keyframes drawer-in-left {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes drawer-in-right {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes drawer-out-left {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .app .tool-dock {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--phone-dock-height);
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    overflow: visible;
+    border-top: 1px solid var(--line);
+    border-right: 0;
+    z-index: 16;
+  }
+
+  .app .tool-dock button {
+    width: auto;
+    max-width: 60px;
+    height: 48px;
+    flex: 1 1 0;
+  }
+
+  .app .tool-dock button:nth-child(5) {
+    margin-bottom: 0;
+  }
+
+  .app .tool-dock button:nth-child(5)::after {
+    top: 10px;
+    right: -3px;
+    bottom: 10px;
+    left: auto;
+    width: 1px;
+    height: auto;
+  }
+
+  .app :is(.tool-dock .tool-key, .top-menu-item kbd, .top-menu-item .keycaps, .command-list kbd) {
+    display: none;
+  }
+
+  .app .status-capsule {
+    right: 8px;
+    bottom: calc(var(--phone-dock-height) + 8px);
+  }
+
+  .app .privacy-footer {
+    left: 12px;
+    bottom: calc(var(--phone-dock-height) + 20px);
+    max-width: calc(100vw - 210px);
+  }
+
+  .app .privacy-footer :is(.privacy-footer-brand, .privacy-footer-divider:last-of-type) {
+    display: none;
+  }
+
+  /* Sheets own the bottom of the screen, so feedback appears under the toolbar. */
+  body .app .toast {
+    top: calc(var(--studio-chrome-height) + 8px);
+    bottom: auto;
+    max-width: calc(100vw - 24px);
+  }
+
+  .app .floating-topbar :is(.icon-button, .document-name-edit, .topbar-center button) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* One bottom sheet at a time, docked above the tab bar. */
+  .app .floating-panel.drawer-sheet:not(.edge-sheet),
+  .app .floating-panel.drawer-sheet.edge-sheet,
+  .app .floating-panel.inspector-sheet,
+  .app .floating-panel.edge-sheet {
+    top: auto !important;
+    right: 0 !important;
+    bottom: var(--phone-dock-height) !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    max-height: min(52svh, calc(100% - var(--studio-chrome-height) - var(--phone-dock-height) - 12px));
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+    box-shadow: 0 -12px 32px color-mix(in srgb, var(--ink) 14%, transparent);
+    z-index: 17;
+  }
+
+  .app .floating-panel.drawer-sheet:is(.asset-sheet, .source-sheet, .layers-sheet) {
+    height: min(80svh, calc(100% - var(--studio-chrome-height) - var(--phone-dock-height) - 12px));
+    max-height: none;
+  }
+
+  .app .floating-panel .floating-panel-body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app .floating-panel-header {
+    position: relative;
+    padding-top: 20px;
+  }
+
+  .app .floating-panel-header::before {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+    content: "";
+    transform: translateX(-50%);
+  }
+
+  .app .floating-panel-header .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .app .sheet-scrim {
+    position: absolute;
+    z-index: 16;
+    inset: var(--studio-chrome-height) 0 var(--phone-dock-height);
+    display: block;
+    background: color-mix(in srgb, #112d51 22%, transparent);
+  }
+
+  .app .modal-backdrop {
+    place-items: end stretch;
+    padding: 0;
+  }
+
+  .app .modal-dialog {
+    width: 100% !important;
+    max-width: none;
+    max-height: 92svh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-bottom: 0;
+    border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+  }
+
+  .app .modal-header {
+    padding: 16px 12px 12px 18px;
+  }
+
+  .app .modal-header .icon-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .app .modal-body {
+    padding: 14px 16px 16px;
+  }
+}
