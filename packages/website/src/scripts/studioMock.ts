@@ -488,7 +488,6 @@ export function mountStudioMock(root: HTMLElement) {
       moveMode = self.getAttribute("aria-pressed") !== "true";
       self.setAttribute("aria-pressed", String(moveMode));
       applyView();
-      say(moveMode ? "Drag the canvas to move around." : "Move off. Dragging scrolls the page.");
     },
     tab: () => say("Tabs switch diagrams in the real Studio.", true),
     "new-tab": () => say("New diagrams start in the real Studio.", true),

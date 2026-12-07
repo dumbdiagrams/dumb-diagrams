@@ -291,10 +291,16 @@
     body .site-header:has(.mobile-nav[open]:not([data-closing])) .brand .dd-wordmark { --brand-wordmark-color: #fff; }
 
     /* Full-screen sheet: grows out of the toggle as a circle and folds back into it. */
-    body .mobile-nav__sheet { --origin: calc(100% - 42px) 36px; position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 112px 24px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; background: var(--ink); color: #fff; will-change: clip-path; }
-    body .mobile-nav__sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); mask-image: radial-gradient(circle at 100% 0, #000, transparent 70%); pointer-events: none; }
-    body .mobile-nav[open] .mobile-nav__sheet { animation: mobile-nav-in .6s cubic-bezier(.76, 0, .24, 1) both; }
-    body .mobile-nav[data-closing] .mobile-nav__sheet { animation: mobile-nav-out .42s cubic-bezier(.6, 0, .3, 1) .06s both; }
+    body .mobile-nav__sheet { --origin: calc(100% - 42px) 36px; position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 112px 24px max(28px, env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; color: #fff; }
+    /* The backdrop is a circle scaled from the toggle: transform and opacity only, so it runs on the compositor. */
+    body .mobile-nav__sheet::after { content: ""; position: fixed; z-index: -2; left: calc(var(--ox, 0px) - var(--reach, 150vmax)); top: calc(var(--oy, 0px) - var(--reach, 150vmax)); width: calc(var(--reach, 150vmax) * 2); height: calc(var(--reach, 150vmax) * 2); border-radius: 50%; background: var(--ink); pointer-events: none; will-change: transform; }
+    body .mobile-nav__sheet::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(circle at 100% 0, transparent, var(--ink) 70%), linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 100% 100%, 48px 48px, 48px 48px; pointer-events: none; }
+    body .mobile-nav[open] .mobile-nav__sheet::after { animation: mobile-nav-in .55s cubic-bezier(.22, 1, .36, 1) both; }
+    body .mobile-nav[open] .mobile-nav__sheet::before { animation: mobile-nav-fade .4s ease .1s both; }
+    body .mobile-nav[data-closing] .mobile-nav__sheet::after { animation: mobile-nav-out .36s cubic-bezier(.5, 0, .75, 0) .1s both; }
+    body .mobile-nav[data-closing] .mobile-nav__sheet::before { animation: mobile-nav-fade-out .2s ease both; }
+    /* Only here to report animationend to the script once the whole close has played. */
+    body .mobile-nav[data-closing] .mobile-nav__sheet { animation: mobile-nav-done .46s linear both; }
     body .mobile-nav nav { position: static; display: flex; flex-direction: column; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
     body .mobile-nav nav > a { display: flex; align-items: baseline; gap: 14px; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,.12); font-size: clamp(32px, 10vw, 40px); font-weight: 560; line-height: 1.05; letter-spacing: -.045em; color: #fff; transition: color .2s ease; }
     body .mobile-nav nav > a:first-child { border-top: 1px solid rgba(255,255,255,.12); }
@@ -448,10 +454,17 @@
 }
 
 /* --reach is the distance from the toggle to the far corner, so the edge is moving for the whole animation. */
-@keyframes mobile-nav-in { from { clip-path: circle(22px at var(--origin)); } to { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } }
-@keyframes mobile-nav-out { from { clip-path: circle(var(--reach, 150vmax) at var(--origin)); } 75% { opacity: 1; } to { clip-path: circle(22px at var(--origin)); opacity: 0; visibility: hidden; } }
+@keyframes mobile-nav-in { from { transform: scale(var(--s0, .05)); } to { transform: none; } }
+@keyframes mobile-nav-out { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: scale(var(--s0, .05)); opacity: 0; } }
+@keyframes mobile-nav-fade { from { opacity: 0; } }
+@keyframes mobile-nav-fade-out { to { opacity: 0; } }
+@keyframes mobile-nav-done { to { opacity: 1; } }
 @keyframes mobile-nav-item { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes mobile-nav-item-out { to { opacity: 0; transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) {
-  body .mobile-nav .mobile-nav__sheet, body .mobile-nav :is(nav > a, .mobile-nav__foot) { animation: none !important; }
+  body .mobile-nav .mobile-nav__sheet, body .mobile-nav .mobile-nav__sheet::before, body .mobile-nav .mobile-nav__sheet::after, body .mobile-nav :is(nav > a, .mobile-nav__foot) { animation: none !important; }
 }
+
+/* Footer logo: a touch smaller than the header's, same on desktop and phones. */
+body .site-footer .brand > img { width: 40px; margin-right: 10px; }
+@media (max-width: 540px) { body .site-footer .brand > img { width: 36px; margin-right: 8px; } }
