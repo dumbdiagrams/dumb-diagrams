@@ -397,10 +397,11 @@ test('landing page stays small and loads no third-party scripts by default', asy
   // The homepage includes three curated prompt/source pairs plus the canonical
   // hero journey's compact agent and Studio views, with inline provider and
   // journey icons. The manual Studio section and its preview markup add
-  // about 300 bytes compressed. The preview media loads separately.
+  // about 300 bytes compressed. The preview media loads separately. The footer
+  // logo and the touch-only "Move" control add about 150 bytes more.
   const { measurementId, cloudflareToken } = analyticsConfig();
   const analytics = Boolean(measurementId || cloudflareToken);
-  const htmlBudget = analytics ? 22_850 : 20_350;
+  const htmlBudget = analytics ? 23_000 : 20_350;
   assert.ok(gzipSync(html).byteLength < htmlBudget, `homepage HTML under ${htmlBudget} bytes compressed`);
   let scriptBytes = 0;
   for (const [, attributes, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
