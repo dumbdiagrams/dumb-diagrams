@@ -50,13 +50,14 @@ document.querySelectorAll<HTMLDetailsElement>("[data-mobile-nav]").forEach((menu
     const box = toggle.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
-    panel.style.setProperty("--origin", `${x}px ${y}px`);
-    panel.style.setProperty(
-      "--reach",
-      `${Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)))}px`,
-    );
+    const reach = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+    panel.style.setProperty("--ox", `${x}px`);
+    panel.style.setProperty("--oy", `${y}px`);
+    panel.style.setProperty("--reach", `${reach}px`);
+    panel.style.setProperty("--s0", String(22 / reach));
   };
   toggle.addEventListener("pointerdown", measure);
+  window.addEventListener("resize", () => menu.open && measure(), { passive: true });
   toggle.addEventListener("keydown", measure);
 
   menu.addEventListener("toggle", () => {
@@ -65,7 +66,12 @@ document.querySelectorAll<HTMLDetailsElement>("[data-mobile-nav]").forEach((menu
     document.documentElement.classList.toggle("mobile-nav-open", menu.open);
   });
 
-  panel.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => close()));
+  // Other pages navigate at full speed with no close animation; only same-page links close the menu.
+  // Back/forward restores the page from cache, so pageshow resets it.
+  panel
+    .querySelectorAll("a")
+    .forEach((link) => link.addEventListener("click", () => link.pathname === location.pathname && close()));
+  addEventListener("pageshow", (event) => event.persisted && menu.open && finish(false));
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && menu.open) close(true);

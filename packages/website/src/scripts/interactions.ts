@@ -1,5 +1,5 @@
-import "./mobile-nav";
-
+// The phone menu is a <details> that works without script; its animation module loads right away, off the initial bundle.
+if (document.querySelector("[data-mobile-nav]")) void import("./mobile-nav");
 const copyResets = new WeakMap<HTMLButtonElement, number>();
 const copyLabels = new WeakMap<HTMLButtonElement, string>();
 const MIN_DIAGRAM_ZOOM = 0.25;
@@ -119,7 +119,7 @@ document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((tablist) => {
       exitTimer = window.setTimeout(() => {
         exitingPanel?.removeAttribute("data-exiting");
         exitingPanel = null;
-      }, 200);
+      }, 780);
     }
     // Reveal an offscreen mobile tab without scrolling the whole page.
     const listBounds = tablist.getBoundingClientRect();
@@ -141,6 +141,15 @@ document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((tablist) => {
       tabs[next].focus({ preventScroll: true });
     });
   });
+  // Phone pager under each example: switch, then bring the picker back into view.
+  if (exampleTabs)
+    document.querySelectorAll<HTMLElement>("[data-example-go]").forEach((button, index) =>
+      button.addEventListener("click", () => {
+        const next = tabs[(index + 1) % tabs.length];
+        select(next);
+        next.focus({ preventScroll: true });
+      }),
+    );
 });
 
 const codeLabels: Record<string, string> = {
@@ -240,6 +249,21 @@ document.querySelectorAll<HTMLElement>("[data-diagram-preview]").forEach((previe
     zoom = 1;
     update();
   });
+  // Touch: one finger pans through native scrolling; two fingers pinch to zoom (loaded on demand).
+  if (matchMedia("(pointer: coarse)").matches)
+    void import("./pinch-zoom").then(({ pinchZoom }) =>
+      pinchZoom(
+        viewport,
+        () => zoom,
+        (next) => {
+          zoom = Math.min(MAX_DIAGRAM_ZOOM, Math.max(MIN_DIAGRAM_ZOOM, next));
+          viewport.style.setProperty("--diagram-zoom", String(zoom));
+          fit.textContent = `${Math.round(zoom * 100)}%`;
+          zoomOut.disabled = zoom <= MIN_DIAGRAM_ZOOM;
+          zoomIn.disabled = zoom >= MAX_DIAGRAM_ZOOM;
+        },
+      ),
+    );
   image.addEventListener("load", center);
   preview.addEventListener("preview:visible", center);
   update();

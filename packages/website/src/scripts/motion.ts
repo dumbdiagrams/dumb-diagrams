@@ -79,6 +79,8 @@ if (terminal) {
   let running = false;
   let userPaused = false;
   let inView = !("IntersectionObserver" in window);
+  // Hold the first frame until the page has loaded and gone idle, so hydration never lands mid-typing.
+  let ready = document.readyState === "complete";
 
   function stopFrame() {
     cancelAnimationFrame(frame);
@@ -99,7 +101,8 @@ if (terminal) {
   }
   function tick(time: number) {
     if (!running || userPaused || document.hidden) return;
-    if (previousTime !== null) elapsed += time - previousTime;
+    // A long frame must not fast-forward the script into a burst of rows.
+    if (previousTime !== null) elapsed += Math.min(time - previousTime, 50);
     previousTime = time;
     const nextCommand = fullCommand.slice(0, Math.floor(Math.min(1, elapsed / 700) * fullCommand.length));
     if (command.textContent !== nextCommand) command.textContent = nextCommand;
@@ -118,7 +121,7 @@ if (terminal) {
     stopFrame();
     pause.textContent = userPaused ? "Resume" : "Pause";
     pause.setAttribute("aria-label", `${userPaused ? "Resume" : "Pause"} terminal animation`);
-    if (running && !userPaused && !document.hidden && inView) frame = requestAnimationFrame(tick);
+    if (running && !userPaused && !document.hidden && inView && ready) frame = requestAnimationFrame(tick);
   }
   function play() {
     finish(true);
@@ -160,6 +163,17 @@ if (terminal) {
   document.addEventListener("visibilitychange", syncPlayback);
   reduced.addEventListener("change", preferenceChanged);
   preferenceChanged();
+  if (!ready) {
+    const go = () => {
+      ready = true;
+      syncPlayback();
+    };
+    window.addEventListener(
+      "load",
+      () => ("requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 600 }) : setTimeout(go, 100)),
+      { once: true },
+    );
+  }
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(
       ([entry]) => {

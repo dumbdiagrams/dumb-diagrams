@@ -32,7 +32,7 @@ const readyAt = rest.findIndex(line => line.includes('Project ready'));
   .terminal-controls button { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: #a6b4c5; font: 650 12px var(--sans); transition: background-color 160ms ease, color 160ms ease; }
   .terminal-controls [data-terminal-pause] { min-width: 6ch; }
   .terminal :global(.mac-titlebar), .terminal-caption { flex-shrink: 0; }
-  .terminal-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #2a3f5a #0a1626; scrollbar-width: thin; }
+  .terminal-viewport { contain: layout paint; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #2a3f5a #0a1626; scrollbar-width: thin; }
   .terminal-log { padding: 22px 24px; font: 11px/1.75 var(--mono); color: #dfe6ee; }
   .terminal-command { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 9px; min-height: 20px; margin-bottom: 16px; }
   .shell-prompt { color: #8ea2b8; }

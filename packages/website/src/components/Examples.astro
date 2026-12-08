@@ -53,6 +53,7 @@ const examples = loadLandingExamples().map(example => {
       </div>
       <DiagramViewer id={example.id} title={example.title} description={example.description} src={url(`diagrams/${example.id}-preview.svg`)} downloadSrc={url(`diagrams/${example.id}.svg`)} width={example.previewWidth} height={example.previewHeight} loading={index === 0 ? 'eager' : 'lazy'} />
     </div>
+    {(() => { const next = examples[(index + 1) % examples.length]; return <button type="button" class="example-pager" data-example-go><span>0{index + 1} / 0{examples.length}</span><span>Next example<strong>{next.title}</strong></span></button>; })()}
   </div>)}
   </div>
   <div class="examples-footnote" data-reveal><span>Turn a plain-English request into a clear, reviewable diagram. Follow the architecture brief, inspect the final&nbsp;<code>.dgm</code> source, then open it in Studio to refine and ship it.</span><div class="examples-footnote-links"><a href={url('docs/agent-workflow/')}>Create one with an agent ↗</a><a href={url('docs/aws-cross-account-data-transfer/')}>AWS cross-account tutorial ↗</a><a class="button examples-cloud-link" href={url('docs/examples/')}>Browse examples for other clouds <span aria-hidden="true">↗</span></a></div></div>

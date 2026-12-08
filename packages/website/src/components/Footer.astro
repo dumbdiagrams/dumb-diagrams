@@ -1,9 +1,11 @@
 ---
 import { url, npmUrl, supportUrl } from '../lib/site';
+import { Image } from 'astro:assets';
+import logo from '../assets/logo_dumbdiagrams_highres.png';
 ---
 <footer class="site-footer">
   <div class="footer-top">
-    <a class="brand" href={url()} aria-label="Dumb Diagrams home"><span class="dd-wordmark">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span></a>
+    <a class="brand" href={url()} aria-label="Dumb Diagrams home"><Image src={logo} width={40} height={24} widths={[40, 80]} sizes="40px" format="webp" alt="" loading="lazy" /><span class="dd-wordmark">dumb<span class="dd-wordmark__light">diagrams</span><span class="dd-wordmark__dot">.</span></span></a>
     <p class="footer-motto"><strong>A little opinionated.</strong><br /><strong>A lot clearer.</strong></p>
     <div class="footer-links"><a href={url('docs/')}>Read the docs <span aria-hidden="true">↗</span></a><a href="https://studio.dumbdiagrams.com" data-studio-link target="_blank" rel="noopener noreferrer">Open Studio <span aria-hidden="true">↗</span></a><a href={supportUrl} target="_blank" rel="noopener noreferrer">Support Dumb Diagrams <span aria-hidden="true">↗</span></a></div>
   </div>
