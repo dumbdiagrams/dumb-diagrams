@@ -148,6 +148,7 @@ import {
   IconFit,
   IconAlignGrid,
   IconGrid,
+  IconHeart,
   IconHelp,
   IconLock,
   IconMagicWand,
@@ -1781,7 +1782,12 @@ function App() {
     { id: "examples", label: "Browse examples", onSelect: () => setExamplesOpen(true) },
     { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => setHelpOpen(true) },
     { id: "help-guide", label: "Source and LLM workflow", onSelect: () => setHelpOpen(true) },
-    { id: "support", label: "Support Dumb Diagrams", onSelect: () => setSupportOpen(true) },
+    {
+      id: "support",
+      label: "Support Dumb Diagrams",
+      icon: <IconHeart width={16} height={16} />,
+      onSelect: () => setSupportOpen(true),
+    },
     { id: "help-divider", label: "", separator: true },
     ...(HOSTED_STUDIO
       ? [{ id: "hosted-settings", label: "Settings", onSelect: () => setHostedSettingsOpen(true) }]

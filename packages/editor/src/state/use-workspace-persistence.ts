@@ -283,7 +283,13 @@ export function useWorkspacePersistence(
       else checkForChanges();
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (switching.current || !workspaceRef.current.tabs.some(isTabDirty)) return;
+      if (switching.current) return;
+      // Ctrl+W can't be intercepted by a page; confirm instead when closing would drop several tabs.
+      if (workspaceRef.current.tabs.length > 1) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+      if (!workspaceRef.current.tabs.some(isTabDirty)) return;
       flush();
       const hasLocalDraft =
         !pending.current?.journal?.isOk() && !sameWorkspaceDocuments(workspaceRef.current, base.current.workspace);

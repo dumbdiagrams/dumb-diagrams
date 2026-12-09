@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 
 import { IconCaret } from "./icons";
 import { Keycaps } from "./Keycaps";
@@ -9,6 +16,7 @@ export interface TopMenuItem {
   shortcut?: string;
   /** A second line under the label. It describes the item without becoming part of its name. */
   hint?: string;
+  icon?: ReactNode;
   disabled?: boolean;
   checked?: boolean;
   danger?: boolean;
@@ -175,6 +183,7 @@ export function TopMenu({
                     </small>
                   )}
                 </span>
+                {item.icon}
                 {item.checked !== undefined && (
                   <span className="top-menu-switch" data-on={item.checked ? "true" : "false"} aria-hidden="true" />
                 )}

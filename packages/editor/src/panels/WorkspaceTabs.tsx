@@ -103,9 +103,11 @@ export function WorkspaceTabs({
     const strip = scrollRef.current;
     if (!strip) return;
     const measure = () => {
+      // Decorative tab corners overflow by a few px; only real overflow needs the arrows.
+      const overflowing = strip.scrollWidth - strip.clientWidth > 16;
       const next = {
-        start: strip.scrollLeft > 1,
-        end: strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1,
+        start: overflowing && strip.scrollLeft > 1,
+        end: overflowing && strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1,
         left: strip.offsetLeft,
         right: strip.offsetLeft + strip.clientWidth,
       };

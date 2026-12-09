@@ -324,8 +324,17 @@ export function IconHelp(props: IconProps) {
 
 export function IconHeart(props: IconProps) {
   return (
-    <IconBase {...props}>
-      <path d="M9 15.2S2.6 11.4 2.6 6.9A3.3 3.3 0 0 1 9 5.6A3.3 3.3 0 0 1 15.4 6.9C15.4 11.4 9 15.2 9 15.2Z" />
+    <IconBase {...props} stroke="none">
+      <defs>
+        <linearGradient id="heart-split" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="50%" style={{ stopColor: "var(--brand-navy)" }} />
+          <stop offset="50%" style={{ stopColor: "var(--brand-orange)" }} />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#heart-split)"
+        d="M9 15.2S2.6 11.4 2.6 6.9A3.3 3.3 0 0 1 9 5.6A3.3 3.3 0 0 1 15.4 6.9C15.4 11.4 9 15.2 9 15.2Z"
+      />
     </IconBase>
   );
 }
