@@ -4,7 +4,7 @@ description: Give a coding agent context to draft a .dgm file, then refine it in
 seoTitle: AI Architecture Diagrams with Coding Agents
 seoDescription: Give a coding agent project context, generate a .dgm diagram, and review the result in Studio.
 section: Start here
-order: 2
+order: 3
 ---
 A coding agent can write `.dgm` source from an architecture description. The
 engine checks the diagram against a machine-readable requirements companion,
