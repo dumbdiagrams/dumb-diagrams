@@ -157,7 +157,7 @@ export function buildContextMenuItems(
     });
   }
 
-  if (alignableCount >= 3 && actions.onDistribute) {
+  if (alignableCount >= 2 && actions.onDistribute) {
     const onDistribute = actions.onDistribute;
     items.push({
       id: "distribute",

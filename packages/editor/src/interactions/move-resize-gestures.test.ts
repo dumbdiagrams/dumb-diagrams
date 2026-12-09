@@ -126,11 +126,59 @@ describe("move gesture completion", () => {
     gesture.options().onMove(pointer(10, 1));
     frames.runFrames();
     expect(preview.update).toHaveBeenLastCalledWith(10, 3);
-    expect(guides.update).toHaveBeenLastCalledWith([expect.objectContaining({ axis: "y", position: 13 })]);
+    expect(guides.update).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ axis: "y", position: 13 })],
+      [expect.objectContaining({ axis: "x", gap: 70 })],
+    );
 
     gesture.options().onUp(pointer(10, 1));
     expect(preview.update).toHaveBeenLastCalledWith(10, 3);
     expect(move).toHaveBeenCalledWith(10, 3, 10, 3);
+  });
+
+  it("locks movement to the dominant axis when Shift is held during drag", () => {
+    const frames = installAnimationFrame();
+    const gesture = captureGesture();
+    const preview: MovePreviewController = {
+      update: vi.fn(),
+      commit: vi.fn(),
+      finish: vi.fn(),
+    };
+    const move = vi.fn();
+    beginMove(
+      event(),
+      1,
+      false,
+      { x: 10, y: 10, w: 48, h: 48 },
+      move,
+      preview,
+      [],
+      { update: vi.fn(), finish: vi.fn() },
+      gesture.startGesture,
+      vi.fn(),
+      vi.fn(),
+    );
+
+    const shiftHorizontal = { ...pointer(40, 12), shiftKey: true } as unknown as PointerEvent;
+    gesture.options().onMove(shiftHorizontal);
+    frames.runFrames();
+    expect(preview.update).toHaveBeenLastCalledWith(40, 0);
+
+    // Even a large vertical pull stays strictly locked to horizontal while Shift is held.
+    const shiftDrift = { ...pointer(35, 120), shiftKey: true } as unknown as PointerEvent;
+    gesture.options().onMove(shiftDrift);
+    frames.runFrames();
+    expect(preview.update).toHaveBeenLastCalledWith(35, 0);
+
+    // Releasing Shift unlocks, and re-pressing Shift re-latches onto the new dominant axis (vertical).
+    gesture.options().onMove(pointer(10, 55));
+    const shiftVertical = { ...pointer(10, 55), shiftKey: true } as unknown as PointerEvent;
+    gesture.options().onMove(shiftVertical);
+    frames.runFrames();
+    expect(preview.update).toHaveBeenLastCalledWith(0, 55);
+
+    gesture.options().onUp(shiftVertical);
+    expect(move).toHaveBeenCalledWith(10, 65, 0, 55);
   });
 
   it("rolls back and cancels when publication rejects or throws", () => {

@@ -152,10 +152,15 @@ function renderedPlaces(doc: DiagramDocument, layout: LayoutResult | undefined) 
 }
 
 /** Copies go to the nearest free spot, inside the same boundaries as their originals, which grow if need be. */
-export function duplicateSelectionResult(doc: DiagramDocument, selection: Selection, layout: LayoutResult) {
+export function duplicateSelectionResult(
+  doc: DiagramDocument,
+  selection: Selection,
+  layout: LayoutResult,
+  explicitOffset?: Point,
+) {
   return serializeClipboardResult(doc, selection, layout).andThen((payload) => {
     const pieces = duplicatedPieces(doc, selection, layout);
-    const offset = findFreeOffset(doc, layout, pieces);
+    const offset = explicitOffset ?? findFreeOffset(doc, layout, pieces);
     return insertClipboard(doc, payload, { offset }).map((copy) => {
       const held = pieces.map(({ parent, rect }) => ({
         parent,

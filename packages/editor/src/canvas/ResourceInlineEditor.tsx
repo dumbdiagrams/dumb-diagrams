@@ -3,11 +3,11 @@ import type { NodeGeom, Point } from "@dumb-diagrams/runtime/core";
 import { DIAGRAM_LIMITS } from "@dumb-diagrams/runtime/core";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
 
-const MIN_WIDTH = 140;
-const MAX_WIDTH = 360;
-const PADDING = 32;
+const MIN_WIDTH = 72;
+const MAX_WIDTH = 320;
+const PADDING = 18;
 /** Average glyph width as a share of the font size, to size the field to what is typed. */
-const GLYPH_WIDTH = 0.6;
+const GLYPH_WIDTH = 0.62;
 
 /** A text field over a resource's main label, in artboard coordinates. */
 export function ResourceInlineEditor({
@@ -46,7 +46,10 @@ export function ResourceInlineEditor({
 
   const typed = length * GRAMMAR.serviceFontSize * GLYPH_WIDTH;
   const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, node.label.w + PADDING, typed + PADDING));
-  const height = Math.max(1, node.serviceLines?.length ?? 1) * GRAMMAR.labelLineHeight + 4;
+  const height = Math.max(1, node.serviceLines?.length ?? 1) * GRAMMAR.labelLineHeight + 6;
+  const labelBelowIcon = node.label.h === 0 || node.label.y >= node.icon.y + node.icon.h - 2;
+  const top =
+    (labelBelowIcon ? Math.max(node.label.y, node.icon.y + node.icon.h + 5) : node.label.y) - canvasOrigin.y - 2;
 
   return (
     <input
@@ -60,7 +63,7 @@ export function ResourceInlineEditor({
       maxLength={DIAGRAM_LIMITS.labelCharacters}
       style={{
         left: node.icon.x + node.icon.w / 2 - width / 2 - canvasOrigin.x,
-        top: (node.label.h ? node.label.y : node.icon.y + node.icon.h + 4) - canvasOrigin.y - 2,
+        top,
         width,
         height,
         fontSize: GRAMMAR.serviceFontSize,

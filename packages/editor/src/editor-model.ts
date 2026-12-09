@@ -27,6 +27,7 @@ import {
   resolveAnnotationBounds,
 } from "@dumb-diagrams/runtime/render";
 import { GROUP_STYLES } from "@dumb-diagrams/runtime/grammar-aws";
+import { getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
 
 import { isEmptyRootBoundary, layoutDocument } from "@dumb-diagrams/runtime/layout";
 import { normalizeOrthogonalRoute } from "@dumb-diagrams/runtime/route";
@@ -116,6 +117,19 @@ export function setResourceIconSize(doc: DiagramDocument, id: string, size: Reso
     delete place.w;
     delete place.h;
   }
+  return next;
+}
+
+export function swapResourceType(doc: DiagramDocument, id: string, nextType: string): DiagramDocument {
+  const entry = getCatalogEntry(nextType);
+  if (!entry || entry.assetKind !== "resource") return doc;
+  const current = doc.resources.find((candidate) => candidate.id === id);
+  if (!current || (current.type === nextType && !current.props.iconAsset)) return doc;
+  const next = cloneDocument(doc);
+  const resource = next.resources.find((candidate) => candidate.id === id);
+  if (!resource) return doc;
+  resource.type = nextType;
+  if (resource.props.iconAsset !== undefined) delete resource.props.iconAsset;
   return next;
 }
 

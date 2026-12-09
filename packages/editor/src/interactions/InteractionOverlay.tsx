@@ -75,6 +75,8 @@ function InteractionOverlayComponent({
   tool,
   zoom,
   snapToGrid,
+  showAlignmentGuides = true,
+  showSpacingGuides = true,
   selection,
   externalMarquee,
   pendingPort,
@@ -88,6 +90,7 @@ function InteractionOverlayComponent({
   onGestureEnd,
   onGestureCancel,
   onMove,
+  onDuplicateMove,
   onResize,
   onRoute,
   onBadgeMove,
@@ -99,6 +102,8 @@ function InteractionOverlayComponent({
   tool: Tool;
   zoom: number;
   snapToGrid: boolean;
+  showAlignmentGuides?: boolean;
+  showSpacingGuides?: boolean;
   selection: Selection;
   externalMarquee?: { rect: Rect; mode: SelectionMode } | null;
   pendingPort: { nodeId: string; side: Side; offset: number } | null;
@@ -119,6 +124,7 @@ function InteractionOverlayComponent({
   onGestureEnd: () => void;
   onGestureCancel?: () => void;
   onMove: (moving: Selection, dx: number, dy: number) => boolean | undefined;
+  onDuplicateMove?: (moving: Selection, dx: number, dy: number) => boolean | undefined;
   onResize: (
     kind: "resource" | "group" | "annotation",
     id: string,
@@ -845,8 +851,11 @@ function InteractionOverlayComponent({
       lead.bounds,
       (_x, _y, dx, dy) => onMove(moving, dx, dy),
       createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
-      alignmentTargets(layout, doc, moving),
-      createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+      showAlignmentGuides ? alignmentTargets(layout, doc, moving) : [],
+      createAlignmentGuidePreview(event.currentTarget.ownerSVGElement, {
+        showGuides: showAlignmentGuides,
+        showSpacing: showSpacingGuides,
+      }),
       startMoveGesture,
       onGestureBegin,
       onGestureEnd,
@@ -1065,16 +1074,20 @@ function InteractionOverlayComponent({
             onSelect(target, selectionModeForModifiers(event));
             return;
           }
+          const duplicateOnDrop = event.altKey && Boolean(onDuplicateMove);
           const { moving, onClick } = pressForMove(event, target);
           beginMove(
             event,
             zoom,
             snapToGrid,
             { ...targetNode.icon },
-            (_x, _y, dx, dy) => onMove(moving, dx, dy),
-            createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
-            alignmentTargets(layout, doc, moving),
-            createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+            (_x, _y, dx, dy) => (duplicateOnDrop ? onDuplicateMove!(moving, dx, dy) : onMove(moving, dx, dy)),
+            createMovePreview(event.currentTarget.ownerSVGElement, doc, moving, { duplicate: duplicateOnDrop }),
+            showAlignmentGuides ? alignmentTargets(layout, doc, duplicateOnDrop ? [] : moving) : [],
+            createAlignmentGuidePreview(event.currentTarget.ownerSVGElement, {
+              showGuides: showAlignmentGuides,
+              showSpacing: showSpacingGuides,
+            }),
             startMoveGesture,
             onGestureBegin,
             onGestureEnd,
@@ -1163,8 +1176,11 @@ function InteractionOverlayComponent({
                 rect,
                 (_x, _y, dx, dy) => onMove(moving, dx, dy),
                 createMovePreview(event.currentTarget.ownerSVGElement, doc, moving),
-                alignmentTargets(layout, doc, moving),
-                createAlignmentGuidePreview(event.currentTarget.ownerSVGElement),
+                showAlignmentGuides ? alignmentTargets(layout, doc, moving) : [],
+                createAlignmentGuidePreview(event.currentTarget.ownerSVGElement, {
+                  showGuides: showAlignmentGuides,
+                  showSpacing: showSpacingGuides,
+                }),
                 startMoveGesture,
                 onGestureBegin,
                 onGestureEnd,
@@ -1766,6 +1782,8 @@ export const InteractionOverlay = memo(
     previous.tool === next.tool &&
     previous.zoom === next.zoom &&
     previous.snapToGrid === next.snapToGrid &&
+    previous.showAlignmentGuides === next.showAlignmentGuides &&
+    previous.showSpacingGuides === next.showSpacingGuides &&
     previous.selection === next.selection &&
     previous.externalMarquee === next.externalMarquee &&
     previous.pendingPort === next.pendingPort,

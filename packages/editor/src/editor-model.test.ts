@@ -52,6 +52,7 @@ import {
   removeSelectionPreservingGroupContents,
   setRoute,
   setResourceIconSize,
+  swapResourceType,
   setTitle,
   swapEdgeDirection,
   updateEdge,
@@ -1868,5 +1869,36 @@ view default {
     expect(arranged.views[0]?.places.b?.x).toBeUndefined();
     expect(arranged.views[0]?.places.b?.pin).toBeUndefined();
     expect(arranged.views[0]?.routes).toEqual({});
+  });
+});
+
+describe("swapResourceType", () => {
+  it("swaps a resource catalog type while preserving id, label, position, and edges", () => {
+    const doc = parseDgmResult(`dgm 1
+diagram swap_test {
+  grammar aws
+  flow lr
+  aws.cloud c "Cloud" {
+    aws.amazon-ec2 web "Web"
+    aws.amazon-rds db "DB"
+  }
+  web -> db { id e1 }
+}
+view default {
+  place web { x 120 y 160 pin manual }
+  place db { x 320 y 160 pin manual }
+}
+`)._unsafeUnwrap();
+
+    const swapped = swapResourceType(doc, "web", "aws.aws-lambda");
+    const web = swapped.resources.find((r) => r.id === "web")!;
+    expect(web.type).toBe("aws.aws-lambda");
+    expect(web.label).toEqual({ role: "Web" });
+    expect(swapped.views[0]?.places.web).toMatchObject({ x: 120, y: 160, pin: true, manual: true });
+    expect(swapped.edges).toHaveLength(1);
+    expect(swapped.edges[0]).toMatchObject({ id: "e1", source: "web", target: "db" });
+    // Ignores invalid or non-resource types.
+    expect(swapResourceType(swapped, "web", "aws.cloud")).toBe(swapped);
+    expect(swapResourceType(swapped, "web", "not.a.real.type")).toBe(swapped);
   });
 });
