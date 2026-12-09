@@ -55,20 +55,37 @@ async function openSource(page: Page, name: string, source: string, expectedReso
 const resource = (page: Page, id: string) => page.locator(`[data-entity-kind="resource"][data-entity-id="${id}"]`);
 
 async function iconBox(page: Page, id: string) {
-  return page.evaluate((entityId) => {
-    const icon = document.querySelector(`svg g#res-${entityId} :is(image, use)`)!;
-    const box = icon.getBoundingClientRect();
-    return {
-      x: box.x,
-      y: box.y,
-      w: box.width,
-      h: box.height,
-      cx: box.x + box.width / 2,
-      cy: box.y + box.height / 2,
-      right: box.x + box.width,
-      bottom: box.y + box.height,
-    };
-  }, id);
+  let box: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    cx: number;
+    cy: number;
+    right: number;
+    bottom: number;
+  } | null = null;
+  await expect
+    .poll(async () => {
+      box = await page.evaluate((entityId) => {
+        const icon = document.querySelector(`svg g#res-${entityId} :is(image, use)`);
+        if (!icon) return null;
+        const rect = icon.getBoundingClientRect();
+        return {
+          x: rect.x,
+          y: rect.y,
+          w: rect.width,
+          h: rect.height,
+          cx: rect.x + rect.width / 2,
+          cy: rect.y + rect.height / 2,
+          right: rect.x + rect.width,
+          bottom: rect.y + rect.height,
+        };
+      }, id);
+      return box !== null;
+    })
+    .toBe(true);
+  return box!;
 }
 
 async function openContextSubmenu(page: Page, targetId: string, itemId: "align" | "distribute", label: string) {
@@ -337,7 +354,14 @@ view default {
 const group = (page: Page, id: string) => page.locator(`[data-entity-kind="group"][data-entity-id="${id}"]`);
 
 async function groupBox(page: Page, id: string) {
-  return (await page.locator(`.diagram-svg svg g#group-${id} rect.group-border`).boundingBox())!;
+  let box: { x: number; y: number; width: number; height: number } | null = null;
+  await expect
+    .poll(async () => {
+      box = await page.locator(`.diagram-svg svg g#group-${id} rect.group-border`).boundingBox();
+      return box !== null;
+    })
+    .toBe(true);
+  return box!;
 }
 
 test("marquee-selecting a boundary and all icons inside keeps every icon selected and aligns/distributes them", async ({
