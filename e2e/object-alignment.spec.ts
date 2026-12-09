@@ -490,10 +490,8 @@ view default {
   );
   await undo(page);
 
-  // 4. Outer peer + boundary + its descendants aligns the outer peer and boundary as top-level units (children stay intact).
+  // 4. Outer peer + boundary + its descendants unwraps the boundary so all selected icons align to the top.
   await page.keyboard.press("Escape");
-  const a1RelBefore = (await iconBox(page, "a1")).y - (await groupBox(page, "cloud")).y;
-  const a2RelBefore = (await iconBox(page, "a2")).y - (await groupBox(page, "cloud")).y;
   await resource(page, "outside").click();
   await group(page, "cloud").click({ modifiers: ["Shift"], position: { x: 16, y: 12 } });
   await resource(page, "a1").click({ modifiers: ["Shift"] });
@@ -501,14 +499,9 @@ view default {
   await page.getByRole("button", { name: "Align top", exact: true }).click();
   await expect.poll(async () => {
     const outsideNow = await iconBox(page, "outside");
-    const cloudNow = await groupBox(page, "cloud");
-    const a1RelNow = (await iconBox(page, "a1")).y - cloudNow.y;
-    const a2RelNow = (await iconBox(page, "a2")).y - cloudNow.y;
-    return (
-      Math.abs(outsideNow.y - cloudNow.y) <= 2 &&
-      Math.abs(a1RelNow - a1RelBefore) <= 2 &&
-      Math.abs(a2RelNow - a2RelBefore) <= 2
-    );
+    const a1Now = await iconBox(page, "a1");
+    const a2Now = await iconBox(page, "a2");
+    return Math.abs(outsideNow.y - a1Now.y) <= 2 && Math.abs(outsideNow.y - a2Now.y) <= 2;
   }).toBe(true);
 });
 

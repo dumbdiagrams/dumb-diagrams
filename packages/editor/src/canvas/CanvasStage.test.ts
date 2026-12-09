@@ -6,6 +6,7 @@ import {
   DEFAULT_VIEWPORT_BOTTOM_MARGIN,
   clampZoom,
   defaultViewportForContent,
+  isContentOffscreen,
   isFileDrag,
   normalizedWheelDelta,
 } from "./CanvasStage.js";
@@ -59,5 +60,16 @@ describe("CanvasStage zoom", () => {
       panY: 292,
       zoom: DEFAULT_VIEWPORT_ZOOM,
     });
+  });
+
+  it("detects when the diagram has scrolled completely outside the viewport", () => {
+    const content = { x: 0, y: 0, width: 600, height: 400 };
+    expect(isContentOffscreen({ panX: 100, panY: 100, zoom: 1 }, content, 1200, 800)).toBe(false);
+    expect(isContentOffscreen({ panX: -599, panY: 100, zoom: 1 }, content, 1200, 800)).toBe(false);
+    expect(isContentOffscreen({ panX: -600, panY: 100, zoom: 1 }, content, 1200, 800)).toBe(true);
+    expect(isContentOffscreen({ panX: 1200, panY: 100, zoom: 1 }, content, 1200, 800)).toBe(true);
+    expect(isContentOffscreen({ panX: 100, panY: -400, zoom: 1 }, content, 1200, 800)).toBe(true);
+    expect(isContentOffscreen({ panX: 100, panY: 800, zoom: 1 }, content, 1200, 800)).toBe(true);
+    expect(isContentOffscreen({ panX: -300, panY: 100, zoom: 0.5 }, content, 1200, 800)).toBe(true);
   });
 });

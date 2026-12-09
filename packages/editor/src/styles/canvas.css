@@ -130,6 +130,44 @@
   }
 }
 
+.canvas-recenter-pill {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.canvas-recenter-pill svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+.canvas-recenter-pill:hover {
+  border-color: var(--accent);
+  background: var(--surface-elevated);
+}
+
+.canvas-recenter-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ── Interaction overlay ─────────────────────────────────────────── */
 .interaction-overlay {
   position: absolute;

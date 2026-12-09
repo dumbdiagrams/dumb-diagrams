@@ -2216,9 +2216,9 @@ function App() {
       ]
     : [];
 
-  const stageContentSize = useMemo(
+  const stageDiagramBounds = useMemo(
     () =>
-      displayCanvas && defaultFrame.tabId === activeTabId
+      displayCanvas
         ? {
             x: displayCanvas.x,
             y: displayCanvas.y,
@@ -2226,7 +2226,11 @@ function App() {
             height: displayCanvas.h,
           }
         : undefined,
-    [displayCanvas?.x, displayCanvas?.y, displayCanvas?.w, displayCanvas?.h, defaultFrame.tabId, activeTabId],
+    [displayCanvas?.x, displayCanvas?.y, displayCanvas?.w, displayCanvas?.h],
+  );
+  const stageContentSize = useMemo(
+    () => (stageDiagramBounds && defaultFrame.tabId === activeTabId ? stageDiagramBounds : undefined),
+    [stageDiagramBounds, defaultFrame.tabId, activeTabId],
   );
   const handleFitRequest = useCallback((fit: () => void) => {
     fitRef.current = fit;
@@ -2245,6 +2249,7 @@ function App() {
           viewport={viewport}
           onViewportChange={updateViewport}
           contentSize={stageContentSize}
+          contentBounds={stageDiagramBounds}
           defaultFrameKey={defaultFrame.key}
           onFitRequest={handleFitRequest}
           onCatalogDragOver={handleCatalogDragOver}

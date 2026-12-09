@@ -50,19 +50,18 @@ function footprintRect(
 }
 
 /**
- * Top-level alignable items in a selection.
+ * Alignable/distributable targets in a selection.
  *
  * - Edges and boundary-border resources follow their endpoints/boundaries rather
  *   than aligning independently.
- * - When 2+ top-level peers are selected, descendants of a selected boundary
- *   travel with their boundary once instead of aligning independently.
- * - When a single enclosing boundary and its descendants are selected (e.g.
- *   from dragging a marquee over icons inside a boundary), unwrap single
- *   enclosing boundaries so alignment acts on the selected items inside:
- *     - 2+ selected items inside -> align/distribute those items to each other
- *       without moving the enclosing boundary.
- *     - 1 selected item inside -> align that item within the boundary's content
- *       area while keeping the boundary fixed.
+ * - Any selected boundary that also has selected descendants is unwrapped so
+ *   alignment and distribution act on the selected icons/items instead of
+ *   shifting the boundary box around unaligned children.
+ *   - Exception: 1 selected item inside a selected enclosing boundary aligns
+ *     that item within the boundary's content area while keeping the boundary
+ *     fixed.
+ * - Boundaries selected without their children (e.g. aligning two boundaries or
+ *   an icon with a boundary) align and distribute as top-level units.
  */
 export function alignableTargets(doc: DiagramDocument, selection: Selection, layout: LayoutResult): AlignableTarget[] {
   const onBorder = new Set(doc.groups.flatMap((group) => (group.borderChildren ?? []).map((child) => child.id)));
@@ -87,39 +86,34 @@ export function alignableTargets(doc: DiagramDocument, selection: Selection, lay
     allCandidates.push({ item, rect, locked: isLocked(doc, item) });
   }
 
-  const topLevelOf = (pool: AlignableTarget[]): AlignableTarget[] => {
-    const groupIds = new Set(pool.filter((entry) => entry.item.kind === "group").map((entry) => entry.item.id));
-    const hasAncestor = (id: ID): boolean => {
-      let parent = parents.get(id);
-      while (parent) {
-        if (groupIds.has(parent)) return true;
-        parent = parents.get(parent);
-      }
-      return false;
-    };
-    return pool.filter(
-      (entry) => (entry.item.kind !== "resource" && entry.item.kind !== "group") || !hasAncestor(entry.item.id),
-    );
-  };
-
-  let pool = allCandidates;
-  let lastContainer: AlignableTarget | null = null;
-  for (;;) {
-    const roots = topLevelOf(pool);
-    if (roots.length === 1 && roots[0]!.item.kind === "group") {
-      const container = roots[0]!;
-      const inner = pool.filter((entry) => entry !== container);
-      if (inner.length === 0) return roots;
-      lastContainer = container;
-      pool = inner;
-      continue;
+  const enclosingGroupIds = new Set<ID>();
+  for (const entry of allCandidates) {
+    if (entry.item.kind !== "resource" && entry.item.kind !== "group") continue;
+    let parent = parents.get(entry.item.id);
+    while (parent) {
+      enclosingGroupIds.add(parent);
+      parent = parents.get(parent);
     }
-    if (roots.length === 1 && lastContainer) {
-      const groupGeom = layout.groups.find((group) => group.id === lastContainer!.item.id);
-      return [{ item: lastContainer.item, rect: groupGeom?.content ?? lastContainer.rect, locked: true }, roots[0]!];
-    }
-    return roots;
   }
+
+  const unwrapped = allCandidates.filter(
+    (entry) => entry.item.kind !== "group" || !enclosingGroupIds.has(entry.item.id),
+  );
+
+  if (unwrapped.length === 1) {
+    const only = unwrapped[0]!;
+    let parent = parents.get(only.item.id);
+    while (parent) {
+      const container = allCandidates.find((entry) => entry.item.kind === "group" && entry.item.id === parent);
+      if (container) {
+        const groupGeom = layout.groups.find((group) => group.id === container.item.id);
+        return [{ item: container.item, rect: groupGeom?.content ?? container.rect, locked: true }, only];
+      }
+      parent = parents.get(parent);
+    }
+  }
+
+  return unwrapped;
 }
 
 function recordMove(doc: DiagramDocument, moves: Map<ID, Delta>, item: SelectionItem, dx: number, dy: number): void {

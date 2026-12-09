@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEve
 import type { Point } from "@dumb-diagrams/runtime/core";
 import { isStudioDrag } from "../catalog-dnd";
 import type { Viewport } from "../model/types";
-import { IconFolderOpen } from "../ui/icons";
+import { IconFit, IconFolderOpen } from "../ui/icons";
 import { WheelResampler, isSteppedWheel, wheelEventTime } from "./wheel-resampler";
 
 const MIN_ZOOM = 0.25;
@@ -92,6 +92,26 @@ export function defaultViewportForContent(
   };
 }
 
+/**
+ * True when none of the diagram's bounding box intersects the visible stage.
+ */
+export function isContentOffscreen(
+  viewport: Viewport,
+  contentSize: { x?: number; y?: number; width: number; height: number } | undefined,
+  stageWidth: number,
+  stageHeight: number,
+): boolean {
+  if (!contentSize || stageWidth <= 0 || stageHeight <= 0) return false;
+  const width = Math.max(0, contentSize.width);
+  const height = Math.max(0, contentSize.height);
+  if (width === 0 || height === 0) return false;
+  const left = (contentSize.x ?? 0) * viewport.zoom + viewport.panX;
+  const top = (contentSize.y ?? 0) * viewport.zoom + viewport.panY;
+  const right = left + width * viewport.zoom;
+  const bottom = top + height * viewport.zoom;
+  return right <= 0 || left >= stageWidth || bottom <= 0 || top >= stageHeight;
+}
+
 /** Matches the portrait-phone block in styles/responsive.css. */
 const PHONE_LAYOUT_QUERY = "(max-width: 479px)";
 
@@ -119,6 +139,7 @@ export function CanvasStage({
   onMarqueePreview,
   onMarqueeCommit,
   contentSize,
+  contentBounds,
   defaultFrameKey = 0,
 }: {
   children: ReactNode;
@@ -135,12 +156,19 @@ export function CanvasStage({
   onMarqueePreview?: (gesture: CanvasMarqueeGesture | null) => void;
   onMarqueeCommit?: (rect: CanvasMarqueeGesture["rect"], mode: CanvasSelectionMode) => void;
   contentSize?: { x?: number; y?: number; width: number; height: number };
+  contentBounds?: { x?: number; y?: number; width: number; height: number };
   defaultFrameKey?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const [panning, setPanning] = useState(false);
   const [fileDropActive, setFileDropActive] = useState(false);
+  const [contentOffscreen, setContentOffscreen] = useState(false);
+  const contentOffscreenRef = useRef(false);
+  const activeBounds = contentBounds ?? contentSize;
+  const contentBoundsRef = useRef(activeBounds);
+  contentBoundsRef.current = activeBounds;
+  const stageSizeRef = useRef({ width: 0, height: 0 });
   const spaceRef = useRef(false);
   const interactivePointerRef = useRef(false);
   const framedKeyRef = useRef<number | null>(null);
@@ -154,12 +182,25 @@ export function CanvasStage({
   const wheelResamplerRef = useRef<WheelResampler | null>(null);
   wheelResamplerRef.current ??= new WheelResampler();
 
-  const applyViewport = useCallback((next: Viewport) => {
-    viewportRef.current = next;
-    if (worldRef.current) {
-      worldRef.current.style.transform = `translate3d(${next.panX}px, ${next.panY}px, 0) scale(${next.zoom})`;
+  const syncOffscreen = useCallback((next: Viewport) => {
+    const { width, height } = stageSizeRef.current;
+    const offscreen = isContentOffscreen(next, contentBoundsRef.current, width, height);
+    if (offscreen !== contentOffscreenRef.current) {
+      contentOffscreenRef.current = offscreen;
+      setContentOffscreen(offscreen);
     }
   }, []);
+
+  const applyViewport = useCallback(
+    (next: Viewport) => {
+      viewportRef.current = next;
+      if (worldRef.current) {
+        worldRef.current.style.transform = `translate3d(${next.panX}px, ${next.panY}px, 0) scale(${next.zoom})`;
+      }
+      syncOffscreen(next);
+    },
+    [syncOffscreen],
+  );
 
   const flushViewportChange = useCallback(() => {
     if (viewportCommitTimerRef.current !== null) {
@@ -266,26 +307,51 @@ export function CanvasStage({
     return () => observer.disconnect();
   }, [contentSize, defaultFrameKey, onViewportChange]);
 
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const updateSize = () => {
+      stageSizeRef.current = { width: el.clientWidth, height: el.clientHeight };
+      syncOffscreen(viewportRef.current);
+    };
+    updateSize();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activeBounds, syncOffscreen]);
+
+  const fitToCanvas = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const world = el.querySelector(".canvas-world") as HTMLElement | null;
+    if (!world) return;
+    const content = world.querySelector(".canvas-artboard, .empty-canvas") as HTMLElement | null;
+    if (!content) return;
+    cancelWheelMotion();
+    if (viewportCommitTimerRef.current !== null) {
+      window.clearTimeout(viewportCommitTimerRef.current);
+      viewportCommitTimerRef.current = null;
+    }
+    pendingViewportRef.current = null;
+    pendingViewportOptionsRef.current = undefined;
+    const rect = el.getBoundingClientRect();
+    const cw = content.scrollWidth || parseInt(content.getAttribute("width") ?? "800", 10);
+    const ch = content.scrollHeight || parseInt(content.getAttribute("height") ?? "600", 10);
+    const padding = 48;
+    const scale = clampZoom(Math.min((rect.width - padding * 2) / cw, (rect.height - padding * 2) / ch));
+    const next = {
+      panX: (rect.width - cw * scale) / 2 - content.offsetLeft * scale,
+      panY: (rect.height - ch * scale) / 2 - content.offsetTop * scale,
+      zoom: scale,
+    };
+    applyViewport(next);
+    onViewportChange(next);
+  }, [applyViewport, cancelWheelMotion, onViewportChange]);
+
   useEffect(() => {
-    onFitRequest?.(() => {
-      const el = ref.current;
-      if (!el) return;
-      const world = el.querySelector(".canvas-world") as HTMLElement | null;
-      if (!world) return;
-      const content = world.querySelector(".canvas-artboard, .empty-canvas") as HTMLElement | null;
-      if (!content) return;
-      const rect = el.getBoundingClientRect();
-      const cw = content.scrollWidth || parseInt(content.getAttribute("width") ?? "800", 10);
-      const ch = content.scrollHeight || parseInt(content.getAttribute("height") ?? "600", 10);
-      const padding = 48;
-      const scale = clampZoom(Math.min((rect.width - padding * 2) / cw, (rect.height - padding * 2) / ch));
-      onViewportChange({
-        panX: (rect.width - cw * scale) / 2 - content.offsetLeft * scale,
-        panY: (rect.height - ch * scale) / 2 - content.offsetTop * scale,
-        zoom: scale,
-      });
-    });
-  }, [onFitRequest, onViewportChange]);
+    onFitRequest?.(fitToCanvas);
+  }, [fitToCanvas, onFitRequest]);
 
   useEffect(() => {
     const el = ref.current;
@@ -532,8 +598,6 @@ export function CanvasStage({
         const start = toWorld(e.clientX, e.clientY);
         const mode: CanvasSelectionMode = e.metaKey || e.ctrlKey ? "toggle" : e.shiftKey ? "add" : "replace";
         let dragged = false;
-        let marqueeMounted = false;
-        let marqueeRectEl: SVGRectElement | null = null;
         const worldEl = worldRef.current;
         const gestureAt = (clientX: number, clientY: number): CanvasMarqueeGesture => {
           const current = toWorld(clientX, clientY);
@@ -547,16 +611,14 @@ export function CanvasStage({
             },
           };
         };
-        const syncMarqueeDom = (rect: CanvasMarqueeGesture["rect"]) => {
-          if (!marqueeRectEl || !marqueeRectEl.isConnected) {
-            marqueeRectEl = worldEl?.querySelector<SVGRectElement>("rect.marquee") ?? null;
+        let pendingMarquee: CanvasMarqueeGesture | null = null;
+        let marqueeRafId = 0;
+        const cancelMarqueeRaf = () => {
+          if (marqueeRafId) {
+            window.cancelAnimationFrame(marqueeRafId);
+            marqueeRafId = 0;
           }
-          if (!marqueeRectEl) return false;
-          marqueeRectEl.setAttribute("x", String(rect.x));
-          marqueeRectEl.setAttribute("y", String(rect.y));
-          marqueeRectEl.setAttribute("width", String(rect.w));
-          marqueeRectEl.setAttribute("height", String(rect.h));
-          return true;
+          pendingMarquee = null;
         };
         const move = (event: PointerEvent) => {
           if (!dragged && Math.hypot(event.clientX - startClient.x, event.clientY - startClient.y) <= 4) return;
@@ -565,13 +627,20 @@ export function CanvasStage({
             interactivePointerRef.current = true;
             if (worldEl) worldEl.style.pointerEvents = "none";
           }
-          const next = gestureAt(event.clientX, event.clientY);
-          if (!marqueeMounted || !syncMarqueeDom(next.rect)) {
-            marqueeMounted = true;
-            onMarqueePreview?.(next);
+          pendingMarquee = gestureAt(event.clientX, event.clientY);
+          if (!marqueeRafId) {
+            marqueeRafId = window.requestAnimationFrame(() => {
+              marqueeRafId = 0;
+              if (pendingMarquee) {
+                const next = pendingMarquee;
+                pendingMarquee = null;
+                onMarqueePreview?.(next);
+              }
+            });
           }
         };
         const cleanup = () => {
+          cancelMarqueeRaf();
           if (worldEl) worldEl.style.pointerEvents = "";
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
@@ -602,6 +671,20 @@ export function CanvasStage({
       >
         {children}
       </div>
+      {contentOffscreen && (
+        <button
+          type="button"
+          className="canvas-recenter-pill"
+          data-interactive
+          onClick={(event) => {
+            event.stopPropagation();
+            fitToCanvas();
+          }}
+        >
+          <IconFit aria-hidden="true" />
+          <span>Back to diagram</span>
+        </button>
+      )}
       {fileDropActive && (
         <div className="canvas-file-drop-overlay" role="status" aria-live="polite">
           <div className="canvas-file-drop-prompt">

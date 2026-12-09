@@ -161,14 +161,48 @@ view default {
     expect(groupBounds(centeredInVpc, "vpc")).toEqual(groupBounds(nestedSource, "vpc"));
     expect(Math.abs(cfCentered.x + cfCentered.w / 2 - (vpcContent.x + vpcContent.w / 2))).toBeLessThanOrEqual(1);
 
-    // When an outside peer is also selected, top-level peers align and the boundary carries its children once.
+    // When an outside peer is selected with a boundary AND its descendants, enclosing boundaries are unwrapped so all 4 icons align & distribute evenly.
+    const outerAndInner: Selection = [{ kind: "resource", id: "client" }, ...innerSelection];
+    expect(alignableTargets(doc, outerAndInner, layout).map((target) => target.item.id)).toEqual([
+      "client",
+      "r53",
+      "cf",
+      "s3",
+    ]);
+    const alignedWithOuter = runAlign(nestedSource, outerAndInner, "top");
+    const topIcons = ["client", "r53", "cf", "s3"].map((id) => icon(alignedWithOuter, id));
+    expect(topIcons[1]!.y).toBe(topIcons[0]!.y);
+    expect(topIcons[2]!.y).toBe(topIcons[0]!.y);
+    expect(topIcons[3]!.y).toBe(topIcons[0]!.y);
+
+    // When an outside peer is selected with a boundary WITHOUT its children, the boundary aligns as a unit carrying its children.
     const beforeCloud = groupBounds(nestedSource, "cloud");
     const beforeR53 = icon(nestedSource, "r53");
-    const withOuter = runAlign(nestedSource, [{ kind: "resource", id: "client" }, ...innerSelection], "top");
-    const afterCloud = groupBounds(withOuter, "cloud");
-    const afterR53 = icon(withOuter, "r53");
+    const withBoundaryOnly = runAlign(
+      nestedSource,
+      [
+        { kind: "resource", id: "client" },
+        { kind: "group", id: "cloud" },
+      ],
+      "top",
+    );
+    const afterCloud = groupBounds(withBoundaryOnly, "cloud");
+    const afterR53 = icon(withBoundaryOnly, "r53");
     expect(afterR53.x - afterCloud.x).toBe(beforeR53.x - beforeCloud.x);
     expect(afterR53.y - afterCloud.y).toBe(beforeR53.y - beforeCloud.y);
+
+    const distributedWithOuter = runDistribute(nestedSource, outerAndInner, "horizontal");
+    const distCloud = groupBounds(distributedWithOuter, "cloud");
+    const distIcons = ["client", "r53", "cf", "s3"].map((id) => icon(distributedWithOuter, id));
+    for (const childIcon of distIcons.slice(1)) {
+      expect(childIcon.x).toBeGreaterThanOrEqual(distCloud.x);
+      expect(childIcon.x + childIcon.w).toBeLessThanOrEqual(distCloud.x + distCloud.w);
+    }
+    const g1 = distIcons[1]!.x - (distIcons[0]!.x + distIcons[0]!.w);
+    const g2 = distIcons[2]!.x - (distIcons[1]!.x + distIcons[1]!.w);
+    const g3 = distIcons[3]!.x - (distIcons[2]!.x + distIcons[2]!.w);
+    expect(Math.abs(g1 - g2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(g2 - g3)).toBeLessThanOrEqual(1);
   });
 
   it("treats a locked item as a fixed anchor when aligned with an unlocked peer", () => {

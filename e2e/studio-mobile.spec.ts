@@ -65,8 +65,8 @@ test("pans and pinch-zooms the canvas with touch", async ({ page }) => {
       touchPoints: points.map(([x, y], id) => ({ x, y, id })),
     });
 
-  await touch("touchStart", [[195, 240]]);
-  await touch("touchMove", [[215, 280]]);
+  await touch("touchStart", [[195, 280]]);
+  await touch("touchMove", [[215, 320]]);
   await touch("touchEnd", []);
   await expect(world).not.toHaveAttribute("style", transform!);
   expect(await zoom()).toBe(before);
