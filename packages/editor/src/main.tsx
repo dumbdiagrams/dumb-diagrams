@@ -78,6 +78,7 @@ import {
   renameResource,
   updateGroupStep,
   setResourceIconSize,
+  swapResourceType,
   setResourceLabelPosition,
   setGroupLabelPosition,
   setGroupIconHidden,
@@ -435,6 +436,36 @@ function App() {
   // A framing request belongs to one tab and waits until that tab has a diagram to measure.
   const [defaultFrame, setDefaultFrame] = useState<{ key: number; tabId: string | null }>({ key: 0, tabId: null });
   const [snapToGrid, setSnapToGrid] = useState(true);
+  const [showAlignmentGuides, setShowAlignmentGuides] = useState(() => {
+    try {
+      return localStorage.getItem("dumb-diagrams:show-alignment-guides") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [showSpacingGuides, setShowSpacingGuides] = useState(() => {
+    try {
+      return localStorage.getItem("dumb-diagrams:show-spacing-guides") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const updateShowAlignmentGuides = (next: boolean) => {
+    setShowAlignmentGuides(next);
+    try {
+      localStorage.setItem("dumb-diagrams:show-alignment-guides", String(next));
+    } catch {
+      // Ignore storage failures in private/restricted browsers.
+    }
+  };
+  const updateShowSpacingGuides = (next: boolean) => {
+    setShowSpacingGuides(next);
+    try {
+      localStorage.setItem("dumb-diagrams:show-spacing-guides", String(next));
+    } catch {
+      // Ignore storage failures in private/restricted browsers.
+    }
+  };
   const titleInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -1805,9 +1836,7 @@ function App() {
       onSelect: () => setSupportOpen(true),
     },
     { id: "help-divider", label: "", separator: true },
-    ...(HOSTED_STUDIO
-      ? [{ id: "hosted-settings", label: "Settings", onSelect: () => setHostedSettingsOpen(true) }]
-      : []),
+    { id: "hosted-settings", label: "Settings", onSelect: () => setHostedSettingsOpen(true) },
     { id: "about", label: "About Dumb Diagrams", onSelect: () => setHelpOpen(true) },
   ];
 
@@ -2155,6 +2184,18 @@ function App() {
       section: "View",
       onSelect: () => setSnapToGrid((current) => !current),
     },
+    {
+      id: "command-alignment-guides",
+      label: showAlignmentGuides ? "Hide alignment guide lines" : "Show alignment guide lines",
+      section: "View",
+      onSelect: () => updateShowAlignmentGuides(!showAlignmentGuides),
+    },
+    {
+      id: "command-spacing-guides",
+      label: showSpacingGuides ? "Hide pixel spacing guides" : "Show pixel spacing guides",
+      section: "View",
+      onSelect: () => updateShowSpacingGuides(!showSpacingGuides),
+    },
     { id: "command-source", label: "Open source editor", section: "Tools", onSelect: () => setTool("code") },
     { id: "command-layers", label: "Open layers", section: "Tools", onSelect: () => setTool("layers") },
     { id: "command-resources", label: "Browse resources", section: "Tools", onSelect: () => setTool("resources") },
@@ -2312,6 +2353,8 @@ function App() {
                   tool={interactionTool}
                   zoom={viewport.zoom}
                   snapToGrid={snapToGrid}
+                  showAlignmentGuides={showAlignmentGuides}
+                  showSpacingGuides={showSpacingGuides}
                   selection={selection}
                   externalMarquee={stageMarquee}
                   pendingPort={pendingPort}
@@ -2337,6 +2380,16 @@ function App() {
                   onMove={(moving, dx, dy) =>
                     previewMutate((doc) => moveSelection(doc, moving, dx, dy, compiled.layout))
                   }
+                  onDuplicateMove={(moving, dx, dy) => {
+                    const result = duplicateSelectionResult(compiled.doc, moving, compiled.layout, { x: dx, y: dy });
+                    if (result.isErr()) {
+                      setToast(result.error.message);
+                      return false;
+                    }
+                    const applied = previewMutate(() => result.value.doc);
+                    if (applied) setSelection(result.value.selection);
+                    return applied;
+                  }}
                   onResize={(kind, id, bounds, unlockAspect) => {
                     return previewMutate((doc) =>
                       kind === "group"
@@ -2964,6 +3017,7 @@ function App() {
             doc={compiled.doc}
             layout={compiled.layout}
             selection={selection}
+            lockedProvider={lockedProvider(compiled.doc)}
             onRename={(label) => {
               const item = primarySelection(selection);
               if (!item) return;
@@ -3000,6 +3054,11 @@ function App() {
               const resource = selection.find((item) => item.kind === "resource");
               if (!resource) return;
               mutateCurrent((doc) => setResourceIconSize(doc, resource.id, size));
+            }}
+            onSwapResourceType={(nextType) => {
+              const resource = selection.find((item) => item.kind === "resource");
+              if (!resource) return;
+              mutateCurrent((doc) => swapResourceType(doc, resource.id, nextType));
             }}
             onSetResourceLabelPosition={(position) => {
               const resource = selection.find((item) => item.kind === "resource");
@@ -3225,6 +3284,10 @@ function App() {
             onPrivacyOpenChange={setHostedPrivacyOpen}
             settingsOpen={hostedSettingsOpen}
             onSettingsOpenChange={setHostedSettingsOpen}
+            showAlignmentGuides={showAlignmentGuides}
+            onShowAlignmentGuidesChange={updateShowAlignmentGuides}
+            showSpacingGuides={showSpacingGuides}
+            onShowSpacingGuidesChange={updateShowSpacingGuides}
             onSelectTourItem={() => {
               const target =
                 navigableEntities.find((entity) => entity.kind === "group") ??
@@ -3235,6 +3298,36 @@ function App() {
               return true;
             }}
           />
+        )}
+
+        {!HOSTED_STUDIO && (
+          <Modal
+            open={hostedSettingsOpen}
+            title="Studio settings"
+            subtitle="These preferences are stored only in this browser."
+            onClose={() => setHostedSettingsOpen(false)}
+            width={440}
+          >
+            <div className="hosted-settings">
+              <label className="hosted-check">
+                <input
+                  type="checkbox"
+                  checked={showAlignmentGuides}
+                  onChange={(event) => updateShowAlignmentGuides(event.target.checked)}
+                />{" "}
+                Show alignment guide lines while dragging
+              </label>
+              <label className="hosted-check">
+                <input
+                  type="checkbox"
+                  checked={showAlignmentGuides && showSpacingGuides}
+                  disabled={!showAlignmentGuides}
+                  onChange={(event) => updateShowSpacingGuides(event.target.checked)}
+                />{" "}
+                Show pixel spacing guides while dragging
+              </label>
+            </div>
+          </Modal>
         )}
 
         {!HOSTED_STUDIO && workspaceReady && <BrowserCompatibilityNotice />}

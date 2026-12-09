@@ -3,7 +3,7 @@ import { getDefaultView } from "@dumb-diagrams/runtime/core";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 import type { Selection, SelectionItem } from "../model/types";
-import { snapCoordinate, snapDragDelta, type AlignmentGuide } from "../grid.js";
+import { snapCoordinate, snapDragDelta, type AlignmentGuide, type SpacingGuide } from "../grid.js";
 import { createFramePreview, startOverlayPointerGesture, type OverlayPointerGesture } from "./overlay-gestures.js";
 
 export type ResizeHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
@@ -20,11 +20,16 @@ export interface MovePreviewController {
 }
 
 export interface AlignmentGuidePreviewController {
-  update: (guides: AlignmentGuide[]) => void;
+  update: (guides: AlignmentGuide[], spacingGuides?: SpacingGuide[]) => void;
   finish: () => void;
 }
 
-export function createAlignmentGuidePreview(overlay: SVGSVGElement | null): AlignmentGuidePreviewController {
+export function createAlignmentGuidePreview(
+  overlay: SVGSVGElement | null,
+  options?: { showGuides?: boolean; showSpacing?: boolean },
+): AlignmentGuidePreviewController {
+  const showGuides = options?.showGuides ?? true;
+  const showSpacing = showGuides && (options?.showSpacing ?? true);
   const layer = overlay?.querySelector<SVGGElement>("[data-alignment-guides]") ?? null;
   let lastKey = "";
   const clear = () => {
@@ -33,16 +38,24 @@ export function createAlignmentGuidePreview(overlay: SVGSVGElement | null): Alig
     layer?.replaceChildren();
   };
   return {
-    update: (guides) => {
+    update: (guides, spacingGuides = []) => {
       if (!layer) return;
-      const nextKey = guides
+      const visibleGuides = showGuides ? guides : [];
+      const visibleSpacing = showSpacing ? spacingGuides : [];
+      const nextKey = `${visibleGuides
         .map((guide) => `${guide.axis}:${guide.anchor}:${guide.position}:${guide.from}:${guide.to}`)
-        .join("|");
+        .join("|")}#${visibleSpacing
+        .map(
+          (guide) =>
+            `${guide.axis}:${guide.gap}:${guide.segments.map((s) => `${Math.round(s.from)}-${Math.round(s.to)}@${Math.round(s.cross)}`).join(",")}`,
+        )
+        .join("|")}`;
       if (nextKey === lastKey) return;
       lastKey = nextKey;
       layer.replaceChildren();
-      for (const guide of guides) {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      const ns = "http://www.w3.org/2000/svg";
+      for (const guide of visibleGuides) {
+        const line = document.createElementNS(ns, "line");
         line.setAttribute("data-alignment-guide", guide.axis);
         line.setAttribute("data-alignment-anchor", guide.anchor);
         line.setAttribute("class", `alignment-guide is-${guide.anchor}`);
@@ -52,17 +65,82 @@ export function createAlignmentGuidePreview(overlay: SVGSVGElement | null): Alig
         line.setAttribute("y2", String(guide.axis === "x" ? guide.to + 12 : guide.position));
         layer.append(line);
       }
+      for (const guide of visibleSpacing) {
+        const horiz = guide.axis === "x";
+        const labelText = `${guide.gap}px`;
+        for (const seg of guide.segments) {
+          const span = seg.to - seg.from;
+          if (span < 4) continue;
+          const group = document.createElementNS(ns, "g");
+          group.setAttribute("data-spacing-guide", guide.axis);
+          group.setAttribute("class", "spacing-guide");
+
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("class", "spacing-guide-line");
+          line.setAttribute("x1", String(horiz ? seg.from : seg.cross));
+          line.setAttribute("y1", String(horiz ? seg.cross : seg.from));
+          line.setAttribute("x2", String(horiz ? seg.to : seg.cross));
+          line.setAttribute("y2", String(horiz ? seg.cross : seg.to));
+          group.append(line);
+
+          for (const end of [seg.from, seg.to]) {
+            const tick = document.createElementNS(ns, "line");
+            tick.setAttribute("class", "spacing-guide-tick");
+            tick.setAttribute("x1", String(horiz ? end : seg.cross - 4));
+            tick.setAttribute("y1", String(horiz ? seg.cross - 4 : end));
+            tick.setAttribute("x2", String(horiz ? end : seg.cross + 4));
+            tick.setAttribute("y2", String(horiz ? seg.cross + 4 : end));
+            group.append(tick);
+          }
+
+          if (span >= 14) {
+            const mid = (seg.from + seg.to) / 2;
+            const pillW = Math.max(26, labelText.length * 6.2 + 8);
+            const pillH = 15;
+            const cx = horiz ? mid : seg.cross;
+            const cy = horiz ? seg.cross : mid;
+            const pill = document.createElementNS(ns, "rect");
+            pill.setAttribute("class", "spacing-guide-pill");
+            pill.setAttribute("x", String(cx - pillW / 2));
+            pill.setAttribute("y", String(cy - pillH / 2));
+            pill.setAttribute("width", String(pillW));
+            pill.setAttribute("height", String(pillH));
+            pill.setAttribute("rx", "4");
+            group.append(pill);
+
+            const text = document.createElementNS(ns, "text");
+            text.setAttribute("class", "spacing-guide-label");
+            text.setAttribute("x", String(cx));
+            text.setAttribute("y", String(cy));
+            text.setAttribute("text-anchor", "middle");
+            text.setAttribute("dominant-baseline", "central");
+            text.textContent = labelText;
+            group.append(text);
+          }
+
+          layer.append(group);
+        }
+      }
     },
     finish: clear,
   };
+}
+
+function stripCloneIds(root: SVGElement): void {
+  root.removeAttribute("id");
+  for (const child of root.querySelectorAll("[id]")) {
+    child.removeAttribute("id");
+  }
 }
 
 export function createMovePreview(
   overlay: SVGSVGElement | null,
   doc: DiagramDocument,
   selection: Selection,
+  options?: { duplicate?: boolean },
 ): MovePreviewController {
   if (!overlay) return { update: () => {}, commit: () => {}, finish: () => {} };
+  const duplicate = Boolean(options?.duplicate);
 
   const view = getDefaultView(doc);
   const moving = new Map<string, SelectionItem>();
@@ -96,12 +174,13 @@ export function createMovePreview(
   type Target = {
     element: SVGElement;
     transform: string | null;
+    ephemeral?: boolean;
   };
   let targets: Target[] | null = null;
   let settleFrame: number | null = null;
   let settleObserver: MutationObserver | null = null;
   const resolveTargets = (): Target[] => {
-    const elements = new Set<SVGElement>();
+    const renderedElements = new Set<SVGElement>();
     const resourceIds = new Set([...moving.values()].filter((item) => item.kind === "resource").map((item) => item.id));
 
     for (const item of moving.values()) {
@@ -112,13 +191,36 @@ export function createMovePreview(
             ? `group-${item.id}`
             : `annotation-${item.id}`;
       const rendered = document.getElementById(renderedId);
-      if (rendered instanceof SVGElement) elements.add(rendered);
+      if (rendered instanceof SVGElement) renderedElements.add(rendered);
     }
     for (const edge of doc.edges) {
       if (!resourceIds.has(edge.source) || !resourceIds.has(edge.target)) continue;
       const rendered = document.getElementById(`edge-${edge.id}`);
-      if (rendered instanceof SVGElement) elements.add(rendered);
+      if (rendered instanceof SVGElement) renderedElements.add(rendered);
     }
+
+    if (duplicate) {
+      const clones: Target[] = [];
+      for (const rendered of renderedElements) {
+        const parent = rendered.parentNode;
+        if (!parent) continue;
+        const clone = rendered.cloneNode(true);
+        if (!(clone instanceof SVGElement)) continue;
+        stripCloneIds(clone);
+        clone.setAttribute("data-duplicate-preview", "true");
+        clone.style.pointerEvents = "none";
+        clone.style.opacity = "0.92";
+        parent.appendChild(clone);
+        clones.push({
+          element: clone,
+          transform: clone.getAttribute("transform"),
+          ephemeral: true,
+        });
+      }
+      return clones;
+    }
+
+    const elements = new Set<SVGElement>(renderedElements);
 
     for (const element of overlay.querySelectorAll<SVGElement>(
       "[data-entity-kind][data-entity-id], [data-drag-overlay-kind][data-drag-overlay-id], [data-quick-connect]",
@@ -145,6 +247,10 @@ export function createMovePreview(
     settleObserver?.disconnect();
     settleObserver = null;
     for (const target of targets ?? []) {
+      if (target.ephemeral) {
+        target.element.remove();
+        continue;
+      }
       if (target.transform === null) target.element.removeAttribute("transform");
       else target.element.setAttribute("transform", target.transform);
     }
@@ -241,6 +347,7 @@ export function beginMove(
   let dx = 0;
   let dy = 0;
   let guides: AlignmentGuide[] = [];
+  let latchedLockedAxis: "x" | "y" | null = null;
   let completed = false;
   const thresholdPx = 3;
   const completion = { onGestureEnd, onGestureCancel };
@@ -269,18 +376,32 @@ export function beginMove(
     if (Math.hypot(next.clientX - start.x, next.clientY - start.y) >= thresholdPx) {
       dragging = true;
     }
+    if (!next.shiftKey) {
+      latchedLockedAxis = null;
+    } else if (latchedLockedAxis === null && Math.max(Math.abs(rawDx), Math.abs(rawDy)) >= 4) {
+      latchedLockedAxis = Math.abs(rawDx) >= Math.abs(rawDy) ? "y" : "x";
+    }
+    const lockedAxis = next.shiftKey ? (latchedLockedAxis ?? (Math.abs(rawDx) >= Math.abs(rawDy) ? "y" : "x")) : null;
+    if (lockedAxis === "y") rawDy = 0;
+    else if (lockedAxis === "x") rawDx = 0;
+
     const snapped = snapDragDelta(rect, targets, rawDx, rawDy, snapToGrid, zoom);
-    dx = snapped.dx;
-    dy = snapped.dy;
-    guides = snapped.guides;
+    dx = lockedAxis === "x" ? 0 : snapped.dx;
+    dy = lockedAxis === "y" ? 0 : snapped.dy;
+    guides = lockedAxis ? snapped.guides.filter((guide) => guide.axis !== lockedAxis) : snapped.guides;
+    const spacingGuides = lockedAxis
+      ? snapped.spacingGuides.filter((guide) => guide.axis !== lockedAxis)
+      : snapped.spacingGuides;
     // With snap off (magnetic mode), snap the live preview smoothly onto any
     // matched peer guide axis so the item aligns immediately instead of jumping
     // on release. With grid snap on, keep smooth pointer tracking while guides
     // announce aligned grid lines.
-    const previewDx = !snapToGrid && guides.some((guide) => guide.axis === "x") ? dx : rawDx;
-    const previewDy = !snapToGrid && guides.some((guide) => guide.axis === "y") ? dy : rawDy;
+    const xSnapped = guides.some((guide) => guide.axis === "x") || spacingGuides.some((guide) => guide.axis === "x");
+    const ySnapped = guides.some((guide) => guide.axis === "y") || spacingGuides.some((guide) => guide.axis === "y");
+    const previewDx = lockedAxis === "x" ? 0 : !snapToGrid && xSnapped ? dx : rawDx;
+    const previewDy = lockedAxis === "y" ? 0 : !snapToGrid && ySnapped ? dy : rawDy;
     preview.update(previewDx, previewDy);
-    guidePreview.update(guides);
+    guidePreview.update(guides, spacingGuides);
   };
   const up = (next: PointerEvent) => {
     if (completed) return;

@@ -174,6 +174,10 @@ export function HostedExperience({
   onPrivacyOpenChange,
   settingsOpen,
   onSettingsOpenChange,
+  showAlignmentGuides,
+  onShowAlignmentGuidesChange,
+  showSpacingGuides,
+  onShowSpacingGuidesChange,
   onSelectTourItem,
 }: {
   workspaceReady: boolean;
@@ -183,6 +187,10 @@ export function HostedExperience({
   onPrivacyOpenChange: (open: boolean) => void;
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
+  showAlignmentGuides: boolean;
+  onShowAlignmentGuidesChange: (value: boolean) => void;
+  showSpacingGuides: boolean;
+  onShowSpacingGuidesChange: (value: boolean) => void;
   onSelectTourItem?: () => boolean;
 }) {
   const [preferences, setPreferences] = useState<PreferenceState>(() => readPreferences());
@@ -458,6 +466,23 @@ export function HostedExperience({
         width={520}
       >
         <div className="hosted-settings">
+          <label className="hosted-check">
+            <input
+              type="checkbox"
+              checked={showAlignmentGuides}
+              onChange={(event) => onShowAlignmentGuidesChange(event.target.checked)}
+            />{" "}
+            Show alignment guide lines while dragging
+          </label>
+          <label className="hosted-check">
+            <input
+              type="checkbox"
+              checked={showAlignmentGuides && showSpacingGuides}
+              disabled={!showAlignmentGuides}
+              onChange={(event) => onShowSpacingGuidesChange(event.target.checked)}
+            />{" "}
+            Show pixel spacing guides while dragging
+          </label>
           <label className="hosted-check">
             <input
               type="checkbox"

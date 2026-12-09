@@ -323,6 +323,28 @@
   stroke-dasharray: 3 3;
 }
 
+.spacing-guide {
+  pointer-events: none;
+}
+
+.spacing-guide-line,
+.spacing-guide-tick {
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.spacing-guide-pill {
+  fill: var(--accent);
+}
+
+.spacing-guide-label {
+  fill: #fff;
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
 .selection-group {
   stroke-dasharray: 11 5;
 }
@@ -1117,22 +1139,27 @@
   z-index: 3;
   box-sizing: border-box;
   margin: 0;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--surface-solid);
+  padding: 2px 8px;
+  border: 1.5px solid var(--accent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--artboard, var(--surface-solid)) 96%, transparent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 10%, transparent);
   color: var(--ink);
+  font-family: var(--font-sans);
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.15;
   text-align: center;
+  outline: none;
   user-select: text;
   touch-action: auto;
 }
 
-/* One ring, drawn tight so it does not crowd the icon. */
 .resource-inline-editor:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 0;
+  outline: none;
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent),
+    0 2px 8px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .annotation-inline-editor,

@@ -15,10 +15,17 @@ export interface AlignmentGuide {
   anchor: "start" | "center" | "end";
 }
 
+export interface SpacingGuide {
+  axis: "x" | "y";
+  gap: number;
+  segments: Array<{ from: number; to: number; cross: number }>;
+}
+
 export interface DragSnapResult {
   dx: number;
   dy: number;
   guides: AlignmentGuide[];
+  spacingGuides: SpacingGuide[];
 }
 
 export function snapCoordinate(value: number, enabled: boolean): number {
@@ -63,21 +70,185 @@ export function snapDragDelta(
     const dy = snapCoordinate(moving.y + rawDy, true) - moving.y;
     const xMatch = closestAlignment(moving, targets, "x", dx, dy, 0.5);
     const yMatch = closestAlignment(moving, targets, "y", dx, dy, 0.5);
+    const xSpace =
+      closestSpacing(moving, targets, "x", dx, dy, 1.5)?.guide ??
+      (yMatch ? nearestNeighborSpacing(moving, targets, "x", dx, dy) : null);
+    const ySpace =
+      closestSpacing(moving, targets, "y", dx, dy, 1.5)?.guide ??
+      (xMatch ? nearestNeighborSpacing(moving, targets, "y", dx, dy) : null);
     return {
       dx,
       dy,
       guides: [xMatch?.guide, yMatch?.guide].filter((guide): guide is AlignmentGuide => Boolean(guide)),
+      spacingGuides: [xSpace, ySpace].filter((guide): guide is SpacingGuide => Boolean(guide)),
     };
   }
   const threshold = ALIGNMENT_GUIDE_THRESHOLD_PX / Math.max(zoom, 0.01);
   const xMatch = closestAlignment(moving, targets, "x", rawDx, rawDy, threshold);
   const yMatch = closestAlignment(moving, targets, "y", rawDx, rawDy, threshold);
+  const xSpace = closestSpacing(
+    moving,
+    targets,
+    "x",
+    xMatch?.delta ?? rawDx,
+    yMatch?.delta ?? rawDy,
+    xMatch ? 1.5 : threshold,
+  );
+  const dx = xMatch?.delta ?? xSpace?.delta ?? rawDx;
+  const ySpace = closestSpacing(moving, targets, "y", dx, yMatch?.delta ?? rawDy, yMatch ? 1.5 : threshold);
+  const dy = yMatch?.delta ?? ySpace?.delta ?? rawDy;
+  const xSpacingGuide = xSpace?.guide ?? (yMatch ? nearestNeighborSpacing(moving, targets, "x", dx, dy) : null);
+  const ySpacingGuide = ySpace?.guide ?? (xMatch ? nearestNeighborSpacing(moving, targets, "y", dx, dy) : null);
 
   return {
-    dx: xMatch?.delta ?? rawDx,
-    dy: yMatch?.delta ?? rawDy,
+    dx,
+    dy,
     guides: [xMatch?.guide, yMatch?.guide].filter((guide): guide is AlignmentGuide => Boolean(guide)),
+    spacingGuides: [xSpacingGuide, ySpacingGuide].filter((guide): guide is SpacingGuide => Boolean(guide)),
   };
+}
+
+function isEnclosingRect(container: Rect, inner: Rect): boolean {
+  return (
+    container.x <= inner.x + 1 &&
+    container.x + container.w >= inner.x + inner.w - 1 &&
+    container.y <= inner.y + 1 &&
+    container.y + container.h >= inner.y + inner.h - 1
+  );
+}
+
+function spacingPeers(moving: Rect, targets: Rect[], axis: "x" | "y", dx: number, dy: number) {
+  const horiz = axis === "x";
+  const m = { x: moving.x + dx, y: moving.y + dy, w: moving.w, h: moving.h };
+  const mCrossStart = horiz ? m.y : m.x;
+  const mCrossEnd = mCrossStart + (horiz ? m.h : m.w);
+  const nonEnclosing = targets.filter((t) => !isEnclosingRect(t, m));
+  // Drop outer boundaries that strictly enclose another peer target so icons inside a group compete with each other.
+  const leafPeers = nonEnclosing.filter((t) => !nonEnclosing.some((other) => other !== t && isEnclosingRect(t, other)));
+  return {
+    m,
+    peers: leafPeers
+      .filter((t) => {
+        const cStart = horiz ? t.y : t.x;
+        const cEnd = cStart + (horiz ? t.h : t.w);
+        return cStart < mCrossEnd && cEnd > mCrossStart;
+      })
+      .map((t) => ({
+        start: horiz ? t.x : t.y,
+        end: horiz ? t.x + t.w : t.y + t.h,
+        crossMid: horiz ? t.y + t.h / 2 : t.x + t.w / 2,
+      }))
+      .sort((a, b) => a.start - b.start),
+  };
+}
+
+function nearestNeighborSpacing(
+  moving: Rect,
+  targets: Rect[],
+  axis: "x" | "y",
+  dx: number,
+  dy: number,
+): SpacingGuide | null {
+  const horiz = axis === "x";
+  const { m, peers } = spacingPeers(moving, targets, axis, dx, dy);
+  if (!peers.length) return null;
+  const mStart = horiz ? m.x : m.y;
+  const mEnd = mStart + (horiz ? m.w : m.h);
+  const mCrossMid = horiz ? m.y + m.h / 2 : m.x + m.w / 2;
+
+  let best: { gap: number; from: number; to: number; cross: number } | null = null;
+  for (const peer of peers) {
+    if (peer.end <= mStart) {
+      const gap = mStart - peer.end;
+      if (gap >= 4 && (!best || gap < best.gap)) {
+        best = { gap, from: peer.end, to: mStart, cross: (peer.crossMid + mCrossMid) / 2 };
+      }
+    } else if (peer.start >= mEnd) {
+      const gap = peer.start - mEnd;
+      if (gap >= 4 && (!best || gap < best.gap)) {
+        best = { gap, from: mEnd, to: peer.start, cross: (mCrossMid + peer.crossMid) / 2 };
+      }
+    }
+  }
+  if (!best) return null;
+  return {
+    axis,
+    gap: Math.round(best.gap),
+    segments: [{ from: best.from, to: best.to, cross: best.cross }],
+  };
+}
+
+function closestSpacing(
+  moving: Rect,
+  targets: Rect[],
+  axis: "x" | "y",
+  rawDx: number,
+  rawDy: number,
+  threshold: number,
+): { delta: number; guide: SpacingGuide; distance: number } | null {
+  const horiz = axis === "x";
+  const { m, peers } = spacingPeers(moving, targets, axis, rawDx, rawDy);
+  const mStart = horiz ? m.x : m.y;
+  const mSize = horiz ? m.w : m.h;
+  const mEnd = mStart + mSize;
+  const mCrossStart = horiz ? m.y : m.x;
+  const mCrossEnd = mCrossStart + (horiz ? m.h : m.w);
+
+  if (peers.length < 2) return null;
+
+  const rawDelta = horiz ? rawDx : rawDy;
+  const crossOf = (a: number, b: number) => (a + b) / 2;
+  const mCrossMid = (mCrossStart + mCrossEnd) / 2;
+  let best: { delta: number; guide: SpacingGuide; distance: number } | null = null;
+
+  const consider = (shift: number, gap: number, segments: SpacingGuide["segments"]) => {
+    const distance = Math.abs(shift);
+    if (gap < 2 || distance > threshold) return;
+    if (best && distance >= best.distance) return;
+    best = {
+      delta: rawDelta + shift,
+      distance,
+      guide: { axis, gap: Math.round(gap), segments },
+    };
+  };
+
+  for (let i = 0; i < peers.length - 1; i += 1) {
+    const a = peers[i]!;
+    const b = peers[i + 1]!;
+
+    // Pattern A: moving sits between a and b.
+    if (mStart >= a.end - threshold && mEnd <= b.start + threshold && b.start - a.end > mSize + 4) {
+      const gap = (b.start - a.end - mSize) / 2;
+      const targetStart = a.end + gap;
+      consider(targetStart - mStart, gap, [
+        { from: a.end, to: targetStart, cross: crossOf(a.crossMid, mCrossMid) },
+        { from: targetStart + mSize, to: b.start, cross: crossOf(mCrossMid, b.crossMid) },
+      ]);
+    }
+
+    const refGap = b.start - a.end;
+    if (refGap < 2) continue;
+
+    // Pattern B: moving sits after [a, b].
+    if (mStart >= b.end - threshold) {
+      const targetStart = b.end + refGap;
+      consider(targetStart - mStart, refGap, [
+        { from: a.end, to: b.start, cross: crossOf(a.crossMid, b.crossMid) },
+        { from: b.end, to: targetStart, cross: crossOf(b.crossMid, mCrossMid) },
+      ]);
+    }
+
+    // Pattern C: moving sits before [a, b].
+    if (mEnd <= a.start + threshold) {
+      const targetEnd = a.start - refGap;
+      consider(targetEnd - mEnd, refGap, [
+        { from: targetEnd, to: a.start, cross: crossOf(mCrossMid, a.crossMid) },
+        { from: a.end, to: b.start, cross: crossOf(a.crossMid, b.crossMid) },
+      ]);
+    }
+  }
+
+  return best;
 }
 
 function closestAlignment(

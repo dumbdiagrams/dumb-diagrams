@@ -105,6 +105,7 @@ describe("editor grid", () => {
       dx: 72,
       dy: 96,
       guides: [],
+      spacingGuides: [],
     });
   });
 
@@ -120,7 +121,12 @@ describe("editor grid", () => {
   });
 
   it("follows the pointer when snap is off and no peer is nearby", () => {
-    expect(snapDragDelta({ x: 10, y: 10, w: 48, h: 48 }, [], 51, 37, false, 1)).toEqual({ dx: 51, dy: 37, guides: [] });
+    expect(snapDragDelta({ x: 10, y: 10, w: 48, h: 48 }, [], 51, 37, false, 1)).toEqual({
+      dx: 51,
+      dy: 37,
+      guides: [],
+      spacingGuides: [],
+    });
   });
 
   it("steps an arrow press to grid lines, joining the grid from off it", () => {
@@ -136,7 +142,46 @@ describe("editor grid", () => {
   it("keeps grid snapping when no peer alignment is nearby", () => {
     const snapped = snapDragDelta({ x: 10, y: 10, w: 48, h: 48 }, [{ x: 300, y: 300, w: 48, h: 48 }], 51, 37, true, 1);
 
-    expect(snapped).toEqual({ dx: 62, dy: 38, guides: [] });
+    expect(snapped).toEqual({ dx: 62, dy: 38, guides: [], spacingGuides: [] });
+  });
+
+  it("snaps to equal horizontal spacing after two peers and emits pixel gap guides", () => {
+    const peers = [
+      { x: 0, y: 100, w: 48, h: 48 },
+      { x: 96, y: 100, w: 48, h: 48 },
+    ];
+    // Peer gap is 96 - 48 = 48px. Dragging a third 48px icon to x ≈ 190 (target 192) should snap to 192.
+    const snapped = snapDragDelta({ x: 0, y: 100, w: 48, h: 48 }, peers, 190, 0, false, 1);
+
+    expect(snapped.dx).toBe(192);
+    expect(snapped.spacingGuides).toHaveLength(1);
+    expect(snapped.spacingGuides[0]).toMatchObject({ axis: "x", gap: 48 });
+    expect(snapped.spacingGuides[0]!.segments).toHaveLength(2);
+  });
+
+  it("shows equal-gap spacing guides when centered between two peers", () => {
+    const peers = [
+      { x: 0, y: 100, w: 48, h: 48 },
+      { x: 192, y: 100, w: 48, h: 48 },
+    ];
+    // Midpoint x is (48 + 192 - 48) / 2 = 96 -> gap = 48px on both sides.
+    const snapped = snapDragDelta({ x: 0, y: 100, w: 48, h: 48 }, peers, 96, 0, true, 1);
+
+    expect(snapped.dx).toBe(96);
+    expect(snapped.spacingGuides).toHaveLength(1);
+    expect(snapped.spacingGuides[0]).toMatchObject({ axis: "x", gap: 48 });
+    expect(snapped.spacingGuides[0]!.segments).toHaveLength(2);
+  });
+
+  it("shows live pixel gap to the nearest aligned peer while ignoring enclosing boundaries", () => {
+    const boundary = { x: 0, y: 0, w: 600, h: 400 };
+    const peer = { x: 48, y: 96, w: 48, h: 48 };
+    // Moving icon at x = 168, y = 96 -> horizontally aligned with peer, gap = 168 - (48 + 48) = 72px.
+    const snapped = snapDragDelta({ x: 48, y: 96, w: 48, h: 48 }, [boundary, peer], 120, 0, true, 1);
+
+    expect(snapped.guides.some((guide) => guide.axis === "y")).toBe(true);
+    expect(snapped.spacingGuides).toHaveLength(1);
+    expect(snapped.spacingGuides[0]).toMatchObject({ axis: "x", gap: 72 });
   });
 
   it("places new root objects in a fixed staging slot before the diagram", () => {

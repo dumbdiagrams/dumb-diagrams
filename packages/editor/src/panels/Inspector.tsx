@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   DiagramDocument,
   LayoutResult,
@@ -14,7 +14,14 @@ import type {
 import { DIAGRAM_LIMITS, characterLength, effectiveResourceLabel } from "@dumb-diagrams/runtime/core";
 import { boundaryLabelPosition, boundaryLineStyle, canHideBoundaryIcon } from "../model/boundary-display";
 import { customIconUrl, hasMainLabel, resourceName } from "../model/resource-display";
-import { catalogIconUrl, getCatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import {
+  catalogIconUrl,
+  getCatalogEntry,
+  listBrowsableAssets,
+  searchAssets,
+  type CatalogProviderFilter,
+  type UserCloudProvider,
+} from "@dumb-diagrams/runtime/catalog";
 import { GRAMMAR } from "@dumb-diagrams/runtime/grammar-aws";
 import {
   primarySelection,
@@ -38,10 +45,21 @@ const INSPECTOR_KIND_LABELS: Record<SelectionItem["kind"], string> = {
   annotation: "Note",
 };
 
+const SWAP_PROVIDER_LABELS: ReadonlyArray<{ id: CatalogProviderFilter; label: string }> = [
+  { id: "aws", label: "AWS" },
+  { id: "gcp", label: "GCP" },
+  { id: "azure", label: "Azure" },
+  { id: "cloud-agnostic", label: "Cloud" },
+];
+
+// Keep the inline swap grid light on 8 GB laptops (max 24 decoded SVGs mounted at once).
+const SWAP_RESULTS_LIMIT = 24;
+
 export function Inspector({
   doc,
   layout,
   selection,
+  lockedProvider,
   onRename,
   onTextChange,
   onTextEditStart,
@@ -49,6 +67,7 @@ export function Inspector({
   onTextEditCancel,
   onLimitError,
   onSetIconSize,
+  onSwapResourceType,
   onSetResourceLabelPosition,
   onSetGroupLabelPosition,
   onSetGroupIconHidden,
@@ -64,6 +83,7 @@ export function Inspector({
   doc: DiagramDocument;
   layout: LayoutResult;
   selection: Selection;
+  lockedProvider?: UserCloudProvider;
   onRename: (label: string) => void;
   onTextChange: (label: string) => void;
   onTextEditStart: (item: SelectionItem, originalText: string) => void;
@@ -71,6 +91,7 @@ export function Inspector({
   onTextEditCancel: (originalText: string) => void;
   onLimitError: (message: string) => void;
   onSetIconSize: (size: ResourceIconSize) => void;
+  onSwapResourceType?: (nextType: string) => void;
   onSetResourceLabelPosition: (position: ResourceLabelPosition) => void;
   onSetGroupLabelPosition: (position: GroupLabelPosition) => void;
   onSetGroupIconHidden: (hidden: boolean) => void;
@@ -143,6 +164,37 @@ export function Inspector({
   const catalogType = resource?.type ?? group?.type;
   // A custom icon only borrows a catalog type, so none of that type's name or picture applies.
   const catalogEntry = catalogType && !isCustomResource ? getCatalogEntry(catalogType) : undefined;
+  const swapProviders = useMemo(
+    () => SWAP_PROVIDER_LABELS.filter(({ id }) => !lockedProvider || id === lockedProvider || id === "cloud-agnostic"),
+    [lockedProvider],
+  );
+  const defaultSwapProvider: CatalogProviderFilter =
+    catalogEntry?.provider && swapProviders.some((item) => item.id === catalogEntry.provider)
+      ? catalogEntry.provider
+      : (lockedProvider ?? "aws");
+  const [swapOpen, setSwapOpen] = useState(false);
+  const [swapQuery, setSwapQuery] = useState("");
+  const [swapProvider, setSwapProvider] = useState<CatalogProviderFilter>(defaultSwapProvider);
+  const swapInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSwapOpen(false);
+    setSwapQuery("");
+    setSwapProvider(defaultSwapProvider);
+  }, [resource?.id, defaultSwapProvider]);
+
+  useEffect(() => {
+    if (swapOpen) swapInputRef.current?.focus();
+  }, [swapOpen]);
+
+  const swapMatches = useMemo(() => {
+    if (!swapOpen || !resource) return { items: [], total: 0 };
+    const trimmed = swapQuery.trim();
+    const list = trimmed
+      ? searchAssets(trimmed, swapProvider).filter((entry) => entry.assetKind === "resource")
+      : listBrowsableAssets(swapProvider, "resources");
+    return { items: list.slice(0, SWAP_RESULTS_LIMIT), total: list.length };
+  }, [swapOpen, resource, swapQuery, swapProvider]);
   const customIcon = resource && customIconUrl(doc, resource);
   const headerIcon = customIcon ? (
     <img src={customIcon} alt="" draggable={false} width={28} height={28} />
@@ -302,6 +354,101 @@ export function Inspector({
           themeSource={annotation}
           onChange={onSetTextFormat}
         />
+      )}
+      {resource && onSwapResourceType && (
+        <div className="property-section swap-icon-section">
+          <span className="property-control-label">Icon</span>
+          <div className="swap-icon-summary">
+            <span className="swap-icon-current">
+              {headerIcon}
+              <span className="swap-icon-current-name">
+                {catalogEntry?.serviceName ?? (isCustomResource ? "Custom icon" : resource.type)}
+              </span>
+            </span>
+            <button
+              type="button"
+              className={`swap-icon-toggle${swapOpen ? " is-active" : ""}`}
+              aria-expanded={swapOpen}
+              onClick={() => setSwapOpen((open) => !open)}
+            >
+              {swapOpen ? "Done" : "Swap"}
+            </button>
+          </div>
+          {swapOpen && (
+            <div className="swap-icon-picker" role="region" aria-label="Swap resource icon">
+              {swapProviders.length > 1 && (
+                <div className="swap-icon-providers" role="tablist" aria-label="Icon provider">
+                  {swapProviders.map((provider) => (
+                    <button
+                      key={provider.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={swapProvider === provider.id}
+                      className={swapProvider === provider.id ? "is-active" : ""}
+                      onClick={() => setSwapProvider(provider.id)}
+                    >
+                      {provider.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <input
+                ref={swapInputRef}
+                type="search"
+                className="swap-icon-search"
+                value={swapQuery}
+                placeholder="Search icons (e.g. ECS, Lambda, RDS)…"
+                aria-label="Search replacement icons"
+                onChange={(event) => setSwapQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.stopPropagation();
+                    setSwapOpen(false);
+                  }
+                }}
+              />
+              {swapMatches.items.length > 0 ? (
+                <div className="swap-icon-grid" role="listbox" aria-label="Replacement icons">
+                  {swapMatches.items.map((entry) => {
+                    const isCurrent = !isCustomResource && entry.type === resource.type;
+                    return (
+                      <button
+                        key={entry.type}
+                        type="button"
+                        role="option"
+                        aria-selected={isCurrent}
+                        className={`swap-icon-option${isCurrent ? " is-current" : ""}`}
+                        title={entry.serviceName}
+                        onClick={() => {
+                          onSwapResourceType(entry.type);
+                          setSwapOpen(false);
+                        }}
+                      >
+                        <img
+                          src={catalogIconUrl(entry.browserPath)}
+                          alt=""
+                          width={24}
+                          height={24}
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                        />
+                        <span>{entry.serviceName}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="swap-icon-empty">No matching icons</p>
+              )}
+              {swapMatches.total > SWAP_RESULTS_LIMIT && (
+                <p className="swap-icon-hint">
+                  Showing {SWAP_RESULTS_LIMIT} of {swapMatches.total} — search to narrow
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       )}
       {resource && (
         <div className="property-section">
