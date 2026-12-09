@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -32,7 +32,11 @@ const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
 
 export const RECENT_KEY = "dumb-diagrams.recent-assets";
 export const FAVORITE_KEY = "dumb-diagrams.favorite-assets";
-const ASSET_PAGE_SIZE = 80;
+const VIRTUALIZE_THRESHOLD = 60;
+const VIRTUAL_OVERSCAN_ROWS = 4;
+const DEFAULT_COLUMNS = 3;
+const DEFAULT_ROW_HEIGHT = 128;
+const DEFAULT_GROUP_ROW_HEIGHT = 146;
 
 export function readIds(key: string): string[] {
   try {
@@ -68,6 +72,16 @@ export function toggleFavorite(type: string) {
   return next;
 }
 
+function findScrollContainer(grid: HTMLDivElement): HTMLElement {
+  const { overflowY } = getComputedStyle(grid);
+  if ((overflowY === "auto" || overflowY === "scroll") && grid.clientHeight > 0) return grid;
+  for (let el = grid.parentElement; el; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if ((style.overflowY === "auto" || style.overflowY === "scroll") && el.clientHeight > 0) return el;
+  }
+  return grid;
+}
+
 function AssetGrid({
   entries,
   favorites,
@@ -75,9 +89,9 @@ function AssetGrid({
   onActivate,
   onDragHint,
   onToggleFavorite,
-  onNearEnd,
   leading,
   lockedProvider,
+  resetKey,
 }: {
   leading?: ReactNode;
   lockedProvider?: CatalogEntry["provider"];
@@ -87,33 +101,120 @@ function AssetGrid({
   onActivate: (entry: CatalogEntry) => void;
   onDragHint: () => void;
   onToggleFavorite: (type: string) => void;
-  onNearEnd: () => void;
+  resetKey: string;
 }) {
-  const endRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const virtualized = entries.length > VIRTUALIZE_THRESHOLD && !leading;
+  const fallbackRowHeight = variant === "group" ? DEFAULT_GROUP_ROW_HEIGHT : DEFAULT_ROW_HEIGHT;
+  const [metrics, setMetrics] = useState({
+    columns: DEFAULT_COLUMNS,
+    rowHeight: fallbackRowHeight,
+    rowGap: 8,
+    startRow: 0,
+    endRow: 12,
+  });
 
-  useEffect(() => {
-    const end = endRef.current;
-    if (!end) return;
-    // Observe the end of the grid so pagination works whether the grid itself
-    // scrolls or a short-window drawer scrolls the controls and results together.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) onNearEnd();
-      },
-      { rootMargin: "280px" },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [entries.length, onNearEnd]);
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const scroller = findScrollContainer(grid);
+    if (scroller === grid) grid.scrollTop = 0;
+  }, [resetKey]);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || !virtualized) return;
+
+    const scroller = findScrollContainer(grid);
+    let cols = DEFAULT_COLUMNS;
+    let rowGap = 8;
+    let rowHeight = fallbackRowHeight;
+    let viewportHeight = 600;
+    let gridOffsetTop = 0;
+    let rafId = 0;
+
+    const measureLayout = () => {
+      const style = getComputedStyle(grid);
+      cols = Math.max(1, style.gridTemplateColumns.split(" ").filter(Boolean).length || DEFAULT_COLUMNS);
+      rowGap = Number.parseFloat(style.rowGap) || 8;
+      const firstCard = grid.querySelector<HTMLElement>(".palette-card");
+      const cardHeight = firstCard?.getBoundingClientRect().height ?? 0;
+      rowHeight = cardHeight > 0 ? cardHeight + rowGap : fallbackRowHeight;
+      viewportHeight = scroller.clientHeight || 600;
+      gridOffsetTop =
+        scroller === grid
+          ? 0
+          : grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    };
+
+    const syncWindow = () => {
+      const totalRows = Math.ceil(entries.length / cols);
+      const scrollOffset = scroller === grid ? scroller.scrollTop : Math.max(0, scroller.scrollTop - gridOffsetTop);
+      const startRow = Math.max(0, Math.floor(scrollOffset / rowHeight) - VIRTUAL_OVERSCAN_ROWS);
+      const endRow = Math.min(
+        totalRows,
+        Math.ceil((scrollOffset + viewportHeight) / rowHeight) + VIRTUAL_OVERSCAN_ROWS,
+      );
+
+      setMetrics((current) =>
+        current.columns === cols &&
+        Math.abs(current.rowHeight - rowHeight) < 0.5 &&
+        current.rowGap === rowGap &&
+        current.startRow === startRow &&
+        current.endRow === endRow
+          ? current
+          : { columns: cols, rowHeight, rowGap, startRow, endRow },
+      );
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        syncWindow();
+      });
+    };
+
+    const onResize = () => {
+      measureLayout();
+      syncWindow();
+    };
+
+    onResize();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    observer?.observe(grid);
+    if (scroller !== grid) observer?.observe(scroller);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      scroller.removeEventListener("scroll", onScroll);
+      observer?.disconnect();
+    };
+  }, [entries.length, fallbackRowHeight, resetKey, virtualized]);
 
   if (!entries.length && !leading) {
     return <div className="palette-empty">No matching assets for this view.</div>;
   }
 
+  const totalRows = Math.ceil(entries.length / metrics.columns);
+  const startRow = virtualized ? Math.min(metrics.startRow, totalRows) : 0;
+  const endRow = virtualized ? Math.min(metrics.endRow, totalRows) : totalRows;
+  const visibleSlice = virtualized ? entries.slice(startRow * metrics.columns, endRow * metrics.columns) : entries;
+  const topSpacerHeight = virtualized && startRow > 0 ? Math.max(0, startRow * metrics.rowHeight - metrics.rowGap) : 0;
+  const bottomSpacerHeight =
+    virtualized && endRow < totalRows ? Math.max(0, (totalRows - endRow) * metrics.rowHeight - metrics.rowGap) : 0;
+
   return (
-    <div className={`palette-grid asset-grid${variant === "group" ? " is-group-grid" : ""}`}>
+    <div ref={gridRef} className={`palette-grid asset-grid${variant === "group" ? " is-group-grid" : ""}`}>
+      {topSpacerHeight > 0 && (
+        <div
+          className="asset-grid-spacer"
+          style={{ gridColumn: "1 / -1", height: topSpacerHeight }}
+          aria-hidden="true"
+        />
+      )}
       {leading}
-      {entries.map((entry) => (
+      {visibleSlice.map((entry) => (
         <CatalogAssetCard
           key={entry.type}
           entry={entry}
@@ -121,12 +222,18 @@ function AssetGrid({
           isFavorite={favorites.includes(entry.type)}
           variant={variant}
           unavailableReason={providerConflict(lockedProvider, entry.provider)}
-          onActivate={() => onActivate(entry)}
+          onActivate={onActivate}
           onDragHint={onDragHint}
-          onToggleFavorite={() => onToggleFavorite(entry.type)}
+          onToggleFavorite={onToggleFavorite}
         />
       ))}
-      <div ref={endRef} className="asset-grid-end" aria-hidden="true" />
+      {bottomSpacerHeight > 0 && (
+        <div
+          className="asset-grid-spacer"
+          style={{ gridColumn: "1 / -1", height: bottomSpacerHeight }}
+          aria-hidden="true"
+        />
+      )}
     </div>
   );
 }
@@ -163,7 +270,6 @@ export function AssetBrowser({
   const [filter, setFilter] = useState<"all" | "favorites" | "recent">("all");
   const [favorites, setFavorites] = useState<string[]>(() => readIds(FAVORITE_KEY));
   const [recents, setRecents] = useState<string[]>(() => readIds(RECENT_KEY));
-  const [visibleCount, setVisibleCount] = useState(ASSET_PAGE_SIZE);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -256,8 +362,6 @@ export function AssetBrowser({
       </button>
     </div>
   );
-  const visibleEntries = filteredEntries.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredEntries.length;
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const entry of allEntries) {
@@ -265,15 +369,7 @@ export function AssetBrowser({
     }
     return counts;
   }, [allEntries]);
-  const filteredLengthRef = useRef(filteredEntries.length);
-  filteredLengthRef.current = filteredEntries.length;
-  const handleNearEnd = useCallback(() => {
-    setVisibleCount((current) => Math.min(current + ASSET_PAGE_SIZE, filteredLengthRef.current));
-  }, []);
-
-  useEffect(() => {
-    setVisibleCount(ASSET_PAGE_SIZE);
-  }, [category, filter, mode, provider, query]);
+  const resetKey = `${mode}:${provider}:${category}:${filter}:${query}`;
 
   useEffect(() => {
     if (!categoryOpen) return;
@@ -310,22 +406,28 @@ export function AssetBrowser({
     return true;
   };
 
-  const activate = (entry: CatalogEntry) => {
-    // The add handler explains why; an item that cannot be placed is not "recent".
-    if (providerConflict(lockedProvider, entry.provider)) {
-      if (mode === "groups") onAddGroup(entry, (entry.groupKind as GroupKind) ?? "logical");
-      else onAddService(entry);
-      return;
-    }
-    const next = [entry.type, ...recents.filter((id) => id !== entry.type)];
-    setRecents(next);
-    rememberRecent(entry.type);
-    if (mode === "groups") {
-      onAddGroup(entry, (entry.groupKind as GroupKind) ?? "logical");
-    } else {
-      onAddService(entry);
-    }
-  };
+  const activate = useCallback(
+    (entry: CatalogEntry) => {
+      // The add handler explains why; an item that cannot be placed is not "recent".
+      if (providerConflict(lockedProvider, entry.provider)) {
+        if (mode === "groups") onAddGroup(entry, (entry.groupKind as GroupKind) ?? "logical");
+        else onAddService(entry);
+        return;
+      }
+      setRecents((current) => [entry.type, ...current.filter((id) => id !== entry.type)]);
+      rememberRecent(entry.type);
+      if (mode === "groups") {
+        onAddGroup(entry, (entry.groupKind as GroupKind) ?? "logical");
+      } else {
+        onAddService(entry);
+      }
+    },
+    [lockedProvider, mode, onAddGroup, onAddService],
+  );
+
+  const handleToggleFavorite = useCallback((type: string) => {
+    setFavorites(toggleFavorite(type));
+  }, []);
 
   return (
     <div className="asset-browser" ref={rootRef}>
@@ -503,24 +605,32 @@ export function AssetBrowser({
         <CustomIconsPanel query={query} onDragHint={onDragHint} {...custom} />
       ) : (
         <>
-          {visibleEntries.some((entry) => providerConflict(lockedProvider, entry.provider)) && (
+          {filteredEntries.some((entry) => providerConflict(lockedProvider, entry.provider)) && (
             <p className="asset-unavailable-note">{lockedCatalogNote(lockedProvider)}</p>
           )}
           <div className="asset-browser-body">
             <AssetGrid
               lockedProvider={lockedProvider}
               leading={showBoundaryCard ? boundaryCard : undefined}
-              entries={visibleEntries}
+              entries={filteredEntries}
               favorites={favorites}
               variant={mode === "groups" ? "group" : "service"}
               onActivate={activate}
               onDragHint={onDragHint}
-              onToggleFavorite={(type) => setFavorites(toggleFavorite(type))}
-              onNearEnd={handleNearEnd}
+              onToggleFavorite={handleToggleFavorite}
+              resetKey={resetKey}
             />
           </div>
           <div className="asset-browser-footer" aria-live="polite">
-            {`Showing ${visibleEntries.length} of ${filteredEntries.length}${hasMore ? " · scroll for more" : ""}`}
+            {`${filteredEntries.length.toLocaleString("en-US")} ${
+              mode === "groups"
+                ? filteredEntries.length === 1
+                  ? "boundary"
+                  : "boundaries"
+                : filteredEntries.length === 1
+                  ? "service"
+                  : "services"
+            }`}
           </div>
         </>
       )}

@@ -469,3 +469,92 @@ export function IconTrash(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconAlignLeft(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 2.5V15.5" />
+      <rect x="6" y="4.5" width="9" height="3.2" rx="0.8" />
+      <rect x="6" y="10.3" width="6" height="3.2" rx="0.8" />
+    </IconBase>
+  );
+}
+
+export function IconAlignCenter(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M9 2.5V15.5" />
+      <rect x="4" y="4.5" width="10" height="3.2" rx="0.8" />
+      <rect x="5.5" y="10.3" width="7" height="3.2" rx="0.8" />
+    </IconBase>
+  );
+}
+
+export function IconAlignRight(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M15 2.5V15.5" />
+      <rect x="3" y="4.5" width="9" height="3.2" rx="0.8" />
+      <rect x="6" y="10.3" width="6" height="3.2" rx="0.8" />
+    </IconBase>
+  );
+}
+
+export function IconAlignTop(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M2.5 3H15.5" />
+      <rect x="4.5" y="6" width="3.2" height="9" rx="0.8" />
+      <rect x="10.3" y="6" width="3.2" height="6" rx="0.8" />
+    </IconBase>
+  );
+}
+
+export function IconAlignMiddle(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M2.5 9H15.5" />
+      <rect x="4.5" y="4" width="3.2" height="10" rx="0.8" />
+      <rect x="10.3" y="5.5" width="3.2" height="7" rx="0.8" />
+    </IconBase>
+  );
+}
+
+export function IconAlignBottom(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M2.5 15H15.5" />
+      <rect x="4.5" y="3" width="3.2" height="9" rx="0.8" />
+      <rect x="10.3" y="6" width="3.2" height="6" rx="0.8" />
+    </IconBase>
+  );
+}
+
+export function IconDistributeHorizontal(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 2.5V15.5M15 2.5V15.5" />
+      <rect x="7" y="4.5" width="4" height="9" rx="1" />
+    </IconBase>
+  );
+}
+
+export function IconDistributeVertical(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M2.5 3H15.5M2.5 15H15.5" />
+      <rect x="4.5" y="7" width="9" height="4" rx="1" />
+    </IconBase>
+  );
+}
+
+export function IconArrangeFlow(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="2.5" y="7" width="3.5" height="4" rx="0.8" />
+      <rect x="12" y="3.5" width="3.5" height="4" rx="0.8" />
+      <rect x="12" y="10.5" width="3.5" height="4" rx="0.8" />
+      <path d="M6 9H9V5.5H12M9 9V12.5H12" />
+    </IconBase>
+  );
+}

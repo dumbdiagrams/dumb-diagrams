@@ -85,32 +85,51 @@ for (const drawerName of ["Resources", "Boundaries"] as const) {
       const expected = cardCount(drawerName, provider);
       expect(expected).toBeGreaterThan(0);
 
-      // The grid grows a page at a time as its end comes into view.
+      // Walk the virtualized grid top-to-bottom and verify every catalog entry
+      // renders with a loaded icon and zero errors.
+      const grid = drawer.locator(".asset-grid");
       const cards = drawer.locator(".palette-card[data-icon-status]");
-      await expect
-        .poll(
-          async () => {
-            await drawer.locator(".asset-grid-end").scrollIntoViewIfNeeded();
-            return cards.count();
-          },
-          { timeout: 90_000, intervals: [100] },
-        )
-        .toBe(expected);
+      const seen = new Set<string>();
+      const verifyVisibleLoaded = async () => {
+        await expect
+          .poll(
+            () =>
+              cards.evaluateAll((elements) =>
+                elements
+                  .filter((card) => {
+                    const image = card.querySelector("img");
+                    return card.getAttribute("data-icon-status") !== "loaded" || !image?.naturalWidth;
+                  })
+                  .map((card) => `${card.getAttribute("data-catalog-type")}: ${card.getAttribute("data-icon-status")}`),
+              ),
+            { timeout: 30_000 },
+          )
+          .toEqual([]);
+        const types = await cards.evaluateAll((elements) =>
+          elements.map((card) => card.getAttribute("data-catalog-type")).filter((value): value is string => Boolean(value)),
+        );
+        for (const type of types) seen.add(type);
+      };
 
-      await expect
-        .poll(
-          () =>
-            cards.evaluateAll((elements) =>
-              elements
-                .filter((card) => {
-                  const image = card.querySelector("img");
-                  return card.getAttribute("data-icon-status") !== "loaded" || !image?.naturalWidth;
-                })
-                .map((card) => `${card.getAttribute("data-catalog-type")}: ${card.getAttribute("data-icon-status")}`),
-            ),
-          { timeout: 30_000 },
-        )
-        .toEqual([]);
+      await verifyVisibleLoaded();
+      const { scrollHeight, clientHeight } = await grid.evaluate((element) => ({
+        scrollHeight: element.scrollHeight,
+        clientHeight: element.clientHeight,
+      }));
+      const step = Math.max(200, Math.floor(clientHeight * 0.8));
+      for (let top = step; top <= scrollHeight + step; top += step) {
+        const atEnd = await grid.evaluate((element, nextTop) => {
+          const maxTop = Math.max(0, element.scrollHeight - element.clientHeight);
+          const clamped = Math.min(nextTop, maxTop);
+          element.scrollTop = clamped;
+          element.dispatchEvent(new Event("scroll", { bubbles: true }));
+          return clamped >= maxTop;
+        }, top);
+        await verifyVisibleLoaded();
+        if (atEnd) break;
+      }
+
+      expect(seen.size).toBe(expected);
       await expect(drawer.locator(".palette-thumb-error")).toHaveCount(0);
     });
   }

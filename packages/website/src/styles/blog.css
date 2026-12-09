@@ -62,6 +62,7 @@
   body .blog-byline img { flex: none; border: 1px solid var(--rule); border-radius: 50%; }
   body .blog-byline strong { font-weight: 650; }
   body .blog-byline p + p { color: var(--text-soft); }
+  body .blog-article__syndication { margin: 20px 0 0; color: var(--text-soft); font-size: 14px; line-height: 1.5; }
 
   body .blog-prose {
     display: grid;

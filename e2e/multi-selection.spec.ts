@@ -68,10 +68,35 @@ test("selecting everything shows one panel of shared settings and nothing about 
   await expect(page.locator(".floating-panel.inspector-sheet, .floating-panel.edge-sheet")).toHaveCount(1);
   await expect(page.getByRole("dialog", { name: "Connector", exact: true })).toHaveCount(0);
   await expect(panel.locator("input, textarea")).toHaveCount(0);
-  await expect(panel.getByText("Alignment")).toHaveCount(0);
-  await expect(panel.getByRole("button", { name: /^(Left|Center|Right|Top|Middle|Bottom|Distribute .*)$/ })).toHaveCount(
-    0,
-  );
+  await expect(panel.getByRole("group", { name: "Align selection", exact: true })).toBeVisible();
+  const horizontal = panel.getByRole("group", { name: "Horizontal", exact: true });
+  const vertical = panel.getByRole("group", { name: "Vertical", exact: true });
+  const distribute = panel.getByRole("group", { name: "Distribute", exact: true });
+  const alignLeft = horizontal.getByRole("button", { name: "Align left", exact: true });
+  const alignRight = horizontal.getByRole("button", { name: "Align right", exact: true });
+  const alignMiddle = vertical.getByRole("button", { name: "Align middle", exact: true });
+  const alignBottom = vertical.getByRole("button", { name: "Align bottom", exact: true });
+  const distributeH = distribute.getByRole("button", { name: "Distribute horizontally", exact: true });
+  const distributeV = distribute.getByRole("button", { name: "Distribute vertically", exact: true });
+  await expect(alignLeft).toBeVisible();
+  await expect(alignRight).toBeVisible();
+  await expect(vertical.getByRole("button", { name: "Align top", exact: true })).toBeVisible();
+  await expect(distributeH).toBeVisible();
+  await expect(distributeV).toBeVisible();
+  // Custom hover tooltips stay inside the right drawer without clipping at either edge.
+  const panelBox = await panel.boundingBox();
+  expect(panelBox).not.toBeNull();
+  for (const button of [alignLeft, alignRight, alignMiddle, alignBottom, distributeH, distributeV]) {
+    const tipId = await button.getAttribute("aria-describedby");
+    expect(tipId).toBeTruthy();
+    const tip = page.locator(`[id="${tipId}"]`);
+    await button.hover();
+    await expect(tip).toBeVisible();
+    const tipBox = await tip.boundingBox();
+    expect(tipBox).not.toBeNull();
+    expect(tipBox!.x).toBeGreaterThanOrEqual(panelBox!.x);
+    expect(tipBox!.x + tipBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width);
+  }
   // Every kind is listed without scrolling; only the first is unfolded.
   for (const name of ["Services · 5", "Boundaries · 1", "Connectors · 4"])
     await expect(panel.getByText(name, { exact: true })).toBeInViewport();
@@ -99,8 +124,8 @@ test("hides every main label and moves every label above its icon, each as one u
   const position = (await selectAll(page))
     .getByRole("region", { name: "Services", exact: true })
     .getByRole("group", { name: "Label position" });
-  await position.getByRole("button", { name: "Above icon" }).click();
-  await expect(position.getByRole("button", { name: "Above icon" })).toHaveAttribute("aria-pressed", "true");
+  await position.getByRole("button", { name: "Above", exact: true }).click();
+  await expect(position.getByRole("button", { name: "Above", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => iconPositions(page)).toEqual(icons);
   const source = await openSourceDrawer(page);
   await expect.poll(async () => (await source.locator(".cm-content").innerText()).match(/position top/g)?.length).toBe(
@@ -155,7 +180,7 @@ test("keeps a single item's panel for a single item and commits a pending edit w
   await expect(page.getByRole("dialog", { name: "Connector", exact: true })).toBeVisible();
 });
 
-test("offers no object alignment commands, only aligning to the grid", async ({ page }) => {
+test("offers object alignment, distribution, and grid alignment commands in the command palette", async ({ page }) => {
   await openFleet(page);
   await selectAll(page);
   await page.keyboard.press("ControlOrMeta+k");
@@ -163,9 +188,11 @@ test("offers no object alignment commands, only aligning to the grid", async ({ 
   const search = palette.getByRole("searchbox", { name: "Search commands" });
   await search.fill("align");
   await expect(palette.getByRole("option", { name: /Align selection to grid/ })).toBeVisible();
-  await expect(palette.getByRole("option", { name: /Align (left|center|right|top|middle|bottom)/ })).toHaveCount(0);
+  await expect(palette.getByRole("option", { name: /Align center/ })).toBeVisible();
+  await expect(palette.getByRole("option", { name: /Align middle/ })).toBeVisible();
   await search.fill("distribute");
-  await expect(palette.getByText("No matching commands.", { exact: true })).toBeVisible();
+  await expect(palette.getByRole("option", { name: /Distribute horizontally/ })).toBeVisible();
+  await expect(palette.getByRole("option", { name: /Distribute vertically/ })).toBeVisible();
 });
 
 test("arrow keys move the whole selection exactly one step, with snap off too", async ({ page }) => {

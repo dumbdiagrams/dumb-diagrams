@@ -90,9 +90,14 @@ test("keeps the left drawers and tool rail usable in split-screen windows", asyn
       await resourceSearch.fill("");
       await resources.getByRole("tab", { name: "All", exact: true }).click();
       const cards = resources.locator(".palette-card");
-      await expect(cards).toHaveCount(80);
+      await expect.poll(() => cards.count()).toBeGreaterThan(0);
+      const initialTypes = await cards.evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute("data-catalog-type")),
+      );
       await cards.last().scrollIntoViewIfNeeded();
-      await expect.poll(() => cards.count()).toBeGreaterThan(80);
+      await expect
+        .poll(() => cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-catalog-type"))))
+        .not.toEqual(initialTypes);
     }
 
     await page.getByRole("button", { name: "Boundaries", exact: true }).click();

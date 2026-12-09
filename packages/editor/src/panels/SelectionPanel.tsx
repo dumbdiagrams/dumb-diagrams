@@ -25,16 +25,72 @@ import {
   updateEdgePreservingLayout,
 } from "../editor-model";
 import { boundaryLabelPosition, boundaryLineStyle, canHideBoundaryIcon } from "../model/boundary-display";
+import { alignableTargets, type AlignAxis, type DistributeAxis } from "../model/object-alignment";
 import { hasMainLabel } from "../model/resource-display";
 import { describeSelection, selectedItems, sharedValue, unselectedContents } from "../model/selection-summary";
 import type { Selection } from "../model/types";
 import { FloatingPanel } from "../ui/FloatingPanel";
+import {
+  IconAlignBottom,
+  IconAlignCenter,
+  IconAlignLeft,
+  IconAlignMiddle,
+  IconAlignRight,
+  IconAlignTop,
+  IconDistributeHorizontal,
+  IconDistributeVertical,
+} from "../ui/icons";
 import { Keycaps } from "../ui/Keycaps";
 import { NoteStyleOptions } from "./AnnotationControls";
 import { ColorOptions } from "./ColorOptions";
 
 type Change = (doc: DiagramDocument) => DiagramDocument;
 type Apply = (change: Change) => void;
+
+const ALIGN_GROUPS: ReadonlyArray<{
+  key: "horizontal" | "vertical";
+  label: string;
+  align: ReadonlyArray<{ axis: AlignAxis; label: string; hint: string; Icon: typeof IconAlignLeft }>;
+}> = [
+  {
+    key: "horizontal",
+    label: "Horizontal",
+    align: [
+      { axis: "left", label: "Align left", hint: "Match left edges", Icon: IconAlignLeft },
+      { axis: "center", label: "Align center", hint: "Match horizontal centers", Icon: IconAlignCenter },
+      { axis: "right", label: "Align right", hint: "Match right edges", Icon: IconAlignRight },
+    ],
+  },
+  {
+    key: "vertical",
+    label: "Vertical",
+    align: [
+      { axis: "top", label: "Align top", hint: "Match top edges", Icon: IconAlignTop },
+      { axis: "middle", label: "Align middle", hint: "Match vertical centers", Icon: IconAlignMiddle },
+      { axis: "bottom", label: "Align bottom", hint: "Match bottom edges", Icon: IconAlignBottom },
+    ],
+  },
+];
+
+const DISTRIBUTE_CONTROLS: ReadonlyArray<{
+  axis: DistributeAxis;
+  label: string;
+  hint: string;
+  Icon: typeof IconDistributeHorizontal;
+}> = [
+  {
+    axis: "horizontal",
+    label: "Distribute horizontally",
+    hint: "Equal horizontal spacing",
+    Icon: IconDistributeHorizontal,
+  },
+  {
+    axis: "vertical",
+    label: "Distribute vertically",
+    hint: "Equal vertical spacing",
+    Icon: IconDistributeVertical,
+  },
+];
 
 /**
  * Properties of several selected items at once. It offers only settings that every item of a kind has,
@@ -47,6 +103,8 @@ export function SelectionPanel({
   selection,
   onApply,
   onSelect,
+  onAlign,
+  onDistribute,
   onDelete,
   onClose,
 }: {
@@ -55,11 +113,15 @@ export function SelectionPanel({
   selection: Selection;
   onApply: Apply;
   onSelect: (selection: Selection) => void;
+  onAlign: (axis: AlignAxis) => void;
+  onDistribute: (axis: DistributeAxis) => void;
   onDelete: () => void;
   onClose: () => void;
 }) {
+  const alignGroupId = useId();
   const items = selectedItems(doc, selection);
   const inside = unselectedContents(doc, selection);
+  const alignableCount = alignableTargets(doc, selection, layout).length;
   const sections = [
     {
       title: "Services",
@@ -90,6 +152,75 @@ export function SelectionPanel({
       onClose={onClose}
       width={332}
     >
+      {alignableCount >= 2 && (
+        <section className="property-section align-section">
+          <div className="align-panel-groups" role="group" aria-label="Align selection">
+            <div className="align-axis-pair">
+              {ALIGN_GROUPS.map((group) => {
+                const labelId = `${alignGroupId}-${group.key}`;
+                return (
+                  <div key={group.key} className="align-axis-group">
+                    <span className="property-control-label align-axis-label" id={labelId}>
+                      {group.label}
+                    </span>
+                    <div className="align-toolbar" role="group" aria-labelledby={labelId}>
+                      {group.align.map(({ axis, label, hint, Icon }) => {
+                        const tooltipId = `${alignGroupId}-${axis}-tip`;
+                        return (
+                          <span key={axis} className="align-tooltip-control">
+                            <button
+                              type="button"
+                              className="align-icon-button"
+                              aria-label={label}
+                              aria-describedby={tooltipId}
+                              onClick={() => onAlign(axis)}
+                            >
+                              <Icon />
+                            </button>
+                            <span id={tooltipId} className="align-tooltip" role="tooltip">
+                              <strong>{label}</strong>
+                              <span>{hint}</span>
+                            </span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {alignableCount >= 3 && (
+              <div className="align-distribute-row">
+                <span className="property-control-label align-axis-label" id={`${alignGroupId}-distribute`}>
+                  Distribute
+                </span>
+                <div className="align-toolbar" role="group" aria-labelledby={`${alignGroupId}-distribute`}>
+                  {DISTRIBUTE_CONTROLS.map(({ axis, label, hint, Icon }) => {
+                    const tooltipId = `${alignGroupId}-dist-${axis}-tip`;
+                    return (
+                      <span key={axis} className="align-tooltip-control">
+                        <button
+                          type="button"
+                          className="align-icon-button"
+                          aria-label={label}
+                          aria-describedby={tooltipId}
+                          onClick={() => onDistribute(axis)}
+                        >
+                          <Icon />
+                        </button>
+                        <span id={tooltipId} className="align-tooltip" role="tooltip">
+                          <strong>{label}</strong>
+                          <span>{hint}</span>
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       {inside.length > 0 && (
         <section className="property-section">
           <p className="property-hint">
@@ -139,7 +270,7 @@ function ServiceSettings({
   onApply: Apply;
 }) {
   const hidden = (resource: Resource) => Boolean(resource.label.hideService);
-  const position = (resource: Resource) => (resource.label.position === "top" ? "top" : "bottom");
+  const position = (resource: Resource) => resource.label.position ?? "bottom";
   // Unlabelled custom icons have nothing to show or hide, so they neither offer the choice nor mix it.
   const labelled = resources.filter(hasMainLabel);
   return (
@@ -162,9 +293,12 @@ function ServiceSettings({
         label="Label position"
         value={sharedValue(resources, position)}
         options={[
-          ["bottom", "Below icon"],
-          ["top", "Above icon"],
+          ["bottom", "Below"],
+          ["top", "Above"],
+          ["left", "Left"],
+          ["right", "Right"],
         ]}
+        columns={4}
         onChange={(next) =>
           applyToEach(
             onApply,
@@ -413,18 +547,21 @@ function Choices<Value extends string | boolean>({
   label,
   value,
   options,
+  columns,
   onChange,
 }: {
   label: string;
   value: Value | null;
   options: ReadonlyArray<readonly [Value, string]>;
+  columns?: 3 | 4;
   onChange: (value: Value) => void;
 }) {
   const id = useId();
+  const columnClass = columns === 4 ? " button-quad" : columns === 3 || options.length === 3 ? " button-triplet" : "";
   return (
     <>
       <ChoiceLabel id={id} label={label} mixed={value === null} />
-      <div className={`button-pair${options.length === 3 ? " button-triplet" : ""}`} role="group" aria-labelledby={id}>
+      <div className={`button-pair${columnClass}`} role="group" aria-labelledby={id}>
         {options.map(([option, text]) => (
           <button
             key={text}

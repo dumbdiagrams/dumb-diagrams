@@ -18,6 +18,7 @@ import {
   addText,
   annotationSize,
   annotationStyle,
+  arrangeByFlow,
   clearView,
   deleteSelection,
   isSelected,
@@ -1834,5 +1835,38 @@ describe("resource main label", () => {
     )._unsafeUnwrap();
     const node = compileDiagram(setResourceMainLabelHidden(bare, "fn", true)).layout!.nodes[0]!;
     expect(node.label.h).toBe(0);
+  });
+});
+
+describe("arrangeByFlow", () => {
+  it("clears unlocked manual places and routes, switches flow when requested, and preserves locked positions", () => {
+    const doc = parseDgmResult(`dgm 1
+diagram messy {
+  grammar cloud-agnostic
+  flow lr
+  cloud-agnostic.client a "A"
+  cloud-agnostic.server b "B"
+  a -> b { id e1 }
+}
+view default {
+  place a { x 600 y 400 pin manual locked }
+  place b { x 80 y 90 pin manual }
+}
+`)._unsafeUnwrap();
+    doc.views[0]!.routes.e1 = {
+      points: [
+        { x: 600, y: 400 },
+        { x: 80, y: 90 },
+      ],
+      pin: true,
+      mode: "manual",
+    };
+
+    const arranged = arrangeByFlow(doc, "tb");
+    expect(arranged.flow).toBe("tb");
+    expect(arranged.views[0]?.places.a).toMatchObject({ x: 600, y: 400, pin: true, manual: true, locked: true });
+    expect(arranged.views[0]?.places.b?.x).toBeUndefined();
+    expect(arranged.views[0]?.places.b?.pin).toBeUndefined();
+    expect(arranged.views[0]?.routes).toEqual({});
   });
 });

@@ -11,7 +11,7 @@ export const ASSET_BUDGETS = Object.freeze({
   }),
   // Built byte counts are deterministic. These ceilings leave modest room for
   // intentional growth while forcing large payload changes through review.
-  editor: Object.freeze({ jsBytes: 5_500_000, cssBytes: 215_000, largestJsBytes: 2_250_000 }),
+  editor: Object.freeze({ jsBytes: 5_500_000, cssBytes: 220_000, largestJsBytes: 2_250_000 }),
   preparedDistributionBytes: 12_000_000,
   tarballBytes: 3_500_000,
 });

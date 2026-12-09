@@ -39,17 +39,14 @@ export function mergeSelection(current: Selection, hits: Selection, mode: Select
 
 /**
  * Computes the semantic result of an empty-canvas marquee. Resources and
- * annotations use visual intersection; groups require full containment. A
- * selected outer group suppresses all of its descendants, keeping the result
- * usable by grouping and movement commands.
+ * annotations use visual intersection; groups require full containment.
+ * Keeping covered descendants alongside enclosing groups matches the live
+ * marquee preview and lets bulk edits and alignment act on items inside a
+ * marquee-selected boundary (movement, grouping, copy, and delete already
+ * deduplicate selected descendants).
  */
 export function marqueeSelection(doc: DiagramDocument, layout: LayoutResult, view: View, rect: Rect): Selection {
-  const hits = marqueeSelectionCandidates(doc, layout, view, rect);
-  const selectedGroups = new Set(hits.filter((item) => item.kind === "group").map((item) => item.id));
-  return hits.filter((item) => {
-    if (item.kind !== "resource" && item.kind !== "group") return true;
-    return !hasSelectedGroupAncestor(doc, item.id, selectedGroups);
-  });
+  return marqueeSelectionCandidates(doc, layout, view, rect);
 }
 
 /**
@@ -191,19 +188,4 @@ function isEntityVisibleForSelection(doc: DiagramDocument, view: View, id: strin
     return visible;
   };
   return resolve(id);
-}
-
-function hasSelectedGroupAncestor(doc: DiagramDocument, id: string, selectedGroups: ReadonlySet<string>): boolean {
-  const parentById = new Map<string, string | undefined>();
-  for (const resource of doc.resources) parentById.set(resource.id, resource.parent);
-  for (const group of doc.groups) parentById.set(group.id, group.parent);
-  const visited = new Set<string>();
-  let parent = parentById.get(id);
-  while (parent) {
-    if (selectedGroups.has(parent)) return true;
-    if (visited.has(parent)) return false;
-    visited.add(parent);
-    parent = parentById.get(parent);
-  }
-  return false;
 }

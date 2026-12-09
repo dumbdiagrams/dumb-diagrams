@@ -1289,27 +1289,54 @@ function measureResource(resource: Resource, state: LayoutState): Measured {
         (roleLines.length ? roleLines.length * GRAMMAR.labelLineHeight + 6 : 0) +
         GRAMMAR.labelPad;
   const labelPosition = resource.label.position ?? "bottom";
-  const gap = 4;
-  const w = Math.max(iconSize, labelWidth) + 16;
-  const h = iconSize + labelHeight;
-  const icon: Rect = {
-    x: Math.round((w - iconSize) / 2),
-    y: labelPosition === "top" ? labelHeight + gap : 0,
-    w: iconSize,
-    h: iconSize,
-  };
-  const label: Rect = {
-    x: (w - labelWidth) / 2,
-    y: labelPosition === "top" ? 0 : iconSize + gap,
-    w: labelWidth,
-    h: labelHeight,
-  };
-  const obstacle: Rect = {
-    x: 0,
-    y: 0,
-    w,
-    h: h + 10,
-  };
+  const isSideLabel = labelPosition === "left" || labelPosition === "right";
+  const gap = isSideLabel ? 8 : 4;
+  const textHeight = Math.max(0, labelHeight - GRAMMAR.labelPad);
+  let w: number;
+  let h: number;
+  let icon: Rect;
+  let label: Rect;
+  let obstacle: Rect;
+  if (isSideLabel && labelWidth > 0 && labelHeight > 0) {
+    w = iconSize + gap + labelWidth + 8;
+    h = Math.max(iconSize, textHeight + 8);
+    const iconY = Math.round((h - iconSize) / 2);
+    const labelY = Math.round((h - textHeight) / 2);
+    icon = {
+      x: labelPosition === "left" ? Math.round(labelWidth + gap + 4) : 4,
+      y: iconY,
+      w: iconSize,
+      h: iconSize,
+    };
+    label = {
+      x: labelPosition === "left" ? 4 : icon.x + iconSize + gap,
+      y: labelY,
+      w: labelWidth,
+      h: textHeight,
+    };
+    obstacle = { x: 0, y: 0, w, h };
+  } else {
+    w = Math.max(iconSize, labelWidth) + 16;
+    h = iconSize + labelHeight;
+    icon = {
+      x: Math.round((w - iconSize) / 2),
+      y: labelPosition === "top" ? labelHeight + gap : 0,
+      w: iconSize,
+      h: iconSize,
+    };
+    label = {
+      x: (w - labelWidth) / 2,
+      y: labelPosition === "top" ? 0 : iconSize + gap,
+      w: labelWidth,
+      h: labelHeight,
+    };
+    obstacle = {
+      x: 0,
+      y: 0,
+      w,
+      h: h + 10,
+    };
+  }
 
   state.nodeGeoms.set(resource.id, {
     id: resource.id,

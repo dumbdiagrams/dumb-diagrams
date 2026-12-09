@@ -67,6 +67,7 @@ import {
   ANNOTATION_STYLES,
   annotationSize,
   addEdge,
+  arrangeByFlow,
   clearRoute,
   deleteSelection,
   fitGroupToContents,
@@ -147,6 +148,7 @@ import {
   IconEdit,
   IconFit,
   IconAlignGrid,
+  IconArrangeFlow,
   IconGrid,
   IconHeart,
   IconHelp,
@@ -166,6 +168,15 @@ import { viewportAtFullSize, visibleCanvasRect } from "./interactions/visible-ca
 import { useUndoOffer } from "./state/use-undo-offer";
 import { rootInsertionPoint } from "./state/insertion-point";
 import { alignToGrid, gridAlignmentMoves, nudgeSelectionOnGrid } from "./model/grid-alignment";
+import {
+  alignObjects,
+  alignableTargets,
+  distributeObjects,
+  objectAlignmentMoves,
+  objectDistributionMoves,
+  type AlignAxis,
+  type DistributeAxis,
+} from "./model/object-alignment";
 import { MobileNote } from "./ui/MobileNote";
 import "./styles.css";
 
@@ -1812,6 +1823,39 @@ function App() {
   const canAlignToGrid = compiled.ok && (!selection.length || selection.some((item) => item.kind !== "edge"));
   const alignToGridLabel = selection.length ? "Align selection to grid" : "Align all to grid";
 
+  const arrangeCurrentByFlow = (flow?: "lr" | "tb") => {
+    if (!compiled.ok) return;
+    const next = arrangeByFlow(compiled.doc, flow);
+    if (documentCommands.commitDocument(next, undefined, false)) {
+      setToast(
+        flow === "tb" ? "Arranged top to bottom" : flow === "lr" ? "Arranged left to right" : "Arranged by flow",
+      );
+    }
+  };
+  const canArrangeByFlow = compiled.ok && (compiled.doc.resources.length > 0 || compiled.doc.groups.length > 0);
+
+  const alignableSelectionCount = compiled.ok ? alignableTargets(compiled.doc, selection, compiled.layout).length : 0;
+  const alignSelectionBy = (items: Selection, axis: AlignAxis) => {
+    if (!compiled.ok) return;
+    const targets = alignableTargets(compiled.doc, items, compiled.layout);
+    if (targets.length < 2) return;
+    if (!objectAlignmentMoves(compiled.doc, compiled.layout, items, axis).size) {
+      setToast(targets.every((target) => target.locked) ? "Selected items are locked" : "Already aligned");
+      return;
+    }
+    mutateCurrent((doc) => alignObjects(doc, compiled.layout, items, axis));
+  };
+  const distributeSelectionBy = (items: Selection, axis: DistributeAxis) => {
+    if (!compiled.ok) return;
+    const targets = alignableTargets(compiled.doc, items, compiled.layout);
+    if (targets.length < 3) return;
+    if (!objectDistributionMoves(compiled.doc, compiled.layout, items, axis).size) {
+      setToast(targets.every((target) => target.locked) ? "Selected items are locked" : "Already evenly spaced");
+      return;
+    }
+    mutateCurrent((doc) => distributeObjects(doc, compiled.layout, items, axis));
+  };
+
   const commands: Command[] = [
     { id: "command-select", label: "Select tool", section: "Tools", shortcut: "V", onSelect: () => setTool("select") },
     {
@@ -1969,6 +2013,83 @@ function App() {
       onSelect: () => alignItemsToGrid(selection),
     },
     {
+      id: "command-arrange-flow",
+      label: "Arrange by flow",
+      section: "Arrange",
+      disabled: !canArrangeByFlow,
+      onSelect: () => arrangeCurrentByFlow(),
+    },
+    {
+      id: "command-arrange-flow-lr",
+      label: "Arrange by flow (left to right)",
+      section: "Arrange",
+      disabled: !canArrangeByFlow,
+      onSelect: () => arrangeCurrentByFlow("lr"),
+    },
+    {
+      id: "command-arrange-flow-tb",
+      label: "Arrange by flow (top to bottom)",
+      section: "Arrange",
+      disabled: !canArrangeByFlow,
+      onSelect: () => arrangeCurrentByFlow("tb"),
+    },
+    {
+      id: "command-align-left",
+      label: "Align left",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 2,
+      onSelect: () => alignSelectionBy(selection, "left"),
+    },
+    {
+      id: "command-align-center",
+      label: "Align center",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 2,
+      onSelect: () => alignSelectionBy(selection, "center"),
+    },
+    {
+      id: "command-align-right",
+      label: "Align right",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 2,
+      onSelect: () => alignSelectionBy(selection, "right"),
+    },
+    {
+      id: "command-align-top",
+      label: "Align top",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 2,
+      onSelect: () => alignSelectionBy(selection, "top"),
+    },
+    {
+      id: "command-align-middle",
+      label: "Align middle",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 2,
+      onSelect: () => alignSelectionBy(selection, "middle"),
+    },
+    {
+      id: "command-align-bottom",
+      label: "Align bottom",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 2,
+      onSelect: () => alignSelectionBy(selection, "bottom"),
+    },
+    {
+      id: "command-distribute-horizontal",
+      label: "Distribute horizontally",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 3,
+      onSelect: () => distributeSelectionBy(selection, "horizontal"),
+    },
+    {
+      id: "command-distribute-vertical",
+      label: "Distribute vertically",
+      section: "Arrange",
+      disabled: alignableSelectionCount < 3,
+      onSelect: () => distributeSelectionBy(selection, "vertical"),
+    },
+    {
       id: "command-bring-front",
       label: "Bring to front",
       section: "Arrange",
@@ -2100,9 +2221,9 @@ function App() {
       ]
     : [];
 
-  const stageContentSize = useMemo(
+  const stageDiagramBounds = useMemo(
     () =>
-      displayCanvas && defaultFrame.tabId === activeTabId
+      displayCanvas
         ? {
             x: displayCanvas.x,
             y: displayCanvas.y,
@@ -2110,7 +2231,11 @@ function App() {
             height: displayCanvas.h,
           }
         : undefined,
-    [displayCanvas?.x, displayCanvas?.y, displayCanvas?.w, displayCanvas?.h, defaultFrame.tabId, activeTabId],
+    [displayCanvas?.x, displayCanvas?.y, displayCanvas?.w, displayCanvas?.h],
+  );
+  const stageContentSize = useMemo(
+    () => (stageDiagramBounds && defaultFrame.tabId === activeTabId ? stageDiagramBounds : undefined),
+    [stageDiagramBounds, defaultFrame.tabId, activeTabId],
   );
   const handleFitRequest = useCallback((fit: () => void) => {
     fitRef.current = fit;
@@ -2129,6 +2254,7 @@ function App() {
           viewport={viewport}
           onViewportChange={updateViewport}
           contentSize={stageContentSize}
+          contentBounds={stageDiagramBounds}
           defaultFrameKey={defaultFrame.key}
           onFitRequest={handleFitRequest}
           onCatalogDragOver={handleCatalogDragOver}
@@ -2404,6 +2530,22 @@ function App() {
                     ? "Moves the selected items onto the grid. Undo restores them."
                     : "Moves everything onto the grid. Select items first to align only those."}
                 </span>
+              </span>
+            </span>
+            <span className="toolbar-tooltip-control">
+              <button
+                type="button"
+                className="snap-toggle arrange-flow-button"
+                aria-label="Arrange by flow"
+                aria-describedby="arrange-flow-tooltip"
+                disabled={!canArrangeByFlow}
+                onClick={() => arrangeCurrentByFlow()}
+              >
+                <IconArrangeFlow />
+              </button>
+              <span id="arrange-flow-tooltip" className="toolbar-tooltip" role="tooltip">
+                <strong>Arrange by flow</strong>
+                <span>Spaces and orders unlocked items cleanly along connectors. Undo restores them.</span>
               </span>
             </span>
           </div>
@@ -2810,6 +2952,8 @@ function App() {
             selection={selection}
             onApply={mutateCurrent}
             onSelect={setSelection}
+            onAlign={(axis) => alignSelectionBy(selection, axis)}
+            onDistribute={(axis) => distributeSelectionBy(selection, axis)}
             onDelete={() => removeCurrentSelection(selection)}
             onClose={() => setSelection([])}
           />
@@ -3320,6 +3464,9 @@ function App() {
                 onDeleteGroupAndContents: () => deleteGroupAndContents(contextMenu.selection),
                 onMutate: (change) => mutateCurrent(change),
                 onAlignToGrid: () => alignItemsToGrid(contextMenu.selection),
+                onAlign: (axis) => alignSelectionBy(contextMenu.selection, axis),
+                onDistribute: (axis) => distributeSelectionBy(contextMenu.selection, axis),
+                onArrangeByFlow: () => arrangeCurrentByFlow(),
               },
               compiled.layout,
             )}

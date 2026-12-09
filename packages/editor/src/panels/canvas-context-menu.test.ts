@@ -22,6 +22,9 @@ function makeActions() {
     onDeleteGroupAndContents: vi.fn(),
     onMutate: vi.fn(),
     onAlignToGrid: vi.fn(),
+    onAlign: vi.fn(),
+    onDistribute: vi.fn(),
+    onArrangeByFlow: vi.fn(),
   };
 }
 
@@ -140,10 +143,71 @@ describe("buildContextMenuItems", () => {
     expect(edge.map((item) => item.id)).not.toContain("align-to-grid");
   });
 
-  it("offers Paste and aligning everything when nothing is selected", () => {
+  it("offers Paste, aligning everything, and arranging by flow when nothing is selected", () => {
     const { doc, layout } = makeDocAndLayout();
-    const items = buildContextMenuItems([], doc, makeActions(), layout);
-    expect(items.map((item) => item.id)).toEqual(["paste", "align-to-grid"]);
+    const actions = makeActions();
+    const items = buildContextMenuItems([], doc, actions, layout);
+    expect(items.map((item) => item.id)).toEqual(["paste", "align-to-grid", "arrange-by-flow"]);
+    items.find((item) => item.id === "arrange-by-flow")?.onSelect?.();
+    expect(actions.onArrangeByFlow).toHaveBeenCalledOnce();
+  });
+
+  it("offers Align submenu for 2+ alignable items and Distribute for 3+, omitting it for 1 item or resource+edge", () => {
+    const { doc, layout } = makeDocAndLayout();
+    const actions = makeActions();
+
+    const one = buildContextMenuItems([{ kind: "resource", id: "r3" }], doc, actions, layout);
+    expect(one.some((item) => item.id === "align")).toBe(false);
+
+    const resAndEdge = buildContextMenuItems(
+      [
+        { kind: "resource", id: "r3" },
+        { kind: "edge", id: "e1" },
+      ],
+      doc,
+      actions,
+      layout,
+    );
+    expect(resAndEdge.some((item) => item.id === "align")).toBe(false);
+
+    const two = buildContextMenuItems(
+      [
+        { kind: "resource", id: "r3" },
+        { kind: "resource", id: "r4" },
+      ],
+      doc,
+      actions,
+      layout,
+    );
+    const twoSub = two.find((item) => item.id === "align")?.submenu ?? [];
+    expect(twoSub.filter((item) => !item.separator).map((item) => item.id)).toEqual([
+      "align-left",
+      "align-center",
+      "align-right",
+      "align-top",
+      "align-middle",
+      "align-bottom",
+    ]);
+    expect(two.some((item) => item.id === "distribute")).toBe(false);
+    twoSub.find((item) => item.id === "align-middle")?.onSelect?.();
+    expect(actions.onAlign).toHaveBeenCalledWith("middle");
+
+    const three = buildContextMenuItems(
+      [
+        { kind: "resource", id: "r1" },
+        { kind: "resource", id: "r3" },
+        { kind: "resource", id: "r4" },
+      ],
+      doc,
+      actions,
+      layout,
+    );
+    const threeAlignSub = three.find((item) => item.id === "align")?.submenu ?? [];
+    expect(threeAlignSub.some((item) => item.id === "distribute-horizontal")).toBe(false);
+    const threeDistributeSub = three.find((item) => item.id === "distribute")?.submenu ?? [];
+    expect(threeDistributeSub.map((item) => item.id)).toEqual(["distribute-horizontal", "distribute-vertical"]);
+    threeDistributeSub.find((item) => item.id === "distribute-horizontal")?.onSelect?.();
+    expect(actions.onDistribute).toHaveBeenCalledWith("horizontal");
   });
 
   it("builds single resource, edge, and annotation menus with lock state and delete label", () => {

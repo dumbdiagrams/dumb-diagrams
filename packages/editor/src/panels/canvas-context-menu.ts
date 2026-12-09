@@ -1,11 +1,21 @@
 import type { DiagramDocument, LayoutResult } from "@dumb-diagrams/runtime/core";
 import { canGroupSelection, groupingBlocker, ungroupTargets } from "../model/grouping";
+import { alignableTargets, type AlignAxis, type DistributeAxis } from "../model/object-alignment";
 import type { Selection } from "../model/types";
 import {
+  IconAlignBottom,
+  IconAlignCenter,
   IconAlignGrid,
+  IconAlignLeft,
+  IconAlignMiddle,
+  IconAlignRight,
+  IconAlignTop,
+  IconArrangeFlow,
   IconBringToFront,
   IconCopy,
   IconCut,
+  IconDistributeHorizontal,
+  IconDistributeVertical,
   IconDuplicate,
   IconFit,
   IconGroups,
@@ -34,6 +44,9 @@ export function buildContextMenuItems(
     onDeleteGroupAndContents: () => void;
     onMutate: (change: (doc: DiagramDocument) => DiagramDocument) => void;
     onAlignToGrid: () => void;
+    onAlign?: (axis: AlignAxis) => void;
+    onDistribute?: (axis: DistributeAxis) => void;
+    onArrangeByFlow?: () => void;
   },
   layout?: LayoutResult,
 ): ContextMenuItem[] {
@@ -81,7 +94,18 @@ export function buildContextMenuItems(
     label: hasSelection ? "Align to grid" : "Align all to grid",
     onSelect: actions.onAlignToGrid,
   };
-  if (!hasSelection) return [...items, alignToGridItem];
+  if (!hasSelection) {
+    const emptyItems: ContextMenuItem[] = [...items, alignToGridItem];
+    if (actions.onArrangeByFlow) {
+      emptyItems.push({
+        id: "arrange-by-flow",
+        icon: IconArrangeFlow,
+        label: "Arrange by flow",
+        onSelect: actions.onArrangeByFlow,
+      });
+    }
+    return emptyItems;
+  }
 
   const ungroupItem: ContextMenuItem = {
     id: "ungroup",
@@ -109,6 +133,52 @@ export function buildContextMenuItems(
 
   // A single selected boundary lists Ungroup with its other boundary actions below.
   if (canUngroup && selection.length > 1) items.push(ungroupItem);
+
+  const alignableCount = layout
+    ? alignableTargets(doc, selection, layout).length
+    : selection.filter((item) => item.kind !== "edge").length;
+
+  if (alignableCount >= 2 && actions.onAlign) {
+    const onAlign = actions.onAlign;
+    const alignSubmenu: ContextMenuItem[] = [
+      { id: "align-left", icon: IconAlignLeft, label: "Align left", onSelect: () => onAlign("left") },
+      { id: "align-center", icon: IconAlignCenter, label: "Align center", onSelect: () => onAlign("center") },
+      { id: "align-right", icon: IconAlignRight, label: "Align right", onSelect: () => onAlign("right") },
+      { id: "align-axis-divider", label: "", separator: true },
+      { id: "align-top", icon: IconAlignTop, label: "Align top", onSelect: () => onAlign("top") },
+      { id: "align-middle", icon: IconAlignMiddle, label: "Align middle", onSelect: () => onAlign("middle") },
+      { id: "align-bottom", icon: IconAlignBottom, label: "Align bottom", onSelect: () => onAlign("bottom") },
+    ];
+    items.push({
+      id: "align",
+      icon: IconAlignCenter,
+      label: "Align",
+      submenu: alignSubmenu,
+    });
+  }
+
+  if (alignableCount >= 3 && actions.onDistribute) {
+    const onDistribute = actions.onDistribute;
+    items.push({
+      id: "distribute",
+      icon: IconDistributeHorizontal,
+      label: "Distribute",
+      submenu: [
+        {
+          id: "distribute-horizontal",
+          icon: IconDistributeHorizontal,
+          label: "Distribute horizontally",
+          onSelect: () => onDistribute("horizontal"),
+        },
+        {
+          id: "distribute-vertical",
+          icon: IconDistributeVertical,
+          label: "Distribute vertically",
+          onSelect: () => onDistribute("vertical"),
+        },
+      ],
+    });
+  }
 
   if (selection.some((item) => item.kind !== "edge")) items.push(alignToGridItem);
 

@@ -1384,9 +1384,8 @@
   padding: 6px 10px 6px 9px;
   border: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--surface-solid) 68%, transparent);
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
   box-shadow: 0 3px 14px color-mix(in srgb, var(--ink) 7%, transparent);
-  backdrop-filter: blur(12px) saturate(1.08);
   color: color-mix(in srgb, var(--muted) 88%, transparent);
   font-size: 10px;
   font-weight: 500;
@@ -2027,12 +2026,14 @@
 }
 
 
-.app .align-grid-button {
+.app .align-grid-button,
+.app .arrange-flow-button {
   padding: 0 9px;
 }
 
 
-.app .align-grid-button:disabled {
+.app .align-grid-button:disabled,
+.app .arrange-flow-button:disabled {
   opacity: 0.45;
   pointer-events: none;
 }

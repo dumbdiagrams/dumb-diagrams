@@ -417,6 +417,8 @@ export function mountStudioMock(root: HTMLElement) {
     drawer.setAttribute("aria-label", title);
     drawer.hidden = false;
     markTool(name);
+    // Escape is handled on the studio root, and Safari doesn't focus buttons on click, so move focus in.
+    close.focus({ preventScroll: true });
   }
 
   // ---------- Export menu ----------

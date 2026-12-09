@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDgmResult } from "../dsl/index.js";
-import { childFlowLayers } from "./flow-layers.js";
+import { childFlowLayers, computeFlowLayers } from "./flow-layers.js";
+import { layoutDocument } from "./layout.js";
 
 const parse = (source: string) => parseDgmResult(source)._unsafeUnwrap();
 
@@ -56,5 +57,45 @@ describe("compound causal tiers", () => {
     expect(first.flat().sort()).toEqual(["a", "b", "c"]);
     expect(childFlowLayers(doc, group)).toEqual(first);
     expect(doc.edges).toHaveLength(5);
+  });
+
+  it("tiers branching root-level request flows for both lr and tb layouts", () => {
+    const lr = parse(`diagram root_branch {
+      grammar cloud-agnostic
+      flow lr
+      cloud-agnostic.client client "Client"
+      cloud-agnostic.server api "API"
+      cloud-agnostic.server orders "Orders"
+      cloud-agnostic.server billing "Billing"
+      cloud-agnostic.database db "DB"
+      client -> api
+      api -> orders
+      api -> billing
+      orders -> db
+      billing -> db
+    }`);
+    expect(computeFlowLayers(lr, ["client", "api", "orders", "billing", "db"])).toEqual([
+      ["client"],
+      ["api"],
+      ["orders", "billing"],
+      ["db"],
+    ]);
+
+    const lrLayout = layoutDocument(lr);
+    const byId = (layout: ReturnType<typeof layoutDocument>, id: string) =>
+      layout.nodes.find((node) => node.id === id)!.icon;
+    expect(byId(lrLayout, "client").x).toBeLessThan(byId(lrLayout, "api").x);
+    expect(byId(lrLayout, "api").x).toBeLessThan(byId(lrLayout, "orders").x);
+    expect(byId(lrLayout, "orders").x).toBe(byId(lrLayout, "billing").x);
+    expect(byId(lrLayout, "orders").y).not.toBe(byId(lrLayout, "billing").y);
+    expect(byId(lrLayout, "orders").x).toBeLessThan(byId(lrLayout, "db").x);
+
+    const tb = { ...lr, flow: "tb" as const };
+    const tbLayout = layoutDocument(tb);
+    expect(byId(tbLayout, "client").y).toBeLessThan(byId(tbLayout, "api").y);
+    expect(byId(tbLayout, "api").y).toBeLessThan(byId(tbLayout, "orders").y);
+    expect(byId(tbLayout, "orders").y).toBe(byId(tbLayout, "billing").y);
+    expect(byId(tbLayout, "orders").x).not.toBe(byId(tbLayout, "billing").x);
+    expect(byId(tbLayout, "orders").y).toBeLessThan(byId(tbLayout, "db").y);
   });
 });
