@@ -1848,7 +1848,7 @@ function App() {
   const distributeSelectionBy = (items: Selection, axis: DistributeAxis) => {
     if (!compiled.ok) return;
     const targets = alignableTargets(compiled.doc, items, compiled.layout);
-    if (targets.length < 3) return;
+    if (targets.length < 2) return;
     if (!objectDistributionMoves(compiled.doc, compiled.layout, items, axis).size) {
       setToast(targets.every((target) => target.locked) ? "Selected items are locked" : "Already evenly spaced");
       return;
@@ -2079,14 +2079,14 @@ function App() {
       id: "command-distribute-horizontal",
       label: "Distribute horizontally",
       section: "Arrange",
-      disabled: alignableSelectionCount < 3,
+      disabled: alignableSelectionCount < 2,
       onSelect: () => distributeSelectionBy(selection, "horizontal"),
     },
     {
       id: "command-distribute-vertical",
       label: "Distribute vertically",
       section: "Arrange",
-      disabled: alignableSelectionCount < 3,
+      disabled: alignableSelectionCount < 2,
       onSelect: () => distributeSelectionBy(selection, "vertical"),
     },
     {

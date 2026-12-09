@@ -189,7 +189,7 @@ export function SelectionPanel({
                 );
               })}
             </div>
-            {alignableCount >= 3 && (
+            {alignableCount >= 2 && (
               <div className="align-distribute-row">
                 <span className="property-control-label align-axis-label" id={`${alignGroupId}-distribute`}>
                   Distribute

@@ -174,8 +174,9 @@ export function objectAlignmentMoves(
 }
 
 /**
- * Per-entity shifts needed to distribute 3+ selected items evenly between the
- * outermost two along `axis`. Locked items stay put.
+ * Per-entity shifts needed to distribute 2+ selected items evenly between the
+ * outermost two along `axis` (also de-squashing 2 overlapping items into a
+ * clean non-overlapping gap). Locked items stay put.
  */
 export function objectDistributionMoves(
   doc: DiagramDocument,
@@ -185,7 +186,7 @@ export function objectDistributionMoves(
 ): Map<ID, Delta> {
   const moves = new Map<ID, Delta>();
   const targets = alignableTargets(doc, selection, layout);
-  if (targets.length < 3) return moves;
+  if (targets.length < 2) return moves;
 
   const horizontal = axis === "horizontal";
   const annotationBounds = resolveAnnotationBounds(doc, layout);

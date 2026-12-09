@@ -188,7 +188,7 @@ describe("buildContextMenuItems", () => {
       "align-middle",
       "align-bottom",
     ]);
-    expect(two.some((item) => item.id === "distribute")).toBe(false);
+    expect(two.some((item) => item.id === "distribute")).toBe(true);
     twoSub.find((item) => item.id === "align-middle")?.onSelect?.();
     expect(actions.onAlign).toHaveBeenCalledWith("middle");
 
