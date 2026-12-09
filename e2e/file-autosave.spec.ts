@@ -179,7 +179,9 @@ test("keeps a failed autosave dirty, then saves on explicit retry", async ({ pag
 
   await saveFromFileMenu(page);
   await expect.poll(() => diskSource(page)).toBe(local);
-  expect(await beforeUnloadPrevented()).toBe(false);
+  // Saved means no dirty-state prompt; several open tabs still prompt (Ctrl+W guard).
+  const multipleTabs = (await page.getByRole("tab").count()) > 1;
+  expect(await beforeUnloadPrevented()).toBe(multipleTabs);
 });
 
 test("does not prompt for revoked write permission in the background, but explicit Save can request it", async ({ page }) => {
