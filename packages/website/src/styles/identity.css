@@ -355,11 +355,11 @@
 
 /* Privacy and 404 pages */
 @layer pages {
-  body .privacy-page .doc-header, body .not-found { display: flex; flex-direction: column; gap: 14px; }
-  body .privacy-page .doc-header { padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
-  body .privacy-page .doc-header .eyebrow { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; text-transform: none; letter-spacing: 0; font: 700 13px/1.4 var(--sans); color: var(--text-soft); }
-  body .privacy-page h1, body .not-found h1 { margin: 0; font-size: clamp(44px, 4.2vw, 60px); line-height: 1.02; font-weight: 560; letter-spacing: -.042em; color: var(--ink); }
-  body .privacy-page .doc-header > p:not(.eyebrow) { margin: 0; font-size: 20px; line-height: 1.5; color: var(--text-soft); }
+  body :is(.privacy-page, .contact-page) .doc-header, body .not-found { display: flex; flex-direction: column; gap: 14px; }
+  body :is(.privacy-page, .contact-page) .doc-header { padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+  body :is(.privacy-page, .contact-page) .doc-header .eyebrow { display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; text-transform: none; letter-spacing: 0; font: 700 13px/1.4 var(--sans); color: var(--text-soft); }
+  body :is(.privacy-page, .contact-page) h1, body .not-found h1 { margin: 0; font-size: clamp(44px, 4.2vw, 60px); line-height: 1.02; font-weight: 560; letter-spacing: -.042em; color: var(--ink); }
+  body :is(.privacy-page, .contact-page) .doc-header > p:not(.eyebrow) { margin: 0; font-size: 20px; line-height: 1.5; color: var(--text-soft); }
   body .privacy-page .prose h2 { margin: 28px 0 14px; padding-top: 0; border-top: 0; font-size: 30px; font-weight: 600; letter-spacing: -.045em; color: var(--ink); }
   body .privacy-page .prose { font-size: 17px; line-height: 1.75; color: #1b2a3d; }
   body .privacy-page .prose a { color: var(--ink); font-weight: 650; text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }

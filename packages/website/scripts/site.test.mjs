@@ -522,6 +522,7 @@ test('analytics configuration rejects invalid IDs and permits an unconfigured bu
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'GTM-12345' }), /GA4 measurement ID/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: '</script>' }), /GA4 measurement ID/);
   assert.throws(() => analyticsConfig({ PUBLIC_GA_MEASUREMENT_ID: 'G-TEST12345' }), /review the privacy notice/);
+  assert.equal(privacyConfig({}).email, 'dumbdiagrams@gmail.com');
   assert.throws(() => privacyConfig({ PUBLIC_PRIVACY_EMAIL: 'invalid' }), /valid contact email/);
   assert.throws(() => privacyConfig({ PUBLIC_ANALYTICS_RETENTION_MONTHS: 'forever' }), /2 or 14/);
 });
@@ -568,6 +569,15 @@ test('privacy notice and footer controls are available with and without analytic
     assert.match(html, /Necessary only/);
     assert.match(html, /Accept all/);
   } else assert.match(privacy, /Optional analytics is not enabled on this version of the website/);
+});
+
+test('contact page routes issues to GitHub and business or privacy mail to the contact address', async () => {
+  const html = await readFile(join(dist, 'contact/index.html'), 'utf8');
+  const index = await readFile(join(dist, 'index.html'), 'utf8');
+  assert.ok(index.includes(`href="${base}contact/"`), 'footer links to the contact page');
+  assert.match(html, /href="https:\/\/github\.com\/[^"]+\/issues"/);
+  assert.ok(html.includes(`href="mailto:${privacyConfig().email}"`));
+  assert.match(html, /Business and privacy/);
 });
 
 test('static build ships Cloudflare Pages security headers for pages and Partytown', async () => {
