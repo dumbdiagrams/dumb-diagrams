@@ -577,6 +577,7 @@ test('contact page routes issues to GitHub and business or privacy mail to the c
   assert.ok(index.includes(`href="${base}contact/"`), 'footer links to the contact page');
   assert.match(html, /href="https:\/\/github\.com\/[^"]+\/issues"/);
   assert.ok(html.includes(`href="mailto:${privacyConfig().email}"`));
+  assert.ok(html.includes(`id="contact-email"`) && html.includes(`data-copy-target="contact-email"`), 'copy button copies the visible address');
   assert.match(html, /Business and privacy/);
 });
 
