@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { privacyConfig } from '../lib/privacy-config.mjs';
+import { repository, url } from '../lib/site';
+import '../styles/docs.css';
+const { email } = privacyConfig();
+const issuesUrl = `${repository.replace(/\/$/, '')}/issues`;
+---
+<Base title="Contact" description="Contact Dumb Diagrams. Report bugs and request features on GitHub, or email us about business enquiries and privacy requests.">
+  <main id="main" class="contact-page">
+    <header class="doc-header"><p class="eyebrow"><i></i>Get in touch</p><h1>Contact<span class="hero-period">.</span></h1><p>Bugs and feature ideas go to GitHub. Business and privacy questions go to email.</p></header>
+    <div class="contact-cards">
+      <article class="contact-card">
+        <p class="eyebrow"><i></i>Bugs, features, project questions</p>
+        <h2>GitHub issues</h2>
+        <p class="contact-card__text">Report a bug, suggest a feature, or ask about the project. Issues are public, so please leave out personal data.</p>
+        <div class="contact-card__actions">
+          <a class="button" href={issuesUrl} target="_blank" rel="noopener noreferrer">Open GitHub issues <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+      <article class="contact-card">
+        <p class="eyebrow"><i></i>Business and privacy</p>
+        <h2>Email us</h2>
+        <p class="contact-card__text">For business enquiries and privacy requests, write to us. Privacy requests are also covered on the <a class="u-link" href={url('privacy/')}>Privacy &amp; cookies</a> page.</p>
+        <p class="contact-card__address" id="contact-email">{email}</p>
+        <div class="contact-card__actions">
+          <button class="button" type="button" data-copy-target="contact-email"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg><span data-copy-label aria-live="polite">Copy address</span></button>
+          <a class="button button--outline" href={`mailto:${email}`}>Open email app</a>
+        </div>
+      </article>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .contact-page { max-width: 880px; margin: 64px auto 90px; }
+  .contact-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 40px; }
+  .contact-card { display: flex; flex-direction: column; gap: 14px; padding: 32px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-card); }
+  .contact-card h2 { margin: 8px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -.045em; color: var(--ink); }
+  .contact-card__text { font-size: 16px; line-height: 1.65; color: var(--text-soft); }
+  .contact-card__address { font: 650 20px/1.3 var(--sans); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+  .contact-card__actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .contact-card__actions .button { width: 100%; }
+  .contact-card__actions svg { flex-shrink: 0; }
+  .contact-card .button--outline { background: transparent; color: var(--ink); border-color: var(--ink); }
+  @media (max-width: 720px) { .contact-cards { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 540px) { .contact-page { margin-top: 36px; } .contact-page .doc-header h1 { font-size: 38px; } }
+</style>

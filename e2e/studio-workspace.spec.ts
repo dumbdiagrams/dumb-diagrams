@@ -794,6 +794,7 @@ test("refuses an eleventh tab from every way of creating one", async ({ page }) 
   await page.keyboard.press("ControlOrMeta+n");
   await expect(page.locator(".toast")).toContainText("up to 10 open diagrams");
   await importFile(page, "eleventh.dgm", TWO_SERVICES);
+  await waitForStudioReady(page);
   await expect(page.locator(".toast")).toContainText("up to 10 open diagrams");
   await runCommand(page, "Duplicate tab");
   await expect(tabs).toHaveCount(10);
