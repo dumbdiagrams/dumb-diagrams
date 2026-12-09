@@ -365,9 +365,9 @@ ${declarations}
     expect(
       parseError(`diagram old_resource_label {
   grammar aws
-  aws.simple-notification-service notice { label-position right }
+  aws.simple-notification-service notice { label-position center }
 }`),
-    ).toBe('3:59 Invalid resource label-position "right"; expected top, bottom');
+    ).toBe('3:59 Invalid resource label-position "center"; expected top, bottom, left, right');
     expect(
       parseError(`diagram old_group_label {
   grammar aws

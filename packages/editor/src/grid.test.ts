@@ -108,6 +108,17 @@ describe("editor grid", () => {
     });
   });
 
+  it("shows passive peer guides while snap is on when the grid-snapped box lines up with a peer", () => {
+    const peer = [{ x: 96, y: 120, w: 48, h: 48 }];
+    const snapped = snapDragDelta({ x: 24, y: 24, w: 48, h: 48 }, peer, 70, 98, true, 1);
+    expect(snapped.dx).toBe(72);
+    expect(snapped.dy).toBe(96);
+    expect(snapped.guides).toEqual([
+      expect.objectContaining({ axis: "x", position: 120, anchor: "center" }),
+      expect.objectContaining({ axis: "y", position: 144, anchor: "center" }),
+    ]);
+  });
+
   it("follows the pointer when snap is off and no peer is nearby", () => {
     expect(snapDragDelta({ x: 10, y: 10, w: 48, h: 48 }, [], 51, 37, false, 1)).toEqual({ dx: 51, dy: 37, guides: [] });
   });

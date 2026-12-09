@@ -2027,12 +2027,14 @@
 }
 
 
-.app .align-grid-button {
+.app .align-grid-button,
+.app .arrange-flow-button {
   padding: 0 9px;
 }
 
 
-.app .align-grid-button:disabled {
+.app .align-grid-button:disabled,
+.app .arrange-flow-button:disabled {
   opacity: 0.45;
   pointer-events: none;
 }

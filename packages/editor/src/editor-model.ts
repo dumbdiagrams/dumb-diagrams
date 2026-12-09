@@ -120,8 +120,6 @@ export function setResourceIconSize(doc: DiagramDocument, id: string, size: Reso
 }
 
 /** Vertical gap between a resource icon and its label; mirrors the runtime layout. */
-const RESOURCE_LABEL_GAP = 4;
-
 export function setResourceLabelPosition(
   doc: DiagramDocument,
   id: string,
@@ -133,21 +131,25 @@ export function setResourceLabelPosition(
   if (!resource) return doc;
   const previous = resource.label.position ?? "bottom";
   resource.label = { ...resource.label, position };
-  // The icon is the anchor: moving the label above or below it must not move the icon, so the node's
-  // origin shifts by the label block that changes sides. Connectors follow the icon and stay attached.
+  // The icon is the anchor: moving the label to any side must not move the icon, so the node's
+  // origin shifts to preserve the icon's canvas coordinates. Connectors follow the icon and stay attached.
   const node = layout?.nodes.find((candidate) => candidate.id === id);
   if (node && previous !== position) {
     const view = getDefaultView(next);
-    const shift = node.label.h + RESOURCE_LABEL_GAP;
     const place = view.places[id] ?? {};
     if (!place.locked) {
-      view.places[id] = {
-        ...place,
-        x: Math.round(place.x ?? node.obstacle.x),
-        y: Math.round((place.y ?? node.obstacle.y) + (position === "top" ? -shift : shift)),
-        pin: true,
-        manual: true,
-      };
+      const probe = layoutDocument(next).nodes.find((candidate) => candidate.id === id);
+      if (probe) {
+        const iconOffsetX = probe.icon.x - probe.obstacle.x;
+        const iconOffsetY = probe.icon.y - probe.obstacle.y;
+        view.places[id] = {
+          ...place,
+          x: Math.round(node.icon.x - iconOffsetX),
+          y: Math.round(node.icon.y - iconOffsetY),
+          pin: true,
+          manual: true,
+        };
+      }
     }
     freezeSurroundings(next, id, layout);
   }
@@ -741,6 +743,34 @@ export function clearView(doc: DiagramDocument): DiagramDocument {
     view.routes = {};
     // Notes keep their authored position, visibility, and lock state when
     // automatic layout is recalculated.
+    view.annotations = view.annotations
+      ? Object.fromEntries(Object.entries(view.annotations).map(([id, place]) => [id, { ...place }]))
+      : undefined;
+  }
+  return next;
+}
+
+/** Clear manual placements and routes so the engine arranges items cleanly by request flow, keeping locked items put. */
+export function arrangeByFlow(doc: DiagramDocument, flow?: "lr" | "tb"): DiagramDocument {
+  const next = cloneDocument(doc);
+  if (flow) next.flow = flow;
+  for (const view of next.views) {
+    view.places = Object.fromEntries(
+      Object.entries(view.places).map(([id, place]) => {
+        if (isEmptyRootBoundary(next, id) || place.locked) {
+          return [id, { ...place }];
+        }
+        return [
+          id,
+          {
+            locked: place.locked,
+            visible: place.visible,
+            zIndex: place.zIndex,
+          },
+        ];
+      }),
+    );
+    view.routes = {};
     view.annotations = view.annotations
       ? Object.fromEntries(Object.entries(view.annotations).map(([id, place]) => [id, { ...place }]))
       : undefined;

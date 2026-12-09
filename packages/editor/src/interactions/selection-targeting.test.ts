@@ -134,7 +134,7 @@ describe("selection gestures", () => {
     ]);
   });
 
-  it("selects intersecting children but promotes a fully enclosed hierarchy to its outer group", () => {
+  it("selects intersecting children and preserves covered descendants when an enclosing group is fully contained", () => {
     const { doc, layout } = selectionScene();
     const view = getDefaultView(doc);
     view.annotations = { note: { x: 135, y: 50, w: 40, h: 30 } };
@@ -143,8 +143,10 @@ describe("selection gestures", () => {
       { kind: "resource", id: "child" },
     ]);
     expect(marqueeSelection(doc, layout, view, { x: 0, y: 0, w: 200, h: 180 })).toEqual([
+      { kind: "resource", id: "child" },
       { kind: "annotation", id: "note" },
       { kind: "group", id: "outer" },
+      { kind: "group", id: "inner" },
     ]);
     expect(marqueeSelection(doc, layout, view, { x: 130, y: 40, w: 50, h: 50 })).toEqual([
       { kind: "annotation", id: "note" },

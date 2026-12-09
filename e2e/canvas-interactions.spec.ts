@@ -372,8 +372,10 @@ test("offers only above and below for resource display labels", async ({ page })
   await page.locator('[data-entity-kind="resource"][data-entity-id="apiA"]').click();
 
   await expect(page.getByRole("group", { name: "Display label position" }).getByRole("button")).toHaveText([
-    "Below icon",
-    "Above icon",
+    "Below",
+    "Above",
+    "Left",
+    "Right",
   ]);
 });
 

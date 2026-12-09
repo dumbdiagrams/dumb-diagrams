@@ -232,7 +232,7 @@ export function validateDocumentConstraints(doc: DiagramDocument): ValidationIss
 }
 
 function isResourceLabelPosition(value: string): boolean {
-  return value === "top" || value === "bottom";
+  return value === "top" || value === "bottom" || value === "left" || value === "right";
 }
 
 function isGroupLabelPosition(value: string): boolean {

@@ -122,7 +122,7 @@ export function Inspector({
     if (!changedTarget && annotation && document.activeElement === labelTextareaRef.current) return;
     setLabelDraft(editableLabel);
   }, [editableLabel, draftTarget, annotation?.id]);
-  const authoredResourceLabelPosition: ResourceLabelPosition = resource?.label.position === "top" ? "top" : "bottom";
+  const authoredResourceLabelPosition: ResourceLabelPosition = resource?.label.position ?? "bottom";
   const [resourceLabelPositionDraft, setResourceLabelPositionDraft] =
     useState<ResourceLabelPosition>(authoredResourceLabelPosition);
   useEffect(() => {
@@ -335,11 +335,13 @@ export function Inspector({
           <span className="property-control-label" id="resource-label-position-label">
             Display label position
           </span>
-          <div className="button-pair" role="group" aria-labelledby="resource-label-position-label">
+          <div className="button-pair button-quad" role="group" aria-labelledby="resource-label-position-label">
             {(
               [
-                ["bottom", "Below icon"],
-                ["top", "Above icon"],
+                ["bottom", "Below"],
+                ["top", "Above"],
+                ["left", "Left"],
+                ["right", "Right"],
               ] as const
             ).map(([position, text]) => (
               <button

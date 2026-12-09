@@ -2349,6 +2349,8 @@ function portStemHitsLabel(node: NodeGeom, side: Side, anchor: Point): boolean {
 function labelSide(node: NodeGeom): Side {
   const position = node.labelPosition ?? "bottom";
   if (position === "top") return "n";
+  if (position === "left") return "w";
+  if (position === "right") return "e";
   return "s";
 }
 

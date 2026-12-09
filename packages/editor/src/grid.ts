@@ -45,9 +45,10 @@ export function gridStep(value: number, delta: number): number {
 }
 
 /**
- * Resolve a drag. With snap to grid on, the grid alone decides where the drop
- * lands. With it off, an edge or centre within a small, zoom-independent screen
- * distance of a peer aligns with it.
+ * Resolve a drag. With snap to grid on, the grid decides where the drop lands,
+ * and passive guides light up whenever the grid-snapped box lines up with a peer.
+ * With snap off, an edge or centre within a small, zoom-independent screen
+ * distance of a peer snaps to it.
  */
 export function snapDragDelta(
   moving: Rect,
@@ -58,10 +59,14 @@ export function snapDragDelta(
   zoom = 1,
 ): DragSnapResult {
   if (snapToGrid) {
+    const dx = snapCoordinate(moving.x + rawDx, true) - moving.x;
+    const dy = snapCoordinate(moving.y + rawDy, true) - moving.y;
+    const xMatch = closestAlignment(moving, targets, "x", dx, dy, 0.5);
+    const yMatch = closestAlignment(moving, targets, "y", dx, dy, 0.5);
     return {
-      dx: snapCoordinate(moving.x + rawDx, true) - moving.x,
-      dy: snapCoordinate(moving.y + rawDy, true) - moving.y,
-      guides: [],
+      dx,
+      dy,
+      guides: [xMatch?.guide, yMatch?.guide].filter((guide): guide is AlignmentGuide => Boolean(guide)),
     };
   }
   const threshold = ALIGNMENT_GUIDE_THRESHOLD_PX / Math.max(zoom, 0.01);

@@ -434,6 +434,10 @@
   grid-template-columns: repeat(3, 1fr);
 }
 
+.button-pair.button-quad {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .text-formatting {
   gap: 12px;
 }

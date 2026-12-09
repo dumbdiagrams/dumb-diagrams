@@ -194,19 +194,26 @@ function renderNode(
 
   const serviceLines = node.serviceHidden ? [] : node.serviceLines?.length ? node.serviceLines : [node.serviceLabel];
   const roleLines = node.roleLines?.length ? node.roleLines : node.roleLabel ? [node.roleLabel] : [];
-  const labelX = node.label.x + node.label.w / 2;
+  const labelPosition = node.labelPosition ?? "bottom";
+  const textAnchor = labelPosition === "left" ? "end" : labelPosition === "right" ? "start" : "middle";
+  const labelX =
+    labelPosition === "left"
+      ? node.label.x + node.label.w
+      : labelPosition === "right"
+        ? node.label.x
+        : node.label.x + node.label.w / 2;
   const labelFirstY = node.label.y + GRAMMAR.labelLineHeight - 4;
   const serviceText = serviceLines
     .map(
       (line, index) =>
-        `<text x="${labelX}" y="${labelFirstY + GRAMMAR.labelLineHeight * index}" text-anchor="middle" font-size="${GRAMMAR.serviceFontSize}" font-weight="500">${escapeXml(line)}</text>`,
+        `<text x="${labelX}" y="${labelFirstY + GRAMMAR.labelLineHeight * index}" text-anchor="${textAnchor}" font-size="${GRAMMAR.serviceFontSize}" font-weight="500">${escapeXml(line)}</text>`,
     )
     .join("\n  ");
   const roleStartY = labelFirstY + serviceLines.length * GRAMMAR.labelLineHeight + 2;
   const roleText = roleLines
     .map(
       (line, index) =>
-        `<text x="${labelX}" y="${roleStartY + index * GRAMMAR.labelLineHeight}" text-anchor="middle" font-size="${GRAMMAR.roleFontSize}" font-style="italic">${escapeXml(line)}</text>`,
+        `<text x="${labelX}" y="${roleStartY + index * GRAMMAR.labelLineHeight}" text-anchor="${textAnchor}" font-size="${GRAMMAR.roleFontSize}" font-style="italic">${escapeXml(line)}</text>`,
     )
     .join("\n  ");
 

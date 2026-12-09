@@ -477,7 +477,11 @@ function validResource(value: unknown): boolean {
     (value.label.service === undefined || typeof value.label.service === "string") &&
     (value.label.hideService === undefined || typeof value.label.hideService === "boolean") &&
     (value.label.role === undefined || typeof value.label.role === "string") &&
-    (value.label.position === undefined || value.label.position === "top" || value.label.position === "bottom") &&
+    (value.label.position === undefined ||
+      value.label.position === "top" ||
+      value.label.position === "bottom" ||
+      value.label.position === "left" ||
+      value.label.position === "right") &&
     (value.role === "primary" || value.role === "secondary" || value.role === "border") &&
     isRecord(value.props) &&
     (value.parent === undefined || typeof value.parent === "string")

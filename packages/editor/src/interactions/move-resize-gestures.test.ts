@@ -103,7 +103,7 @@ describe("move gesture completion", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it("keeps the preview under the pointer beside a peer and settles onto its line on release", () => {
+  it("snaps the live preview onto a matched peer guide and commits that alignment on release", () => {
     const frames = installAnimationFrame();
     const gesture = captureGesture();
     const move = vi.fn(() => true);
@@ -125,7 +125,7 @@ describe("move gesture completion", () => {
 
     gesture.options().onMove(pointer(10, 1));
     frames.runFrames();
-    expect(preview.update).toHaveBeenLastCalledWith(10, 1);
+    expect(preview.update).toHaveBeenLastCalledWith(10, 3);
     expect(guides.update).toHaveBeenLastCalledWith([expect.objectContaining({ axis: "y", position: 13 })]);
 
     gesture.options().onUp(pointer(10, 1));

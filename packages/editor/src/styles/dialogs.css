@@ -1423,6 +1423,23 @@
   margin-left: 14px;
 }
 
+.app .context-menu-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--muted);
+  transform: rotate(-90deg);
+}
+
+.app .context-menu-item.is-submenu-open {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.app .context-menu-submenu {
+  z-index: 41;
+}
+
 /* Keep the focus ring inside the row so it doesn't crowd the menu edge. */
 .app .context-menu-item:focus-visible {
   outline-offset: -2px;

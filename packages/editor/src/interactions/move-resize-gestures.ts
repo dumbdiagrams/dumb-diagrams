@@ -273,13 +273,16 @@ export function beginMove(
     dx = snapped.dx;
     dy = snapped.dy;
     guides = snapped.guides;
-    // The preview tracks the pointer exactly. Holding it on a nearby peer's
-    // line would make it stick and then leap; the guides announce where the
-    // release settles instead, as grid quantisation already does.
+    // With snap off (magnetic mode), snap the live preview smoothly onto any
+    // matched peer guide axis so the item aligns immediately instead of jumping
+    // on release. With grid snap on, keep smooth pointer tracking while guides
+    // announce aligned grid lines.
     if (!frame) {
       frame = window.requestAnimationFrame(() => {
         frame = 0;
-        preview.update(rawDx, rawDy);
+        const previewDx = !snapToGrid && guides.some((guide) => guide.axis === "x") ? dx : rawDx;
+        const previewDy = !snapToGrid && guides.some((guide) => guide.axis === "y") ? dy : rawDy;
+        preview.update(previewDx, previewDy);
         guidePreview.update(guides);
       });
     }

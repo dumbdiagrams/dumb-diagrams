@@ -46,7 +46,7 @@ export const DGM_VALUES = {
   groupStyle: ["solid", "dashed", "none"],
   groupFill: ["subtle", "none"],
   color: Object.keys(EDGE_COLOR_VALUES) as EdgeColor[],
-  resourceLabelPosition: ["top", "bottom"],
+  resourceLabelPosition: ["top", "bottom", "left", "right"],
   resourceRole: ["primary", "secondary", "border"],
   annotationStyle: ["text", "paper", "code", "callout", "checklist"],
   annotationFont: ["sans", "serif", "mono"],

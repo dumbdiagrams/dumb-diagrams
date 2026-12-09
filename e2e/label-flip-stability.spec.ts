@@ -48,7 +48,7 @@ for (const [name, src] of Object.entries(variants)) {
       Number(await page.locator("svg g#res-adh text").first().getAttribute("y"));
     expect(await labelY()).toBeGreaterThan(await iconY());
     await page.locator('[data-entity-kind="resource"][data-entity-id="adh"]').click();
-    await page.getByRole("group", { name: "Display label position" }).getByRole("button", { name: "Above icon" }).click();
+    await page.getByRole("group", { name: "Display label position" }).getByRole("button", { name: "Above", exact: true }).click();
     await expect.poll(async () => (await labelY()) < (await iconY())).toBe(true);
     const after = await pts();
     expect(after).toEqual(before);

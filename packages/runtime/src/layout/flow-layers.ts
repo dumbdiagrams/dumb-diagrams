@@ -3,17 +3,27 @@ import type { DiagramDocument, Group, ID } from "../core/index.js";
 /** Causal tiers of a container's immediate children, including nested owners. */
 export function childFlowLayers(doc: DiagramDocument, group: Group): ID[][] | undefined {
   if (doc.flow !== "lr" || group.children.length < 2) return undefined;
+  return computeFlowLayers(doc, group.children);
+}
+
+/** Causal tiers of any set of sibling entities (root items or container children) based on primary flow edges. */
+export function computeFlowLayers(doc: DiagramDocument, ids: readonly ID[]): ID[][] | undefined {
+  if (ids.length < 2) return undefined;
   const groups = new Map(doc.groups.map((item) => [item.id, item]));
   const resources = new Set(doc.resources.map((item) => item.id));
   const owners = new Map<ID, ID>();
   const collect = (id: ID, owner: ID): void => {
     if (resources.has(id)) owners.set(id, owner);
-    else for (const child of groups.get(id)?.children ?? []) collect(child, owner);
+    else {
+      const candidate = groups.get(id);
+      for (const child of candidate?.children ?? []) collect(child, owner);
+      for (const child of candidate?.borderChildren ?? []) collect(child.id, owner);
+    }
   };
-  for (const id of group.children) collect(id, id);
-  const outgoing = new Map(group.children.map((id) => [id, new Set<ID>()]));
-  const incoming = new Map(group.children.map((id) => [id, new Set<ID>()]));
-  const ingress = new Map(group.children.map((id) => [id, 0]));
+  for (const id of ids) collect(id, id);
+  const outgoing = new Map(ids.map((id) => [id, new Set<ID>()]));
+  const incoming = new Map(ids.map((id) => [id, new Set<ID>()]));
+  const ingress = new Map(ids.map((id) => [id, 0]));
   const resourceEdges = new Map<ID, ID[]>();
   let relationships = 0;
   const connect = (source: ID, target: ID): void => {
@@ -55,10 +65,10 @@ export function childFlowLayers(doc: DiagramDocument, group: Group): ID[][] | un
   // Remove sources and sinks first, then break feedback cycles at the most
   // outward-facing vertex. No relationship is removed from the document;
   // feedback edges simply travel back across the resulting tiers.
-  const remaining = new Set(group.children);
+  const remaining = new Set(ids);
   const before: ID[] = [];
   const after: ID[] = [];
-  const authored = new Map(group.children.map((id, index) => [id, index]));
+  const authored = new Map(ids.map((id, index) => [id, index]));
   const degree = (edges: Map<ID, Set<ID>>, id: ID) => [...edges.get(id)!].filter((item) => remaining.has(item)).length;
   const compare = (a: ID, b: ID) => ingress.get(b)! - ingress.get(a)! || authored.get(a)! - authored.get(b)!;
   while (remaining.size) {
@@ -94,7 +104,7 @@ export function childFlowLayers(doc: DiagramDocument, group: Group): ID[][] | un
     }
   }
   const layers: ID[][] = Array.from({ length: Math.max(...rank.values()) + 1 }, () => []);
-  for (const id of group.children) layers[rank.get(id)!]!.push(id);
+  for (const id of ids) layers[rank.get(id)!]!.push(id);
 
   // Barycentric sweeps align branch and join partners. Stable authored ties
   // keep repeated rendering independent of locale and object-map ordering.

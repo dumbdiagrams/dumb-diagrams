@@ -3,6 +3,7 @@ import type { DiagramDocument, GroupGeom, ID, LayoutResult, NodeGeom, Rect } fro
 import { GRAMMAR, GROUP_STYLES } from "../grammar-aws/index.js";
 
 import type { LayoutState } from "./internal.js";
+import { computeFlowLayers } from "./flow-layers.js";
 import { LAYOUT_METRICS } from "./metrics.js";
 import { findDiagramRoots, orderRootsForFlow } from "./roots.js";
 import { estimateTextWidth } from "./text-metrics.js";
@@ -23,59 +24,137 @@ export function finalizeAbsoluteLayout(
     return !place?.pin || (place.x === undefined && place.y === undefined);
   });
   const stagedRoots = roots.filter((id) => !flowingRoots.includes(id));
-  const rootHeight = Math.max(
-    0,
-    ...flowingRoots.map((rootId) => {
-      const group = getGroup(doc, rootId);
-      if (group) return state.groupGeoms.get(group.id)?.bounds.h ?? 0;
-      const resource = getResource(doc, rootId);
-      return resource ? (state.nodeGeoms.get(resource.id)?.obstacle.h ?? 0) : 0;
-    }),
+  const allResourceRoots = flowingRoots.length >= 2 && flowingRoots.every((id) => Boolean(getResource(doc, id)));
+  const rootLayers = allResourceRoots ? computeFlowLayers(doc, flowingRoots) : undefined;
+  const useTieredRoots = Boolean(
+    allResourceRoots && (doc.flow === "tb" || (rootLayers && rootLayers.some((layer) => layer.length > 1))),
   );
-  let cursorX = canvasX;
-  let previousNodes = 0;
-  let previousRoot: ID | undefined;
 
-  for (const rootId of flowingRoots) {
-    const group = getGroup(doc, rootId);
-    const resource = getResource(doc, rootId);
-    const height = group
-      ? (state.groupGeoms.get(group.id)?.bounds.h ?? 0)
-      : resource
-        ? (state.nodeGeoms.get(resource.id)?.obstacle.h ?? 0)
-        : 0;
-    const rootY = canvasY + Math.max(0, (rootHeight - height) / 2);
-    const firstNode = nodes.length;
-    const firstGroup = groups.length;
-    if (group) {
-      const w = positionGroupTree(doc, state, group.id, cursorX, rootY, nodes, groups);
-      cursorX += w + LAYOUT_METRICS.rootGap;
-    } else if (resource) {
-      const node = state.nodeGeoms.get(resource.id);
-      if (node) {
-        const abs = translateNode(node, cursorX, rootY);
-        nodes.push(abs);
-        cursorX += abs.obstacle.w + LAYOUT_METRICS.rootGap;
+  if (useTieredRoots) {
+    const tiers = rootLayers ?? flowingRoots.map((id) => [id]);
+    const rootSize = (rootId: ID): { w: number; h: number } => {
+      const group = getGroup(doc, rootId);
+      if (group) {
+        const b = state.groupGeoms.get(group.id)?.bounds;
+        return { w: b?.w ?? 0, h: b?.h ?? 0 };
+      }
+      const resource = getResource(doc, rootId);
+      if (resource) {
+        const o = state.nodeGeoms.get(resource.id)?.obstacle;
+        return { w: o?.w ?? 0, h: o?.h ?? 0 };
+      }
+      return { w: 0, h: 0 };
+    };
+    const placeRoot = (rootId: ID, x: number, y: number) => {
+      const group = getGroup(doc, rootId);
+      const resource = getResource(doc, rootId);
+      if (group) {
+        positionGroupTree(doc, state, group.id, x, y, nodes, groups);
+      } else if (resource) {
+        const node = state.nodeGeoms.get(resource.id);
+        if (node) nodes.push(translateNode(node, x, y));
+      }
+    };
+
+    if (doc.flow === "tb") {
+      const tierGap = LAYOUT_METRICS.verticalGap;
+      const itemGap = LAYOUT_METRICS.horizontalGap;
+      const tierWidths = tiers.map(
+        (tier) => tier.reduce((sum, id) => sum + rootSize(id).w, 0) + Math.max(0, tier.length - 1) * itemGap,
+      );
+      const maxWidth = Math.max(0, ...tierWidths);
+      let cursorY = canvasY;
+      for (let tierIndex = 0; tierIndex < tiers.length; tierIndex++) {
+        const tier = tiers[tierIndex]!;
+        const tierW = tierWidths[tierIndex]!;
+        const tierH = Math.max(0, ...tier.map((id) => rootSize(id).h));
+        let itemX = canvasX + Math.max(0, (maxWidth - tierW) / 2);
+        for (const rootId of tier) {
+          const size = rootSize(rootId);
+          const itemY = cursorY + Math.max(0, (tierH - size.h) / 2);
+          placeRoot(rootId, itemX, itemY);
+          itemX += size.w + itemGap;
+        }
+        cursorY += tierH + tierGap;
+      }
+    } else {
+      const tierGap = LAYOUT_METRICS.rootGap;
+      const itemGap = LAYOUT_METRICS.verticalGap;
+      const tierHeights = tiers.map(
+        (tier) => tier.reduce((sum, id) => sum + rootSize(id).h, 0) + Math.max(0, tier.length - 1) * itemGap,
+      );
+      const maxHeight = Math.max(0, ...tierHeights);
+      let cursorX = canvasX;
+      for (let tierIndex = 0; tierIndex < tiers.length; tierIndex++) {
+        const tier = tiers[tierIndex]!;
+        const tierH = tierHeights[tierIndex]!;
+        const tierW = Math.max(0, ...tier.map((id) => rootSize(id).w));
+        let itemY = canvasY + Math.max(0, (maxHeight - tierH) / 2);
+        for (const rootId of tier) {
+          const size = rootSize(rootId);
+          const itemX = cursorX + Math.max(0, (tierW - size.w) / 2);
+          placeRoot(rootId, itemX, itemY);
+          itemY += size.h + itemGap;
+        }
+        cursorX += tierW + tierGap;
       }
     }
-    const extra =
-      doc.flow === "lr"
-        ? labelRunShortfall(
-            doc,
-            nodes.slice(previousNodes, firstNode),
-            nodes.slice(firstNode),
-            groups.find((item) => item.id === previousRoot)?.bounds,
-            groups.find((item) => item.id === rootId)?.bounds,
-          )
-        : 0;
-    if (extra > 0) {
-      for (let index = firstNode; index < nodes.length; index++) nodes[index] = translateNode(nodes[index]!, extra, 0);
-      for (let index = firstGroup; index < groups.length; index++)
-        groups[index] = translateGroup(groups[index]!, extra);
-      cursorX += extra;
+  } else {
+    const rootHeight = Math.max(
+      0,
+      ...flowingRoots.map((rootId) => {
+        const group = getGroup(doc, rootId);
+        if (group) return state.groupGeoms.get(group.id)?.bounds.h ?? 0;
+        const resource = getResource(doc, rootId);
+        return resource ? (state.nodeGeoms.get(resource.id)?.obstacle.h ?? 0) : 0;
+      }),
+    );
+    let cursorX = canvasX;
+    let previousNodes = 0;
+    let previousRoot: ID | undefined;
+
+    for (const rootId of flowingRoots) {
+      const group = getGroup(doc, rootId);
+      const resource = getResource(doc, rootId);
+      const height = group
+        ? (state.groupGeoms.get(group.id)?.bounds.h ?? 0)
+        : resource
+          ? (state.nodeGeoms.get(resource.id)?.obstacle.h ?? 0)
+          : 0;
+      const rootY = canvasY + Math.max(0, (rootHeight - height) / 2);
+      const firstNode = nodes.length;
+      const firstGroup = groups.length;
+      if (group) {
+        const w = positionGroupTree(doc, state, group.id, cursorX, rootY, nodes, groups);
+        cursorX += w + LAYOUT_METRICS.rootGap;
+      } else if (resource) {
+        const node = state.nodeGeoms.get(resource.id);
+        if (node) {
+          const abs = translateNode(node, cursorX, rootY);
+          nodes.push(abs);
+          cursorX += abs.obstacle.w + LAYOUT_METRICS.rootGap;
+        }
+      }
+      const extra =
+        doc.flow === "lr"
+          ? labelRunShortfall(
+              doc,
+              nodes.slice(previousNodes, firstNode),
+              nodes.slice(firstNode),
+              groups.find((item) => item.id === previousRoot)?.bounds,
+              groups.find((item) => item.id === rootId)?.bounds,
+            )
+          : 0;
+      if (extra > 0) {
+        for (let index = firstNode; index < nodes.length; index++)
+          nodes[index] = translateNode(nodes[index]!, extra, 0);
+        for (let index = firstGroup; index < groups.length; index++)
+          groups[index] = translateGroup(groups[index]!, extra);
+        cursorX += extra;
+      }
+      previousNodes = firstNode;
+      previousRoot = rootId;
     }
-    previousNodes = firstNode;
-    previousRoot = rootId;
   }
 
   // Authored root objects already have explicit absolute coordinates. Measure
