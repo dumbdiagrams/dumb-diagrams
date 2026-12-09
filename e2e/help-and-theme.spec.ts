@@ -28,6 +28,20 @@ for (const item of ["About Dumb Diagrams", "Source and LLM workflow"]) {
   });
 }
 
+test("Help › Documentation opens the docs in a new tab", async ({ page }) => {
+  await page.context().route("https://dumbdiagrams.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>Docs</title>" }),
+  );
+  await page.goto("/");
+  await waitForStudioReady(page);
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  const [docs] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("menuitem", { name: "Documentation", exact: true }).click(),
+  ]);
+  await expect(docs).toHaveURL("https://dumbdiagrams.com/docs/");
+});
+
 test("the theme switch survives a reload", async ({ page }) => {
   await page.goto("/");
   await waitForStudioReady(page);
