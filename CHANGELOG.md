@@ -5,6 +5,16 @@ the versioning policy in [docs/RELEASE.md](./docs/RELEASE.md).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-09
+
+### Added
+
+- **editor:** enhance support menu with heart icon and improve tab overflow handling ([5bacc82](https://github.com/dumbdiagrams/dumb-diagrams/commit/5bacc82049397a617c1b353ba963aa301acab720))
+
+### Fixed
+
+- **e2e:** update autosave test to handle multiple tabs correctly ([9501e06](https://github.com/dumbdiagrams/dumb-diagrams/commit/9501e06ac2df584fbfa6a687c23fd1d9ea671a65))
+
 ## [0.4.0] - 2026-12-08
 
 ### Added
