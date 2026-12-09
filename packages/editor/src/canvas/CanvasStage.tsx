@@ -104,17 +104,6 @@ function touchSpread(points: Iterable<Point>): Point & { distance: number } {
   return { x, y, distance: a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 };
 }
 
-/** Whether the wheel target or an ancestor can still scroll toward `deltaX`. */
-function canScrollSideways(target: EventTarget | null, deltaX: number): boolean {
-  for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
-    if (el.scrollWidth <= el.clientWidth) continue;
-    const { overflowX } = getComputedStyle(el);
-    if (overflowX !== "auto" && overflowX !== "scroll") continue;
-    if (deltaX < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1) return true;
-  }
-  return false;
-}
-
 export function CanvasStage({
   children,
   id,
@@ -355,17 +344,6 @@ export function CanvasStage({
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [enqueueViewportChange]);
-
-  useEffect(() => {
-    // Block swipe back/forward navigation, but let scrollable content such as
-    // the Source editor scroll sideways.
-    const onNav = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      if (!canScrollSideways(e.target, e.deltaX)) e.preventDefault();
-    };
-    window.addEventListener("wheel", onNav, { passive: false });
-    return () => window.removeEventListener("wheel", onNav);
-  }, []);
 
   return (
     <div

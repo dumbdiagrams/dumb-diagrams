@@ -259,17 +259,11 @@
 .hit-group.is-selected {
   stroke-width: 3;
   stroke-dasharray: 9 5;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--highlight) 38%, transparent));
 }
 
 .hit-node.is-selected {
   stroke-width: 3;
   stroke-dasharray: 7 4;
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--highlight) 34%, transparent));
-}
-
-.selection-outline {
-  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--highlight) 26%, transparent));
 }
 
 .alignment-guide {
@@ -280,7 +274,6 @@
   vector-effect: non-scaling-stroke;
   pointer-events: none;
   opacity: 0.9;
-  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--artboard) 45%, transparent));
 }
 
 .alignment-guide.is-center {
@@ -307,7 +300,6 @@
 .connector-drag-preview.is-snapped {
   stroke-dasharray: none;
   opacity: 0.82;
-  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--accent) 26%, transparent));
 }
 
 .connector-preview-arrow {
@@ -385,7 +377,6 @@
 .group-resize-handle {
   fill: var(--surface-solid);
   stroke-width: 2;
-  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--accent) 28%, transparent));
 }
 
 .group-resize-handle:hover,
@@ -507,41 +498,6 @@
     linear-gradient(to bottom, color-mix(in srgb, var(--canvas-tint) 8%, transparent) 1px, transparent 1px);
 }
 
-@keyframes selection-halo-pulse {
-  0%,
-  100% {
-    opacity: 0.52;
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 18%, transparent));
-  }
-
-  50% {
-    opacity: 0.9;
-    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 34%, transparent));
-  }
-}
-
-@keyframes selection-core-pulse {
-  0%,
-  100% {
-    stroke-opacity: 0.82;
-  }
-
-  50% {
-    stroke-opacity: 1;
-  }
-}
-
-@keyframes selection-edge-pulse {
-  0%,
-  100% {
-    stroke-opacity: 0.2;
-  }
-
-  50% {
-    stroke-opacity: 0.34;
-  }
-}
-
 .hit-group.is-selected {
   fill: transparent;
   stroke: transparent;
@@ -556,32 +512,28 @@
   stroke: var(--highlight);
   stroke-width: 14;
   stroke-linecap: round;
-  stroke-opacity: 0.26;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--highlight) 22%, transparent));
-  animation: selection-edge-pulse 1.55s ease-in-out infinite;
+  stroke-opacity: 0.28;
 }
 
 .selection-outline-halo {
   fill: none;
   stroke: var(--highlight);
   stroke-width: 8;
-  stroke-opacity: 0.18;
+  stroke-opacity: 0.2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
-  animation: selection-halo-pulse 1.8s ease-in-out infinite;
 }
 
 .selection-outline {
   fill: color-mix(in srgb, var(--highlight) 2%, transparent);
   stroke: var(--highlight);
   stroke-width: 2;
-  stroke-opacity: 0.92;
+  stroke-opacity: 0.94;
   stroke-dasharray: none;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
-  animation: selection-core-pulse 1.8s ease-in-out infinite;
 }
 
 .selection-group {
@@ -816,8 +768,6 @@
   stroke-width: 2.5;
   stroke-dasharray: 7 4;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--highlight) 28%, transparent));
-  animation: hover-target-pulse 1.6s ease-in-out infinite;
 }
 
 .hover-group {
@@ -843,27 +793,12 @@
   stroke-width: 10;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--highlight) 25%, transparent));
-  animation: hover-target-pulse 1.6s ease-in-out infinite;
 }
 
 .hover-edge-badge {
   fill: none;
   stroke: color-mix(in srgb, var(--highlight) 76%, white);
   stroke-width: 2.5;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--highlight) 28%, transparent));
-  animation: hover-target-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes hover-target-pulse {
-  0%,
-  100% {
-    stroke-opacity: 0.7;
-  }
-
-  50% {
-    stroke-opacity: 1;
-  }
 }
 
 .edge-badge-handle {
@@ -889,7 +824,6 @@
   stroke: var(--accent);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--accent) 30%, transparent));
   transition: fill 0.14s ease, stroke-width 0.14s ease;
 }
 

@@ -70,24 +70,36 @@ test("progressively renders real catalog icons in the all-provider view @hosted-
 
   await openResources(page);
   const cards = page.locator('[data-catalog-type][data-asset-kind="resource"]');
-  const cardCount = await cards.count();
-  expect(cardCount).toBe(80);
-  await expect(page.getByText(/Showing 80 of \d+/)).toBeVisible();
+  const initialCount = await cards.count();
+  expect(initialCount).toBeGreaterThan(0);
+  expect(initialCount).toBeLessThanOrEqual(80);
+  await expect(page.locator(".asset-browser-footer")).toContainText(/\d[\d,]* services/);
+
+  const firstTypes = await cards.evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute("data-catalog-type")),
+  );
   await page.locator(".asset-grid").evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
+    element.scrollTop = Math.min(element.scrollHeight, 3000);
     element.dispatchEvent(new Event("scroll", { bubbles: true }));
   });
-  await expect(cards).toHaveCount(160);
+  await expect
+    .poll(() =>
+      cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-catalog-type"))),
+    )
+    .not.toEqual(firstTypes);
+  const scrolledCount = await cards.count();
+  expect(scrolledCount).toBeGreaterThan(0);
+  expect(scrolledCount).toBeLessThanOrEqual(80);
 
   await expect
     .poll(
       () =>
-        page.locator('[data-catalog-type][data-asset-kind="resource"] img').evaluateAll((images) =>
+        cards.locator("img").evaluateAll((images) =>
           images.filter((image) => image.complete && image.naturalWidth > 0).length,
         ),
       { timeout: 30_000, intervals: [250, 500, 1_000] },
     )
-    .toBe(160);
+    .toBe(scrolledCount);
   await expect(page.locator('[data-icon-status="error"]')).toHaveCount(0);
   expect(failedIconResponses).toEqual([]);
 

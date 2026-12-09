@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { catalogIconUrl, type CatalogEntry } from "@dumb-diagrams/runtime/catalog";
 
@@ -8,7 +8,7 @@ import { ProviderMark } from "./ProviderMark";
 
 const ICON_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000] as const;
 
-export function CatalogAssetCard({
+export const CatalogAssetCard = memo(function CatalogAssetCard({
   entry,
   providerLabel,
   isFavorite,
@@ -23,9 +23,9 @@ export function CatalogAssetCard({
   providerLabel: string;
   isFavorite: boolean;
   variant?: "service" | "group";
-  onActivate: () => void;
+  onActivate: (entry: CatalogEntry) => void;
   onDragHint: () => void;
-  onToggleFavorite: () => void;
+  onToggleFavorite: (type: string) => void;
 }) {
   const [status, setStatus] = useState<"loading" | "loaded" | "retrying" | "error">("loading");
   const [retryCount, setRetryCount] = useState(0);
@@ -73,7 +73,7 @@ export function CatalogAssetCard({
         type="button"
         className="palette-item"
         // Clicking a card that cannot be placed still runs the add, which explains why.
-        onClick={unavailableReason ? onActivate : cardClick(onActivate, onDragHint)}
+        onClick={unavailableReason ? () => onActivate(entry) : cardClick(() => onActivate(entry), onDragHint)}
         draggable={!unavailableReason}
         aria-disabled={unavailableReason ? true : undefined}
         onDragStart={(event) => {
@@ -136,7 +136,7 @@ export function CatalogAssetCard({
           className="palette-add"
           aria-label={`Add ${entry.name} to canvas`}
           title={`Add ${entry.name} to the canvas`}
-          onClick={onActivate}
+          onClick={() => onActivate(entry)}
         >
           Add
         </button>
@@ -146,11 +146,11 @@ export function CatalogAssetCard({
         className={`favorite-toggle${isFavorite ? " is-active" : ""}`}
         aria-label={isFavorite ? `Remove ${entry.name} from favorites` : `Add ${entry.name} to favorites`}
         aria-pressed={isFavorite}
-        onClick={onToggleFavorite}
+        onClick={() => onToggleFavorite(entry.type)}
         title={isFavorite ? "Remove favorite" : "Add favorite"}
       >
         ★
       </button>
     </div>
   );
-}
+});

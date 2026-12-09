@@ -153,10 +153,6 @@ function InteractionOverlayComponent({
   } | null>(null);
   const [hoveredItem, setHoveredItem] = useState<SelectionItem | null>(null);
   const [badgeDrag, setBadgeDrag] = useState<BadgeDrag>(null);
-  const [routeEditPreview, setRouteEditPreview] = useState<{
-    edgeId: string;
-    points: Point[];
-  } | null>(null);
   const [resizePreview, setResizePreview] = useState<{
     kind: SelectionItem["kind"];
     id: string;
@@ -175,7 +171,6 @@ function InteractionOverlayComponent({
   } | null>(null);
 
   useEffect(() => {
-    setRouteEditPreview(null);
     setResizePreview(null);
     setBadgeDrag(null);
   }, [layout]);
@@ -233,8 +228,7 @@ function InteractionOverlayComponent({
   const edgeModel = selectedEdge ? doc.edges.find((edge) => edge.id === selectedEdge.id) : undefined;
   const showEdgeHandles = Boolean(edgeGeom && tool === "select");
   const showBendHandles = showEdgeHandles;
-  const editableEdgePoints =
-    edgeGeom && routeEditPreview?.edgeId === edgeGeom.id ? routeEditPreview.points : edgeGeom?.points;
+  const editableEdgePoints = edgeGeom?.points;
 
   const commitRoute = (edgeId: string, points: Point[]) => {
     const edge = doc.edges.find((candidate) => candidate.id === edgeId);
@@ -1546,9 +1540,8 @@ function InteractionOverlayComponent({
                     snapToGrid,
                     editableEdgePoints!,
                     index,
-                    (points) => setRouteEditPreview({ edgeId: edgeGeom.id, points }),
+                    createRouteEditPreview(event.currentTarget.ownerSVGElement, edgeGeom.id, editableEdgePoints!),
                     commitRoute.bind(null, edgeGeom.id),
-                    () => setRouteEditPreview(null),
                     startGesture,
                     onGestureBegin,
                     onGestureEnd,
@@ -1590,9 +1583,8 @@ function InteractionOverlayComponent({
                       snapToGrid,
                       editableEdgePoints!,
                       index,
-                      (points) => setRouteEditPreview({ edgeId: edgeGeom.id, points }),
+                      createRouteEditPreview(event.currentTarget.ownerSVGElement, edgeGeom.id, editableEdgePoints!),
                       commitRoute.bind(null, edgeGeom.id),
-                      () => setRouteEditPreview(null),
                       startGesture,
                       onGestureBegin,
                       onGestureEnd,
@@ -1903,15 +1895,117 @@ export function resizeHandles(
   ];
 }
 
+interface RouteEditPreviewController {
+  update: (points: Point[]) => void;
+  commit: () => void;
+  restore: () => void;
+}
+
+function createRouteEditPreview(
+  overlay: SVGSVGElement | null,
+  edgeId: string,
+  originPoints: Point[],
+): RouteEditPreviewController {
+  if (!overlay) return { update: () => {}, commit: () => {}, restore: () => {} };
+
+  const artboard = overlay.closest(".canvas-artboard");
+  const renderedPaths = Array.from(
+    artboard?.querySelectorAll<SVGPathElement>(`.diagram-svg g[id="edge-${edgeId}"] path`) ?? [],
+  );
+  const editor = overlay.querySelector<SVGGElement>(`[data-route-editor="${edgeId}"]`);
+  const rail = editor?.querySelector<SVGPolylineElement>(".route-edit-rail") ?? null;
+  const hitEdge = overlay.querySelector<SVGPolylineElement>(`polyline.hit-edge[data-edge-id="${edgeId}"]`);
+  const endpointHandles = Array.from(editor?.querySelectorAll<SVGRectElement>("[data-endpoint-handle]") ?? []).map(
+    (element) => ({
+      element,
+      endpoint: element.getAttribute("data-endpoint"),
+    }),
+  );
+  const bendHandles = Array.from(editor?.querySelectorAll<SVGGElement>("[data-bend-handle]") ?? []).map((element) => ({
+    element,
+    index: Number(element.getAttribute("data-bend-index")),
+    circles: Array.from(element.querySelectorAll<SVGCircleElement>("circle")),
+  }));
+  const segmentHandles = Array.from(editor?.querySelectorAll<SVGGElement>("[data-segment-handle]") ?? []).map(
+    (element) => ({
+      element,
+      index: Number(element.getAttribute("data-segment-index")),
+      rect: element.querySelector<SVGRectElement>("rect"),
+      line: element.querySelector<SVGLineElement>("line"),
+    }),
+  );
+
+  const apply = (points: Point[]) => {
+    if (points.length < 2) return;
+    const pointsAttr = points.map((point) => `${point.x},${point.y}`).join(" ");
+    const pathD = points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
+
+    for (const path of renderedPaths) path.setAttribute("d", pathD);
+    rail?.setAttribute("points", pointsAttr);
+    hitEdge?.setAttribute("visibility", "hidden");
+
+    for (const handle of endpointHandles) {
+      const point = handle.endpoint === "source" ? points[0] : points.at(-1);
+      if (!point) continue;
+      handle.element.setAttribute("x", String(point.x - 5));
+      handle.element.setAttribute("y", String(point.y - 5));
+    }
+
+    for (const handle of bendHandles) {
+      const point = handle.index > 0 && handle.index < points.length - 1 ? points[handle.index] : undefined;
+      if (!point) {
+        handle.element.setAttribute("visibility", "hidden");
+        continue;
+      }
+      handle.element.removeAttribute("visibility");
+      const cx = String(point.x);
+      const cy = String(point.y);
+      for (const circle of handle.circles) {
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
+      }
+    }
+
+    for (const handle of segmentHandles) {
+      const point = points[handle.index];
+      const next = points[handle.index + 1];
+      if (!point || !next || Math.abs(next.x - point.x) + Math.abs(next.y - point.y) < 32) {
+        handle.element.setAttribute("visibility", "hidden");
+        continue;
+      }
+      handle.element.removeAttribute("visibility");
+      const horizontal = point.y === next.y;
+      const centerX = (point.x + next.x) / 2;
+      const centerY = (point.y + next.y) / 2;
+      handle.rect?.setAttribute("x", String(centerX - 8));
+      handle.rect?.setAttribute("y", String(centerY - 8));
+      handle.line?.setAttribute("x1", String(horizontal ? centerX : centerX - 3));
+      handle.line?.setAttribute("y1", String(horizontal ? centerY - 3 : centerY));
+      handle.line?.setAttribute("x2", String(horizontal ? centerX : centerX + 3));
+      handle.line?.setAttribute("y2", String(horizontal ? centerY + 3 : centerY));
+    }
+  };
+
+  return {
+    update: apply,
+    restore: () => {
+      apply(originPoints);
+      hitEdge?.removeAttribute("visibility");
+    },
+    commit: () => {
+      hitEdge?.removeAttribute("visibility");
+    },
+  };
+}
+
 function beginSegmentMove(
   event: React.PointerEvent<SVGElement>,
   zoom: number,
   snapToGrid: boolean,
   points: Point[],
   index: number,
-  onPreview: (points: Point[]) => void,
+  preview: RouteEditPreviewController,
   onCommit: (points: Point[]) => void,
-  onCancel: () => void,
   startGesture: StartOverlayGesture,
   onBegin?: () => void,
   onEnd?: () => void,
@@ -1921,7 +2015,6 @@ function beginSegmentMove(
   const origin = points.map((point) => ({ ...point }));
   let latest = origin;
   const horizontal = origin[index]!.y === origin[index + 1]!.y;
-  const preview = createFramePreview<Point[]>((next) => onPreview(next));
   const move = (next: PointerEvent) => {
     const updated = origin.map((point) => ({ ...point }));
     if (horizontal) {
@@ -1934,24 +2027,22 @@ function beginSegmentMove(
       updated[index + 1]!.x = x;
     }
     latest = collapseOrthogonalRoute(updated);
-    preview.schedule(latest);
+    preview.update(latest);
   };
   const up = (next: PointerEvent) => {
     move(next);
-    preview.flush();
+    preview.commit();
     onCommit(latest);
     onEnd?.();
   };
   const cancel = () => {
-    preview.flush();
-    onCancel();
+    preview.restore();
     onEnd?.();
   };
   startGesture(event, {
     onMove: move,
     onUp: up,
     onCancel: cancel,
-    onCleanup: preview.cancel,
     onDispose: cancel,
   });
 }
@@ -1962,9 +2053,8 @@ function beginPointMove(
   snapToGrid: boolean,
   points: Point[],
   index: number,
-  onPreview: (points: Point[]) => void,
+  preview: RouteEditPreviewController,
   onCommit: (points: Point[]) => void,
-  onCancel: () => void,
   startGesture: StartOverlayGesture,
   onBegin?: () => void,
   onEnd?: () => void,
@@ -1973,31 +2063,28 @@ function beginPointMove(
   const start = { x: event.clientX, y: event.clientY };
   const origin = points.map((point) => ({ ...point }));
   let latest = origin;
-  const preview = createFramePreview<Point[]>((next) => onPreview(next));
   const move = (next: PointerEvent) => {
     const target = {
       x: snapCoordinate(origin[index]!.x + (next.clientX - start.x) / zoom, snapToGrid),
       y: snapCoordinate(origin[index]!.y + (next.clientY - start.y) / zoom, snapToGrid),
     };
     latest = moveOrthogonalBend(origin, index, target);
-    preview.schedule(latest);
+    preview.update(latest);
   };
   const up = (next: PointerEvent) => {
     move(next);
-    preview.flush();
+    preview.commit();
     onCommit(latest);
     onEnd?.();
   };
   const cancel = () => {
-    preview.flush();
-    onCancel();
+    preview.restore();
     onEnd?.();
   };
   startGesture(event, {
     onMove: move,
     onUp: up,
     onCancel: cancel,
-    onCleanup: preview.cancel,
     onDispose: cancel,
   });
 }

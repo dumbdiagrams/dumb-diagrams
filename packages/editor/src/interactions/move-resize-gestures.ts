@@ -26,11 +26,21 @@ export interface AlignmentGuidePreviewController {
 
 export function createAlignmentGuidePreview(overlay: SVGSVGElement | null): AlignmentGuidePreviewController {
   const layer = overlay?.querySelector<SVGGElement>("[data-alignment-guides]") ?? null;
-  const clear = () => layer?.replaceChildren();
+  let lastKey = "";
+  const clear = () => {
+    if (!lastKey && !layer?.childNodes.length) return;
+    lastKey = "";
+    layer?.replaceChildren();
+  };
   return {
     update: (guides) => {
       if (!layer) return;
-      clear();
+      const nextKey = guides
+        .map((guide) => `${guide.axis}:${guide.anchor}:${guide.position}:${guide.from}:${guide.to}`)
+        .join("|");
+      if (nextKey === lastKey) return;
+      lastKey = nextKey;
+      layer.replaceChildren();
       for (const guide of guides) {
         const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
         line.setAttribute("data-alignment-guide", guide.axis);
@@ -86,7 +96,6 @@ export function createMovePreview(
   type Target = {
     element: SVGElement;
     transform: string | null;
-    willChange: string;
   };
   let targets: Target[] | null = null;
   let settleFrame: number | null = null;
@@ -127,7 +136,6 @@ export function createMovePreview(
     return [...elements].map((element) => ({
       element,
       transform: element.getAttribute("transform"),
-      willChange: element.style.willChange,
     }));
   };
 
@@ -139,7 +147,6 @@ export function createMovePreview(
     for (const target of targets ?? []) {
       if (target.transform === null) target.element.removeAttribute("transform");
       else target.element.setAttribute("transform", target.transform);
-      target.element.style.willChange = target.willChange;
     }
     targets = null;
   };
@@ -149,7 +156,6 @@ export function createMovePreview(
       targets ??= resolveTargets();
       for (const target of targets) {
         const base = target.transform ? `${target.transform} ` : "";
-        target.element.style.willChange = "transform";
         target.element.setAttribute("transform", `${base}translate(${dx} ${dy})`);
       }
     },
@@ -235,19 +241,13 @@ export function beginMove(
   let dx = 0;
   let dy = 0;
   let guides: AlignmentGuide[] = [];
-  let frame = 0;
   let completed = false;
   const thresholdPx = 3;
   const completion = { onGestureEnd, onGestureCancel };
 
-  const stopFrame = () => {
-    if (frame) window.cancelAnimationFrame(frame);
-    frame = 0;
-  };
   const cancel = () => {
     if (completed) return;
     completed = true;
-    stopFrame();
     safelyCancel(completion, () => {
       let failure: unknown;
       try {
@@ -277,15 +277,10 @@ export function beginMove(
     // matched peer guide axis so the item aligns immediately instead of jumping
     // on release. With grid snap on, keep smooth pointer tracking while guides
     // announce aligned grid lines.
-    if (!frame) {
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        const previewDx = !snapToGrid && guides.some((guide) => guide.axis === "x") ? dx : rawDx;
-        const previewDy = !snapToGrid && guides.some((guide) => guide.axis === "y") ? dy : rawDy;
-        preview.update(previewDx, previewDy);
-        guidePreview.update(guides);
-      });
-    }
+    const previewDx = !snapToGrid && guides.some((guide) => guide.axis === "x") ? dx : rawDx;
+    const previewDy = !snapToGrid && guides.some((guide) => guide.axis === "y") ? dy : rawDy;
+    preview.update(previewDx, previewDy);
+    guidePreview.update(guides);
   };
   const up = (next: PointerEvent) => {
     if (completed) return;
@@ -293,7 +288,6 @@ export function beginMove(
       // Sample pointerup itself so a release without a preceding pointermove
       // commits the position represented by the cursor.
       move(next);
-      stopFrame();
       guidePreview.finish();
       if (!dragging) {
         preview.finish();
@@ -345,7 +339,6 @@ export function beginMove(
       onMove: move,
       onUp: up,
       onCancel: cancel,
-      onCleanup: stopFrame,
       onDispose: cancel,
     });
   } catch (error) {

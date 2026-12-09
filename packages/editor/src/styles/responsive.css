@@ -483,15 +483,6 @@ body,
   min-width: 0;
 }
 
-.asset-grid-end {
-  grid-column: 1 / -1;
-  height: 280px;
-  margin-top: -280px;
-  pointer-events: none;
-  /* rootMargin does not expand clipping ancestors. Observe the last 280px
-   * of content to prefetch before either catalog scroller reaches its end. */
-}
-
 .floating-panel.drawer-sheet:not(.edge-sheet) .code-actions {
   flex-wrap: wrap;
 }
