@@ -18,7 +18,7 @@ type PreferenceState = {
 const PREFERENCES_KEY = "dumb-diagrams:hosted-preferences:v1";
 const REPOSITORY_URL = "https://github.com/dumbdiagrams/dumb-diagrams";
 const DOCS_URL = "https://dumbdiagrams.com/docs/quick-start/";
-const DOCS_HOME_URL = "https://dumbdiagrams.com/docs/";
+export const DOCS_HOME_URL = "https://dumbdiagrams.com/docs/";
 
 type TourPlacement = "below" | "left" | "right";
 

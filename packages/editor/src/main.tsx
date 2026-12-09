@@ -120,7 +120,7 @@ import { EdgePanel } from "./panels/EdgePanel";
 import { EntityNavigator, type NavigableEntity } from "./panels/EntityNavigator";
 import { SaveAsDialog, type SaveAsDialogHandle } from "./panels/SaveAsDialog";
 import { ExportMenu } from "./panels/ExportMenu";
-import { HostedExperience, HostedPrivacyTrigger } from "./panels/HostedExperience";
+import { DOCS_HOME_URL, HostedExperience, HostedPrivacyTrigger } from "./panels/HostedExperience";
 import { BrowserCompatibilityNotice } from "./panels/BrowserCompatibilityNotice";
 import type { Command } from "./panels/CommandPalette";
 import type { DiagramExample } from "./examples";
@@ -1779,6 +1779,11 @@ function App() {
   ];
 
   const helpMenuItems: TopMenuItem[] = [
+    {
+      id: "documentation",
+      label: "Documentation",
+      onSelect: () => window.open(DOCS_HOME_URL, "_blank", "noopener,noreferrer"),
+    },
     { id: "examples", label: "Browse examples", onSelect: () => setExamplesOpen(true) },
     { id: "shortcuts", label: "Keyboard shortcuts", onSelect: () => setHelpOpen(true) },
     { id: "help-guide", label: "Source and LLM workflow", onSelect: () => setHelpOpen(true) },
