@@ -5,6 +5,30 @@ the versioning policy in [docs/RELEASE.md](./docs/RELEASE.md).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- **editor:** enhance object alignment and canvas interaction features ([8167141](https://github.com/dumbdiagrams/dumb-diagrams/commit/816714189426d655eafac2864a008f9c4925a523))
+- **editor:** optimize canvas interactions and improve marquee functionality ([44497b9](https://github.com/dumbdiagrams/dumb-diagrams/commit/44497b90647005d023223adbfce27b1dc99fbc6b))
+- **editor:** improve asset grid virtualization and scrolling behavior ([86cc499](https://github.com/dumbdiagrams/dumb-diagrams/commit/86cc4996a4239197343ad75ff3e24cc4040b6300))
+- **blog:** add syndication links to blog article and update styles ([d292416](https://github.com/dumbdiagrams/dumb-diagrams/commit/d292416889045e111223cb43456514da3b2f53a8))
+- **editor:** enhance alignment and distribution features in the canvas ([f239747](https://github.com/dumbdiagrams/dumb-diagrams/commit/f2397476ecdd287f9d7c4c26fe16e8879d970567))
+- **editor:** add documentation link to help menu and update tests ([4037258](https://github.com/dumbdiagrams/dumb-diagrams/commit/4037258d665b67229f2a3042f7df274b3ed879d5))
+- **website:** enhance contact page with email copy functionality ([30ff6c5](https://github.com/dumbdiagrams/dumb-diagrams/commit/30ff6c5209787ecaf37c166d6004c0860836382a))
+- **website:** add contact page and improve privacy configuration ([9d7cd8f](https://github.com/dumbdiagrams/dumb-diagrams/commit/9d7cd8f8251e152397637e7173309c974696f975))
+
+### Changed
+
+- **e2e:** improve object bounding box retrieval with polling mechanism ([ef3d491](https://github.com/dumbdiagrams/dumb-diagrams/commit/ef3d49192d14c9c6f1a590b724902716638b9bb7))
+- **website:** reorganize documentation structure and update tests ([8e56595](https://github.com/dumbdiagrams/dumb-diagrams/commit/8e565955e35f949eb21b58d912417a591b374569))
+
+### Fixed
+
+- **asset-budget:** update CSS byte limit for editor asset budget ([92fe951](https://github.com/dumbdiagrams/dumb-diagrams/commit/92fe951dbac3a8086030c04b6bee09dc9d0f5d57))
+- **docs:** clarify snap to grid functionality in studio documentation ([d390da0](https://github.com/dumbdiagrams/dumb-diagrams/commit/d390da07399cef558e40d32caa05feaaf730f02b))
+- **e2e:** ensure studio is ready before importing files in tab limit test ([713a707](https://github.com/dumbdiagrams/dumb-diagrams/commit/713a7075a83371f610ff74e6380d225e2a7b7150))
+
 ## [0.4.1] - 2026-12-09
 
 ### Added
