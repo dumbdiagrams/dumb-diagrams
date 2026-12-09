@@ -487,15 +487,6 @@ export function CanvasStage({
           const startY = e.clientY;
           const origin = viewportRef.current;
           let dragged = false;
-          let frame = 0;
-          let latest: Viewport | null = null;
-          const paint = () => {
-            frame = 0;
-            if (!latest) return;
-            const next = latest;
-            latest = null;
-            previewViewportChange(next, { userInitiated: true });
-          };
           const move = (ev: PointerEvent) => {
             const dx = ev.clientX - startX;
             const dy = ev.clientY - startY;
@@ -505,37 +496,25 @@ export function CanvasStage({
               interactivePointerRef.current = true;
             }
             if (!dragged) return;
-            latest = {
-              ...origin,
-              panX: origin.panX + dx,
-              panY: origin.panY + dy,
-            };
-            if (!frame) frame = window.requestAnimationFrame(paint);
+            previewViewportChange(
+              {
+                ...origin,
+                panX: origin.panX + dx,
+                panY: origin.panY + dy,
+              },
+              { userInitiated: true },
+            );
           };
-          const cancel = () => {
-            if (frame) window.cancelAnimationFrame(frame);
-            frame = 0;
-            latest = null;
+          const finishPan = () => {
             flushViewportChange();
             setPanning(false);
             window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            window.removeEventListener("pointercancel", cancel);
-          };
-          const up = () => {
-            if (frame) window.cancelAnimationFrame(frame);
-            if (latest) previewViewportChange(latest, { userInitiated: true });
-            frame = 0;
-            latest = null;
-            flushViewportChange();
-            setPanning(false);
-            window.removeEventListener("pointermove", move);
-            window.removeEventListener("pointerup", up);
-            window.removeEventListener("pointercancel", cancel);
+            window.removeEventListener("pointerup", finishPan);
+            window.removeEventListener("pointercancel", finishPan);
           };
           window.addEventListener("pointermove", move);
-          window.addEventListener("pointerup", up);
-          window.addEventListener("pointercancel", cancel);
+          window.addEventListener("pointerup", finishPan);
+          window.addEventListener("pointercancel", finishPan);
           return;
         }
 
@@ -553,6 +532,9 @@ export function CanvasStage({
         const start = toWorld(e.clientX, e.clientY);
         const mode: CanvasSelectionMode = e.metaKey || e.ctrlKey ? "toggle" : e.shiftKey ? "add" : "replace";
         let dragged = false;
+        let marqueeMounted = false;
+        let marqueeRectEl: SVGRectElement | null = null;
+        const worldEl = worldRef.current;
         const gestureAt = (clientX: number, clientY: number): CanvasMarqueeGesture => {
           const current = toWorld(clientX, clientY);
           return {
@@ -565,33 +547,32 @@ export function CanvasStage({
             },
           };
         };
-        let pendingMarquee: CanvasMarqueeGesture | null = null;
-        let marqueeRafId = 0;
-        const cancelMarqueeRaf = () => {
-          if (marqueeRafId) {
-            window.cancelAnimationFrame(marqueeRafId);
-            marqueeRafId = 0;
+        const syncMarqueeDom = (rect: CanvasMarqueeGesture["rect"]) => {
+          if (!marqueeRectEl || !marqueeRectEl.isConnected) {
+            marqueeRectEl = worldEl?.querySelector<SVGRectElement>("rect.marquee") ?? null;
           }
-          pendingMarquee = null;
+          if (!marqueeRectEl) return false;
+          marqueeRectEl.setAttribute("x", String(rect.x));
+          marqueeRectEl.setAttribute("y", String(rect.y));
+          marqueeRectEl.setAttribute("width", String(rect.w));
+          marqueeRectEl.setAttribute("height", String(rect.h));
+          return true;
         };
         const move = (event: PointerEvent) => {
           if (!dragged && Math.hypot(event.clientX - startClient.x, event.clientY - startClient.y) <= 4) return;
-          dragged = true;
-          interactivePointerRef.current = true;
-          pendingMarquee = gestureAt(event.clientX, event.clientY);
-          if (!marqueeRafId) {
-            marqueeRafId = window.requestAnimationFrame(() => {
-              marqueeRafId = 0;
-              if (pendingMarquee) {
-                const next = pendingMarquee;
-                pendingMarquee = null;
-                onMarqueePreview?.(next);
-              }
-            });
+          if (!dragged) {
+            dragged = true;
+            interactivePointerRef.current = true;
+            if (worldEl) worldEl.style.pointerEvents = "none";
+          }
+          const next = gestureAt(event.clientX, event.clientY);
+          if (!marqueeMounted || !syncMarqueeDom(next.rect)) {
+            marqueeMounted = true;
+            onMarqueePreview?.(next);
           }
         };
         const cleanup = () => {
-          cancelMarqueeRaf();
+          if (worldEl) worldEl.style.pointerEvents = "";
           window.removeEventListener("pointermove", move);
           window.removeEventListener("pointerup", up);
           window.removeEventListener("pointercancel", cancel);

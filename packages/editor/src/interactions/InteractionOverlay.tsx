@@ -333,7 +333,12 @@ function InteractionOverlayComponent({
     clientY: number,
     preferred?: RewireTarget | null,
   ): RewireTarget | null => {
-    const nearest = nearestNodePortAt(pointFromClient(svg, clientX, clientY, zoom), layout.nodes, 24, preferred);
+    const nearest = nearestNodePortAt(
+      pointFromClient(svg, clientX, clientY, zoom),
+      layout.nodes,
+      Math.max(24, 14 / zoom),
+      preferred,
+    );
     const hit = portAt(clientX, clientY);
     // Neighbouring dots on a face sit 12 units apart and their hit circles overlap, so DOM order decides which
     // one the browser reports. The geometrically nearest dot is what the user aimed at.
@@ -343,7 +348,11 @@ function InteractionOverlayComponent({
   const beginRewire = (event: React.PointerEvent<SVGElement>, edgeId: string, endpoint: "source" | "target") => {
     const handle = event.currentTarget;
     const svg = handle.ownerSVGElement;
+    const mapClientPoint = createClientPointMapper(svg, zoom);
+    const hitPadding = Math.max(24, 14 / zoom);
     const edge = doc.edges.find((candidate) => candidate.id === edgeId);
+    const initialEdgePoints = layout.edges.find((candidate) => candidate.id === edgeId)?.points;
+    const fixedEndpoint = endpoint === "source" ? initialEdgePoints?.at(-1) : initialEdgePoints?.[0];
     const currentTarget = edge
       ? {
           nodeId: endpoint === "source" ? edge.source : edge.target,
@@ -354,61 +363,122 @@ function InteractionOverlayComponent({
     const dragStart = { x: event.clientX, y: event.clientY };
     let didDrag = false;
     let latestTarget: RewireTarget | null = null;
+    let renderedTargetKey = "";
+    let previewPathEl: SVGPolylineElement | null = null;
+    let previewEndpointEl: SVGCircleElement | null = null;
 
     onGestureBegin();
     setRewire({ edgeId, endpoint });
     setRewireTarget(null);
-    setRewirePreview(layout.edges.find((candidate) => candidate.id === edgeId)?.points ?? null);
+    setRewirePreview(initialEdgePoints ?? null);
 
-    let cachedRewireTargetKey: string | null = null;
-    let cachedRewireRoute: Point[] | null = null;
-    const previewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
-      if (!edge || !target) {
-        const fixed =
-          endpoint === "source"
-            ? layout.edges.find((candidate) => candidate.id === edgeId)?.points.at(-1)
-            : layout.edges.find((candidate) => candidate.id === edgeId)?.points[0];
-        return fixed ? normalizeOrthogonalRoute([fixed, cursor]) : [cursor, cursor];
+    const routeCache = new Map<string, Point[]>();
+    let routeTimer: number | undefined;
+    const cancelPendingRoute = () => {
+      if (routeTimer !== undefined) {
+        window.clearTimeout(routeTimer);
+        routeTimer = undefined;
       }
+    };
+    const fastPreviewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
+      const targetNode = target ? layout.nodes.find((node) => node.id === target.nodeId) : null;
+      const activePoint = target && targetNode ? portPoint(targetNode.icon, target.side, target.offset) : cursor;
+      if (!fixedEndpoint) return [activePoint, activePoint];
+      return endpoint === "source"
+        ? normalizeOrthogonalRoute([activePoint, fixedEndpoint])
+        : normalizeOrthogonalRoute([fixedEndpoint, activePoint]);
+    };
+    const computeExactRoute = (cursor: Point, target: RewireTarget): Point[] => {
       const key = `${target.nodeId}:${target.side}:${target.offset}`;
-      if (cachedRewireTargetKey === key && cachedRewireRoute) return cachedRewireRoute;
-      const routed = routeEdgePreview(
-        doc,
-        layout,
-        edgeId,
-        endpoint === "source"
-          ? {
-              source: target.nodeId,
-              sourcePort: target.side,
-              sourcePortOffset: target.offset,
-            }
-          : {
-              target: target.nodeId,
-              targetPort: target.side,
-              targetPortOffset: target.offset,
-            },
-      ) ?? [cursor, cursor];
-      cachedRewireTargetKey = key;
-      cachedRewireRoute = routed;
+      const cached = routeCache.get(key);
+      if (cached) return cached;
+      const routed =
+        routeEdgePreview(
+          doc,
+          layout,
+          edgeId,
+          endpoint === "source"
+            ? {
+                source: target.nodeId,
+                sourcePort: target.side,
+                sourcePortOffset: target.offset,
+              }
+            : {
+                target: target.nodeId,
+                targetPort: target.side,
+                targetPortOffset: target.offset,
+              },
+        ) ?? fastPreviewFor(cursor, target);
+      routeCache.set(key, routed);
       return routed;
     };
-    const preview = createFramePreview<{ cursor: Point; target: RewireTarget | null }>(({ cursor, target }) => {
-      setRewireTarget(target);
-      setRewirePreview(previewFor(cursor, target));
-    });
+
+    const syncPreviewDom = (points: Point[], snapped: boolean) => {
+      if (!previewPathEl || !previewPathEl.isConnected) {
+        previewPathEl = svg?.querySelector<SVGPolylineElement>("[data-rewire-drag-preview] .rewire-preview") ?? null;
+      }
+      if (!previewEndpointEl || !previewEndpointEl.isConnected) {
+        previewEndpointEl = svg?.querySelector<SVGCircleElement>("[data-rewire-preview-endpoint]") ?? null;
+      }
+      if (!previewPathEl) return false;
+      previewPathEl.setAttribute("points", points.map((point) => `${point.x},${point.y}`).join(" "));
+      previewPathEl.classList.toggle("is-snapped", snapped);
+      const activePoint = endpoint === "source" ? points[0] : points.at(-1);
+      if (previewEndpointEl && activePoint) {
+        previewEndpointEl.setAttribute("cx", String(activePoint.x));
+        previewEndpointEl.setAttribute("cy", String(activePoint.y));
+        previewEndpointEl.setAttribute("r", snapped ? "5.5" : "4.5");
+        previewEndpointEl.classList.toggle("is-snapped", snapped);
+      }
+      return true;
+    };
 
     const move = (next: PointerEvent) => {
       if (Math.hypot(next.clientX - dragStart.x, next.clientY - dragStart.y) >= 3) {
         didDrag = true;
       }
-      const cursor = pointFromClient(svg, next.clientX, next.clientY, zoom);
-      const target = portTargetAt(svg, next.clientX, next.clientY, latestTarget);
+      const cursor = mapClientPoint(next.clientX, next.clientY);
+      const target = nearestNodePortAt(cursor, layout.nodes, hitPadding, latestTarget);
       latestTarget = target;
-      preview.schedule({ cursor, target });
+      const nextTargetKey = target ? `${target.nodeId}:${target.side}:${target.offset}` : "";
+      const cachedRoute = nextTargetKey ? routeCache.get(nextTargetKey) : undefined;
+      const points = cachedRoute ?? fastPreviewFor(cursor, target);
+      const snapped = Boolean(cachedRoute);
+      const domSynced = syncPreviewDom(points, snapped);
+
+      if (!target || cachedRoute) {
+        cancelPendingRoute();
+        if (!domSynced || nextTargetKey !== renderedTargetKey) {
+          renderedTargetKey = nextTargetKey;
+          setRewireTarget(target);
+          setRewirePreview(points);
+        }
+        return;
+      }
+
+      if (!domSynced) {
+        setRewirePreview(points);
+      }
+      // Defer full A* routing while the cursor is sweeping across nodes so
+      // 360-degree drags never stall the main thread; once the pointer settles
+      // on a port for 40ms, compute and snap to the exact routed path.
+      cancelPendingRoute();
+      routeTimer = window.setTimeout(() => {
+        routeTimer = undefined;
+        if (!latestTarget || `${latestTarget.nodeId}:${latestTarget.side}:${latestTarget.offset}` !== nextTargetKey) {
+          return;
+        }
+        const routed = computeExactRoute(cursor, latestTarget);
+        syncPreviewDom(routed, true);
+        renderedTargetKey = nextTargetKey;
+        setRewireTarget(latestTarget);
+        setRewirePreview(routed);
+      }, 40);
     };
     const finish = (next: PointerEvent) => {
+      cancelPendingRoute();
       move(next);
-      preview.flush();
+      cancelPendingRoute();
       // Commit the exact mount represented by the last rendered preview.
       // Re-resolving on pointerup can see a different DOM layer after React
       // updates and used to make a highlighted port silently fail to attach.
@@ -430,7 +500,7 @@ function InteractionOverlayComponent({
       onGestureEnd();
     };
     const cancelGesture = () => {
-      preview.cancel();
+      cancelPendingRoute();
       setRewire(null);
       setRewireTarget(null);
       setRewirePreview(null);
@@ -440,7 +510,7 @@ function InteractionOverlayComponent({
       onMove: move,
       onUp: finish,
       onCancel: cancelGesture,
-      onCleanup: preview.cancel,
+      onCleanup: cancelPendingRoute,
       onDispose: cancelGesture,
     });
   };
@@ -448,49 +518,119 @@ function InteractionOverlayComponent({
   const beginConnectorDrag = (event: React.PointerEvent<SVGElement>, source: RewireTarget) => {
     const handle = event.currentTarget;
     const svg = handle.ownerSVGElement;
+    const mapClientPoint = createClientPointMapper(svg, zoom);
+    const hitPadding = Math.max(24, 14 / zoom);
     const sourceNode = layout.nodes.find((node) => node.id === source.nodeId);
     const sourcePoint = sourceNode
       ? portPoint(sourceNode.icon, source.side, source.offset)
-      : pointFromClient(svg, event.clientX, event.clientY, zoom);
+      : mapClientPoint(event.clientX, event.clientY);
     let latestTarget: RewireTarget | null = null;
+    let renderedTargetKey = "";
+    let previewPathEl: SVGPolylineElement | null = null;
+    let previewCursorEl: SVGCircleElement | null = null;
 
-    let cachedConnectorTargetKey: string | null = null;
-    let cachedConnectorRoute: Point[] | null = null;
-    const previewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
-      if (!target) return [sourcePoint, cursor];
+    const routeCache = new Map<string, Point[]>();
+    let routeTimer: number | undefined;
+    const cancelPendingRoute = () => {
+      if (routeTimer !== undefined) {
+        window.clearTimeout(routeTimer);
+        routeTimer = undefined;
+      }
+    };
+    const fastPreviewFor = (cursor: Point, target: RewireTarget | null): Point[] => {
+      const targetNode = target ? layout.nodes.find((node) => node.id === target.nodeId) : null;
+      const endPoint = target && targetNode ? portPoint(targetNode.icon, target.side, target.offset) : cursor;
+      return [sourcePoint, endPoint];
+    };
+    const computeExactRoute = (cursor: Point, target: RewireTarget): Point[] => {
       const key = `${target.nodeId}:${target.side}:${target.offset}`;
-      if (cachedConnectorTargetKey === key && cachedConnectorRoute) return cachedConnectorRoute;
-      const routed = routeConnectionPreview(doc, layout, source.nodeId, target.nodeId, {
-        sourcePort: source.side,
-        targetPort: target.side,
-        sourcePortOffset: source.offset,
-        targetPortOffset: target.offset,
-        style: "solid",
-        kind: "flow",
-      }) ?? [sourcePoint, cursor];
-      cachedConnectorTargetKey = key;
-      cachedConnectorRoute = routed;
+      const cached = routeCache.get(key);
+      if (cached) return cached;
+      const routed =
+        routeConnectionPreview(doc, layout, source.nodeId, target.nodeId, {
+          sourcePort: source.side,
+          targetPort: target.side,
+          sourcePortOffset: source.offset,
+          targetPortOffset: target.offset,
+          style: "solid",
+          kind: "flow",
+        }) ?? fastPreviewFor(cursor, target);
+      routeCache.set(key, routed);
       return routed;
     };
-    const preview = createFramePreview<{ cursor: Point; target: RewireTarget | null }>(({ cursor, target }) => {
-      setConnectorDrag({
-        source,
-        cursor,
-        target,
-        preview: previewFor(cursor, target),
-      });
-    });
+
+    const syncPreviewDom = (cursor: Point, points: Point[], snapped: boolean) => {
+      if (!previewPathEl || !previewPathEl.isConnected) {
+        previewPathEl = svg?.querySelector<SVGPolylineElement>("[data-connector-drag-path]") ?? null;
+      }
+      if (!previewCursorEl || !previewCursorEl.isConnected) {
+        previewCursorEl = svg?.querySelector<SVGCircleElement>("[data-connector-drag-cursor]") ?? null;
+      }
+      if (!previewPathEl) return false;
+      previewPathEl.setAttribute("points", points.map((point) => `${point.x},${point.y}`).join(" "));
+      previewPathEl.classList.toggle("is-snapped", snapped);
+      if (previewCursorEl) {
+        previewCursorEl.setAttribute("cx", String(cursor.x));
+        previewCursorEl.setAttribute("cy", String(cursor.y));
+        previewCursorEl.setAttribute("r", snapped ? "7" : "5");
+      }
+      return true;
+    };
 
     const update = (next: PointerEvent) => {
-      const cursor = pointFromClient(svg, next.clientX, next.clientY, zoom);
-      const candidate = portTargetAt(svg, next.clientX, next.clientY, latestTarget);
+      const cursor = mapClientPoint(next.clientX, next.clientY);
+      const candidate = nearestNodePortAt(cursor, layout.nodes, hitPadding, latestTarget);
       const target = candidate?.nodeId === source.nodeId ? null : candidate;
       latestTarget = target;
-      preview.schedule({ cursor, target });
+      const nextTargetKey = target ? `${target.nodeId}:${target.side}:${target.offset}` : "";
+      const cachedRoute = nextTargetKey ? routeCache.get(nextTargetKey) : undefined;
+      const points = cachedRoute ?? fastPreviewFor(cursor, target);
+      const snapped = Boolean(cachedRoute);
+      const domSynced = syncPreviewDom(cursor, points, snapped);
+
+      if (!target || cachedRoute) {
+        cancelPendingRoute();
+        if (!domSynced || nextTargetKey !== renderedTargetKey) {
+          renderedTargetKey = nextTargetKey;
+          setConnectorDrag({
+            source,
+            cursor,
+            target,
+            preview: points,
+          });
+        }
+        return;
+      }
+
+      if (!domSynced) {
+        setConnectorDrag({
+          source,
+          cursor,
+          target: null,
+          preview: points,
+        });
+      }
+      cancelPendingRoute();
+      routeTimer = window.setTimeout(() => {
+        routeTimer = undefined;
+        if (!latestTarget || `${latestTarget.nodeId}:${latestTarget.side}:${latestTarget.offset}` !== nextTargetKey) {
+          return;
+        }
+        const routed = computeExactRoute(cursor, latestTarget);
+        syncPreviewDom(cursor, routed, true);
+        renderedTargetKey = nextTargetKey;
+        setConnectorDrag({
+          source,
+          cursor,
+          target: latestTarget,
+          preview: routed,
+        });
+      }, 40);
     };
     const finish = (next: PointerEvent) => {
+      cancelPendingRoute();
       update(next);
-      preview.flush();
+      cancelPendingRoute();
       const target = latestTarget;
       if (target) {
         onConnectPorts(source.nodeId, source.side, source.offset, target.nodeId, target.side, target.offset);
@@ -502,12 +642,12 @@ function InteractionOverlayComponent({
       onMove: update,
       onUp: finish,
       onCancel: () => {
-        preview.cancel();
+        cancelPendingRoute();
         setConnectorDrag(null);
       },
-      onCleanup: preview.cancel,
+      onCleanup: cancelPendingRoute,
       onDispose: () => {
-        preview.cancel();
+        cancelPendingRoute();
         setConnectorDrag(null);
       },
     });
@@ -2141,6 +2281,24 @@ function readPortTarget(element: Element | null): RewireTarget | null {
   if (!nodeId || !side || !Number.isFinite(offsetValue)) return null;
   if (side !== "n" && side !== "s" && side !== "e" && side !== "w") return null;
   return { nodeId, side, offset: normalizePortOffset(offsetValue) };
+}
+
+function createClientPointMapper(svg: SVGSVGElement | null, zoom: number): (clientX: number, clientY: number) => Point {
+  const rect = svg?.getBoundingClientRect();
+  if (!rect || rect.width === 0 || rect.height === 0) {
+    return (clientX, clientY) => pointFromClient(svg, clientX, clientY, zoom);
+  }
+  const viewBox = svg?.viewBox.baseVal;
+  const viewX = viewBox?.x ?? 0;
+  const viewY = viewBox?.y ?? 0;
+  const scaleX = (viewBox?.width || Number(svg?.getAttribute("width")) || rect.width / zoom) / rect.width;
+  const scaleY = (viewBox?.height || Number(svg?.getAttribute("height")) || rect.height / zoom) / rect.height;
+  const left = rect.left;
+  const top = rect.top;
+  return (clientX, clientY) => ({
+    x: viewX + (clientX - left) * scaleX,
+    y: viewY + (clientY - top) * scaleY,
+  });
 }
 
 function pointFromClient(svg: SVGSVGElement | null, clientX: number, clientY: number, zoom: number): Point {

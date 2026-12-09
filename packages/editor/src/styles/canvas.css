@@ -11,6 +11,10 @@
   cursor: grabbing;
 }
 
+.canvas-stage.is-panning .canvas-world {
+  pointer-events: none;
+}
+
 .canvas-world {
   position: absolute;
   transform-origin: 0 0;
