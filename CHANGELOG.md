@@ -5,6 +5,16 @@ the versioning policy in [docs/RELEASE.md](./docs/RELEASE.md).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-09
+
+### Added
+
+- **editor:** implement resource type swapping and enhance alignment guides ([e935855](https://github.com/dumbdiagrams/dumb-diagrams/commit/e9358550f67d74d353a31f6451690442d6f847e7))
+
+### Fixed
+
+- **editor:** adjust distribution logic to allow for 2 selected items ([1a271db](https://github.com/dumbdiagrams/dumb-diagrams/commit/1a271db23f1a95f4a36c4bb87f226bdd363f11c7))
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
