@@ -270,6 +270,24 @@ describe("runCli", () => {
     }
   });
 
+  it("lets --allow-mixed-clouds validate and render a diagram that mixes providers", async () => {
+    const workRoot = mkdtempSync(join(tmpdir(), "dumbdiagrams-mixed-"));
+    const sourcePath = join(workRoot, "mixed.dgm");
+    const outputPath = join(workRoot, "mixed.svg");
+    writeFileSync(sourcePath, `diagram mixed {\n  grammar aws\n  azure.subscription subscription "Azure" {}\n}\n`);
+    writeRequirementsForDiagram(sourcePath, readFileSync(sourcePath, "utf8"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      expect(await runCli(["validate", sourcePath])).toBe(1);
+      expect(await runCli(["validate", sourcePath, "--allow-mixed-clouds"])).toBe(0);
+      expect(await runCli(["render", sourcePath, "--allow-mixed-clouds", "-o", outputPath])).toBe(0);
+      expect(existsSync(outputPath)).toBe(true);
+    } finally {
+      error.mockRestore();
+      rmSync(workRoot, { recursive: true, force: true });
+    }
+  });
+
   it("supports an explicit companion, rejects stdin without one, and emits only structured JSON", async () => {
     const workRoot = mkdtempSync(join(tmpdir(), "dumbdiagrams-requirements-args-"));
     const diagram = join(workRoot, "custom-name.dgm");

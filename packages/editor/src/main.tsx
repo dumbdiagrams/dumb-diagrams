@@ -40,6 +40,13 @@ import type { Selection, SelectionItem } from "./model/types";
 import { readClipboardSelection, writeClipboardText } from "./state/clipboard-actions";
 import { importDocumentFiles, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
+import {
+  enforceSingleProvider,
+  getAllowMixedClouds,
+  MIXED_CLOUDS_HINT,
+  MIXED_CLOUDS_LABEL,
+  setAllowMixedClouds,
+} from "./state/mixed-clouds";
 import { createCatalogActions, lockedProvider, insertionPoint, SOURCE_BLOCKED } from "./state/catalog-actions";
 import { createCustomIconActions } from "./state/custom-icon-actions";
 import { describeChanges, describeRejected, isIconFile, readIconFiles } from "./state/icon-files";
@@ -450,6 +457,11 @@ function App() {
       return true;
     }
   });
+  const [allowMixedClouds, setAllowMixedCloudsState] = useState(getAllowMixedClouds);
+  const updateAllowMixedClouds = (next: boolean) => {
+    setAllowMixedClouds(next);
+    setAllowMixedCloudsState(next);
+  };
   const updateShowAlignmentGuides = (next: boolean) => {
     setShowAlignmentGuides(next);
     try {
@@ -1086,10 +1098,9 @@ function App() {
   const compiledFromCache = useMemo(() => {
     void committedCompilationKey;
     const committed = getCachedDiagramCompilation(sourceRef.current, snapToGrid);
-    if (committed) return committed;
-    const cached = getCachedDiagramCompilation(source, snapToGrid);
-    return cached ?? rawCompiled;
-  }, [committedCompilationKey, rawCompiled, snapToGrid, source]);
+    const cached = committed ?? getCachedDiagramCompilation(source, snapToGrid) ?? rawCompiled;
+    return allowMixedClouds ? cached : enforceSingleProvider(cached);
+  }, [allowMixedClouds, committedCompilationKey, rawCompiled, snapToGrid, source]);
 
   const lastGood = lastGoodRef.current?.tabId === activeTabId ? lastGoodRef.current.compilation : null;
   const displayCompiled = compiledFromCache.ok ? compiledFromCache : lastGood;
@@ -3288,6 +3299,8 @@ function App() {
             onShowAlignmentGuidesChange={updateShowAlignmentGuides}
             showSpacingGuides={showSpacingGuides}
             onShowSpacingGuidesChange={updateShowSpacingGuides}
+            allowMixedClouds={allowMixedClouds}
+            onAllowMixedCloudsChange={updateAllowMixedClouds}
             onSelectTourItem={() => {
               const target =
                 navigableEntities.find((entity) => entity.kind === "group") ??
@@ -3326,6 +3339,15 @@ function App() {
                 />{" "}
                 Show pixel spacing guides while dragging
               </label>
+              <label className="hosted-check">
+                <input
+                  type="checkbox"
+                  checked={allowMixedClouds}
+                  onChange={(event) => updateAllowMixedClouds(event.target.checked)}
+                />{" "}
+                {MIXED_CLOUDS_LABEL}
+              </label>
+              <p className="hosted-setting-hint">{MIXED_CLOUDS_HINT}</p>
             </div>
           </Modal>
         )}

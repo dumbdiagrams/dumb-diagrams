@@ -199,7 +199,15 @@ const isNotch = (value: number) => value !== 0 && Math.abs(value) % 120 === 0;
  * of that stream, so a trackpad event that happens to hit a multiple of 120
  * does not switch modes mid-gesture.
  */
-export function isSteppedWheel(event: WheelLike, msSinceContinuousInput = Number.POSITIVE_INFINITY): boolean {
+export function isSteppedWheel(
+  event: WheelLike,
+  msSinceContinuousInput = Number.POSITIVE_INFINITY,
+  pinch = false,
+): boolean {
+  // Touchpad pinch arrives as a ctrl+wheel stream with no physical Ctrl key.
+  // Windows precision touchpads can report it with line deltas or deltas that
+  // look like mouse notches, so never glide it as a stepped wheel.
+  if (pinch) return false;
   if (event.deltaMode !== 0) return true;
   if (msSinceContinuousInput < PRECISE_STREAM_MS) return false;
   const x = event.wheelDeltaX ?? 0;

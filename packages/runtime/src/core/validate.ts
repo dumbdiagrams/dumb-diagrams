@@ -9,6 +9,11 @@ export interface ValidationOptions {
    * interactive editor can disable this while a user freely arranges items.
    */
   enforceCatalogRules?: boolean;
+  /**
+   * A diagram normally draws from one cloud provider plus cloud-agnostic items.
+   * Set this to accept items from several providers in the same diagram.
+   */
+  allowMixedProviders?: boolean;
 }
 
 export function validateDocument(
@@ -17,6 +22,7 @@ export function validateDocument(
   options: ValidationOptions = {},
 ): ValidationIssue[] {
   const enforceCatalogRules = options.enforceCatalogRules ?? true;
+  const allowMixedProviders = options.allowMixedProviders ?? false;
   const issues: ValidationIssue[] = validateDocumentConstraints(doc);
   const ids = new Set<string>();
 
@@ -69,7 +75,7 @@ export function validateDocument(
       continue;
     }
 
-    const providerIssue = validateProvider(doc.grammar, rule.provider, "Resource", r.id, r.type);
+    const providerIssue = validateProvider(doc.grammar, rule.provider, "Resource", r.id, r.type, allowMixedProviders);
     if (providerIssue) issues.push(providerIssue);
 
     if (!r.parent) {
@@ -159,7 +165,7 @@ export function validateDocument(
     }
     const rule = g.type ? catalog.get(g.type) : undefined;
     if (g.type && rule) {
-      const providerIssue = validateProvider(doc.grammar, rule.provider, "Group", g.id, g.type);
+      const providerIssue = validateProvider(doc.grammar, rule.provider, "Group", g.id, g.type, allowMixedProviders);
       if (providerIssue) issues.push(providerIssue);
     }
     const { rootBoundary } = PROVIDER_RULES[doc.grammar];
@@ -221,8 +227,9 @@ function validateProvider(
   entityKind: "Resource" | "Group",
   id: string,
   type: string,
+  allowMixedProviders: boolean,
 ): ValidationIssue | undefined {
-  if (!provider || provider === "cloud-agnostic") return undefined;
+  if (!provider || provider === "cloud-agnostic" || allowMixedProviders) return undefined;
   if (grammar !== provider) {
     return {
       level: "error",

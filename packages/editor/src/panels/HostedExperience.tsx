@@ -1,5 +1,6 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { MIXED_CLOUDS_HINT, MIXED_CLOUDS_LABEL } from "../state/mixed-clouds";
 import { CreditsNotice } from "./CreditsNotice";
 import { IconCompass, IconLock, IconMonitor, IconTerminal } from "../ui/icons";
 import { Modal } from "../ui/Modal";
@@ -178,6 +179,8 @@ export function HostedExperience({
   onShowAlignmentGuidesChange,
   showSpacingGuides,
   onShowSpacingGuidesChange,
+  allowMixedClouds,
+  onAllowMixedCloudsChange,
   onSelectTourItem,
 }: {
   workspaceReady: boolean;
@@ -191,6 +194,8 @@ export function HostedExperience({
   onShowAlignmentGuidesChange: (value: boolean) => void;
   showSpacingGuides: boolean;
   onShowSpacingGuidesChange: (value: boolean) => void;
+  allowMixedClouds: boolean;
+  onAllowMixedCloudsChange: (value: boolean) => void;
   onSelectTourItem?: () => boolean;
 }) {
   const [preferences, setPreferences] = useState<PreferenceState>(() => readPreferences());
@@ -483,6 +488,15 @@ export function HostedExperience({
             />{" "}
             Show pixel spacing guides while dragging
           </label>
+          <label className="hosted-check">
+            <input
+              type="checkbox"
+              checked={allowMixedClouds}
+              onChange={(event) => onAllowMixedCloudsChange(event.target.checked)}
+            />{" "}
+            {MIXED_CLOUDS_LABEL}
+          </label>
+          <p className="hosted-setting-hint">{MIXED_CLOUDS_HINT}</p>
           <label className="hosted-check">
             <input
               type="checkbox"

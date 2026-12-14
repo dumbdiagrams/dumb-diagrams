@@ -10,6 +10,10 @@ const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2.5;
 const VIEWPORT_COMMIT_DELAY_MS = 120;
 const WHEEL_ZOOM_SENSITIVITY = 0.002;
+/** Browsers report a pinch as deltaY = -100 * ln(scale), so this follows the fingers 1:1. */
+const PINCH_ZOOM_SENSITIVITY = 0.01;
+/** Keeps a notch-sized "pinch", as some touchpad drivers send, from jumping. */
+const PINCH_MAX_DELTA = 25;
 
 /** The first frame leaves the app chrome and some of the surrounding canvas visible. */
 export const DEFAULT_VIEWPORT_ZOOM = 0.9;
@@ -369,7 +373,21 @@ export function CanvasStage({
       wheelFrameRef.current = window.requestAnimationFrame(step);
     };
 
+    // A pinch gesture is delivered as a wheel event with ctrlKey set even though
+    // Ctrl is not held. Tracking the real key tells it apart from Ctrl+mouse wheel.
+    let ctrlHeld = false;
+    const onKey = (e: KeyboardEvent) => {
+      ctrlHeld = e.ctrlKey;
+    };
+    const onBlur = () => {
+      ctrlHeld = false;
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keyup", onKey, true);
+    window.addEventListener("blur", onBlur);
+
     const onWheel = (e: WheelEvent) => {
+      const pinch = e.ctrlKey && !ctrlHeld;
       e.preventDefault();
       e.stopPropagation();
       // While frames are pending, continue from the requested viewport rather
@@ -381,7 +399,10 @@ export function CanvasStage({
       let next: Viewport;
       if (e.ctrlKey || e.metaKey) {
         const rect = el.getBoundingClientRect();
-        const zoom = clampZoom(cur.zoom * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY));
+        const exponent = pinch
+          ? -Math.max(-PINCH_MAX_DELTA, Math.min(PINCH_MAX_DELTA, deltaY)) * PINCH_ZOOM_SENSITIVITY
+          : -deltaY * WHEEL_ZOOM_SENSITIVITY;
+        const zoom = clampZoom(cur.zoom * Math.exp(exponent));
         const cx = e.clientX - rect.left;
         const cy = e.clientY - rect.top;
         next = {
@@ -398,7 +419,7 @@ export function CanvasStage({
       }
       const receivedAt = performance.now();
       const time = wheelEventTime(e, receivedAt);
-      if (isSteppedWheel(e, time - lastContinuousWheelAt)) {
+      if (isSteppedWheel(e, time - lastContinuousWheelAt, pinch)) {
         resampler.glide(time, next, viewportRef.current);
       } else {
         lastContinuousWheelAt = time;
@@ -408,7 +429,12 @@ export function CanvasStage({
     };
 
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKey, true);
+      window.removeEventListener("blur", onBlur);
+    };
   }, [enqueueViewportChange]);
 
   return (

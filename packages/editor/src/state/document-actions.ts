@@ -3,6 +3,7 @@ import { validateDocument } from "@dumb-diagrams/runtime/core";
 import { getCatalogMap } from "@dumb-diagrams/runtime/catalog";
 import { parseDgmResult, printDgm } from "@dumb-diagrams/runtime/dsl";
 import { err, ok, type Result } from "neverthrow";
+import { editorValidationOptions } from "./mixed-clouds";
 import { compileDiagramSource, warmDiagramCompilationCache, type DiagramCompilation } from "../diagram-compiler";
 import { preserveManualLayout, reconcileManualRouteMoves } from "../model/layout-preservation";
 
@@ -26,7 +27,7 @@ export function prepareDocument(
   deferCompile = false,
 ): Result<PreparedDocument, DocumentActionError> {
   try {
-    const issue = validateDocument(doc, getCatalogMap(), { enforceCatalogRules: false }).find(
+    const issue = validateDocument(doc, getCatalogMap(), editorValidationOptions()).find(
       (candidate) => candidate.level === "error",
     );
     if (issue) return err({ code: "invalid-document", message: issue.message });

@@ -18,6 +18,7 @@ import { getCatalogMap } from "@dumb-diagrams/runtime/catalog";
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
 import { resolveAnnotationBounds, sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
 import { err, ok, type Result } from "neverthrow";
+import { editorValidationOptions } from "../state/mixed-clouds";
 
 import { collectChildren, cloneDocument, shiftedPlace, uniqueId } from "./document-structure";
 import { growToHold } from "./grouping";
@@ -339,7 +340,7 @@ function insertClipboard(
     view.annotations[id] = shiftedPlace(item.place, dx, dy);
     created.push({ kind: "annotation", id });
   }
-  const issues = validateDocument(next, getCatalogMap(), { enforceCatalogRules: false });
+  const issues = validateDocument(next, getCatalogMap(), editorValidationOptions());
   if (hasErrors(issues)) {
     return err(clipboardError("clipboard-document-invalid", issues[0]?.message ?? "Clipboard payload is invalid"));
   }

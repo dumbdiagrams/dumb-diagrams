@@ -22,6 +22,7 @@
 .hosted-links a { color: var(--accent); font-weight: 650; }
 .hosted-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; }
 .hosted-check input { margin-top: 2px; accent-color: var(--accent); }
+.hosted-setting-hint { margin: -4px 0 0 24px; font-size: 11px; line-height: 1.4; color: var(--muted, #6b7280); }
 .hosted-settings { display: grid; gap: 18px; }
 .hosted-settings-docs { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
 .hosted-settings-docs h3 { margin: 0; color: var(--ink); font-size: 13px; }

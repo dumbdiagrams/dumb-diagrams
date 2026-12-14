@@ -1,5 +1,6 @@
 import { getCatalogMap } from "../catalog/index.js";
 import { validateDocument, hasErrors } from "../core/index.js";
+import type { ValidationOptions } from "../core/index.js";
 import type { ValidationIssue } from "../core/index.js";
 import type { layoutDocument } from "../layout/index.js";
 import { err, ok, type Result } from "neverthrow";
@@ -11,9 +12,14 @@ import { validateEmbeddedAssets } from "./validate-assets.js";
 import { compileAutomaticLayout } from "./automatic-layout.js";
 import { readabilityMetrics } from "./readability.js";
 
-export function compileDiagram(doc: Parameters<typeof layoutDocument>[0]) {
+export type CompileOptions = Pick<ValidationOptions, "allowMixedProviders">;
+
+export function compileDiagram(doc: Parameters<typeof layoutDocument>[0], options: CompileOptions = {}) {
   const catalog = getCatalogMap();
-  const issues = [...validateDocument(doc, catalog), ...validateEmbeddedAssets(doc)];
+  const issues = [
+    ...validateDocument(doc, catalog, { allowMixedProviders: options.allowMixedProviders }),
+    ...validateEmbeddedAssets(doc),
+  ];
   if (hasErrors(issues)) {
     return { ok: false as const, issues, svg: null, layout: null };
   }
@@ -51,8 +57,9 @@ export type DiagramValidationError = {
 /** Safe boundary for validation failures; warnings and invariants remain success. */
 export function compileDiagramResult(
   doc: Parameters<typeof layoutDocument>[0],
+  options: CompileOptions = {},
 ): Result<CompiledDiagram, DiagramValidationError> {
-  const result = compileDiagram(doc);
+  const result = compileDiagram(doc, options);
   if (!result.ok) {
     return err({
       code: "validation",

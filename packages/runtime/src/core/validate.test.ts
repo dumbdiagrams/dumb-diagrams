@@ -201,6 +201,17 @@ describe("document validation modes", () => {
     expect(issues.some((issue) => issue.id === "neutral" && issue.code === "provider-mismatch")).toBe(false);
   });
 
+  it("accepts items from several providers only when mixing is allowed", () => {
+    const doc = createEmptyDocument("mixed");
+    doc.grammar = "aws";
+    doc.resources = [{ id: "azure-resource", type: "azure.service", label: {}, role: "primary", props: {} }];
+    const catalog = new Map<string, CatalogRule>([
+      ["azure.service", { type: "azure.service", provider: "azure", allowedParents: [], allowRoot: true }],
+    ]);
+    expect(validateDocument(doc, catalog)).toContainEqual(expect.objectContaining({ code: "provider-mismatch" }));
+    expect(validateDocument(doc, catalog, { allowMixedProviders: true })).toEqual([]);
+  });
+
   it("enforces that a cloud-agnostic document contains only neutral catalog entries", () => {
     const doc = createEmptyDocument("neutral-only");
     doc.grammar = "cloud-agnostic";

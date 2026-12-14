@@ -5,6 +5,7 @@ import { parseDgmResult } from "@dumb-diagrams/runtime/dsl";
 import { sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
 import { err, errAsync, ok, ResultAsync, type Result } from "neverthrow";
 import type { OpenFileEntry } from "./file-open";
+import { getAllowMixedClouds } from "./mixed-clouds";
 
 export type DocumentImportError = {
   code: "size" | "extension" | "read" | "source" | "asset" | "unexpected";
@@ -37,6 +38,7 @@ export function validateImportedSource(
   if (parsed.isErr()) return err({ code: "source", message: parsed.error.message });
   const issues = validateDocument(parsed.value, getCatalogMap(), {
     enforceCatalogRules: options.enforceCatalogRules,
+    allowMixedProviders: getAllowMixedClouds(),
   });
   const resources = new Map(parsed.value.resources.map((resource) => [resource.id, resource]));
   const manuallyPlacedRootResources = options.allowManualRootResources

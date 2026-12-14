@@ -205,7 +205,8 @@ function compileParsedDocument(
   options: { skipSvg?: boolean } = {},
 ): DiagramCompilation {
   const issues = [
-    ...validateDocument(doc, getCatalogMap(), { enforceCatalogRules: false }),
+    // Mixed providers always compile; the Studio's setting decides whether they are an error (see mixed-clouds.ts).
+    ...validateDocument(doc, getCatalogMap(), { enforceCatalogRules: false, allowMixedProviders: true }),
     ...validateEmbeddedAssets(doc),
   ];
   if (hasErrors(issues)) {
