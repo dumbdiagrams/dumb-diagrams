@@ -241,4 +241,9 @@ describe("isSteppedWheel", () => {
     expect(isSteppedWheel(event(40, -120), 10)).toBe(false);
     expect(isSteppedWheel(event(40, -120), 500)).toBe(true);
   });
+
+  it("never treats a touchpad pinch as a stepped wheel", () => {
+    expect(isSteppedWheel(event(100, -120), Number.POSITIVE_INFINITY, true)).toBe(false);
+    expect(isSteppedWheel({ deltaMode: 1, deltaX: 0, deltaY: 1 }, Number.POSITIVE_INFINITY, true)).toBe(false);
+  });
 });

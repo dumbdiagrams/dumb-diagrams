@@ -4,6 +4,7 @@ import { pasteClipboardResult } from "../model/clipboard";
 import { importSvgAssetResult } from "../model/asset-import";
 import { addCustomResourceResult } from "../model/document-operations";
 import type { Selection } from "../model/types";
+import { editorValidationOptions } from "./mixed-clouds";
 import { normalizeImageIcon } from "./icon-normalize";
 
 export type ClipboardActionError = {
@@ -88,7 +89,7 @@ async function readSelection(
     (value, index, all): value is string => Boolean(value) && all.indexOf(value) === index,
   );
   for (const payload of payloads) {
-    const pasted = pasteClipboardResult(doc, payload, at);
+    const pasted = pasteClipboardResult(doc, payload, at, editorValidationOptions());
     if (pasted.isOk()) return ok({ ...pasted.value, kind: "selection", usedFallback: clipboardWarning });
   }
   return err({

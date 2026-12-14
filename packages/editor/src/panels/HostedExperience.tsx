@@ -1,8 +1,9 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { MIXED_CLOUDS_HINT, MIXED_CLOUDS_LABEL } from "../state/mixed-clouds";
 import { CreditsNotice } from "./CreditsNotice";
 import { IconCompass, IconLock, IconMonitor, IconTerminal } from "../ui/icons";
-import { Modal } from "../ui/Modal";
+import { ConfirmModal, Modal } from "../ui/Modal";
 import {
   BrowserCompatibilityMessage,
   BrowserCompatibilityNotice,
@@ -178,7 +179,10 @@ export function HostedExperience({
   onShowAlignmentGuidesChange,
   showSpacingGuides,
   onShowSpacingGuidesChange,
+  allowMixedClouds,
+  onAllowMixedCloudsChange,
   onSelectTourItem,
+  onSettingsSaved,
 }: {
   workspaceReady: boolean;
   welcomeOpen: boolean;
@@ -191,7 +195,10 @@ export function HostedExperience({
   onShowAlignmentGuidesChange: (value: boolean) => void;
   showSpacingGuides: boolean;
   onShowSpacingGuidesChange: (value: boolean) => void;
+  allowMixedClouds: boolean;
+  onAllowMixedCloudsChange: (value: boolean) => void;
   onSelectTourItem?: () => boolean;
+  onSettingsSaved?: () => void;
 }) {
   const [preferences, setPreferences] = useState<PreferenceState>(() => readPreferences());
   const [tourStep, setTourStep] = useState<number | null>(null);
@@ -224,6 +231,56 @@ export function HostedExperience({
       writePreferences(value);
       return value;
     });
+  };
+
+  // Settings edit a draft that is applied only on Save.
+  type SettingsDraft = {
+    showAlignmentGuides: boolean;
+    showSpacingGuides: boolean;
+    allowMixedClouds: boolean;
+    welcomeDismissed: boolean;
+    tourDismissed: boolean;
+  };
+  const committedSettings: SettingsDraft = {
+    showAlignmentGuides,
+    showSpacingGuides,
+    allowMixedClouds,
+    welcomeDismissed: preferences.welcomeDismissed,
+    tourDismissed: preferences.tourDismissed,
+  };
+  const [settingsDraft, setSettingsDraft] = useState<SettingsDraft>(committedSettings);
+  const [discardPrompt, setDiscardPrompt] = useState<(() => void) | null>(null);
+  const settingsWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (settingsOpen && !settingsWasOpenRef.current) setSettingsDraft(committedSettings);
+    settingsWasOpenRef.current = settingsOpen;
+    if (!settingsOpen) setDiscardPrompt(null);
+  }, [settingsOpen]);
+  const settingsDirty = (Object.keys(committedSettings) as (keyof SettingsDraft)[]).some(
+    (key) => committedSettings[key] !== settingsDraft[key],
+  );
+  const patchDraft = (next: Partial<SettingsDraft>) => setSettingsDraft((current) => ({ ...current, ...next }));
+  const guardSettingsLeave = (leave: () => void) => {
+    if (settingsDirty) setDiscardPrompt(() => leave);
+    else leave();
+  };
+  const closeSettings = () => guardSettingsLeave(() => onSettingsOpenChange(false));
+  const saveSettings = () => {
+    if (settingsDraft.showAlignmentGuides !== showAlignmentGuides)
+      onShowAlignmentGuidesChange(settingsDraft.showAlignmentGuides);
+    if (settingsDraft.showSpacingGuides !== showSpacingGuides)
+      onShowSpacingGuidesChange(settingsDraft.showSpacingGuides);
+    if (settingsDraft.allowMixedClouds !== allowMixedClouds) onAllowMixedCloudsChange(settingsDraft.allowMixedClouds);
+    if (!settingsDirty) {
+      onSettingsOpenChange(false);
+      return;
+    }
+    updatePreferences({
+      welcomeDismissed: settingsDraft.welcomeDismissed,
+      tourDismissed: settingsDraft.tourDismissed,
+    });
+    onSettingsOpenChange(false);
+    onSettingsSaved?.();
   };
 
   const startTour = () => {
@@ -462,40 +519,49 @@ export function HostedExperience({
         open={settingsOpen}
         title="Hosted Studio settings"
         subtitle="These preferences are stored only in this browser."
-        onClose={() => onSettingsOpenChange(false)}
+        onClose={closeSettings}
         width={520}
       >
         <div className="hosted-settings">
           <label className="hosted-check">
             <input
               type="checkbox"
-              checked={showAlignmentGuides}
-              onChange={(event) => onShowAlignmentGuidesChange(event.target.checked)}
+              checked={settingsDraft.showAlignmentGuides}
+              onChange={(event) => patchDraft({ showAlignmentGuides: event.target.checked })}
             />{" "}
             Show alignment guide lines while dragging
           </label>
           <label className="hosted-check">
             <input
               type="checkbox"
-              checked={showAlignmentGuides && showSpacingGuides}
-              disabled={!showAlignmentGuides}
-              onChange={(event) => onShowSpacingGuidesChange(event.target.checked)}
+              checked={settingsDraft.showAlignmentGuides && settingsDraft.showSpacingGuides}
+              disabled={!settingsDraft.showAlignmentGuides}
+              onChange={(event) => patchDraft({ showSpacingGuides: event.target.checked })}
             />{" "}
             Show pixel spacing guides while dragging
           </label>
           <label className="hosted-check">
             <input
               type="checkbox"
-              checked={preferences.welcomeDismissed}
-              onChange={(event) => updatePreferences({ welcomeDismissed: event.target.checked })}
+              checked={settingsDraft.allowMixedClouds}
+              onChange={(event) => patchDraft({ allowMixedClouds: event.target.checked })}
+            />{" "}
+            {MIXED_CLOUDS_LABEL}
+          </label>
+          <p className="hosted-setting-hint">{MIXED_CLOUDS_HINT}</p>
+          <label className="hosted-check">
+            <input
+              type="checkbox"
+              checked={settingsDraft.welcomeDismissed}
+              onChange={(event) => patchDraft({ welcomeDismissed: event.target.checked })}
             />{" "}
             Don’t show the welcome popup again
           </label>
           <label className="hosted-check">
             <input
               type="checkbox"
-              checked={preferences.tourDismissed}
-              onChange={(event) => updatePreferences({ tourDismissed: event.target.checked })}
+              checked={settingsDraft.tourDismissed}
+              onChange={(event) => patchDraft({ tourDismissed: event.target.checked })}
             />{" "}
             Don’t offer the quick tour again
           </label>
@@ -510,24 +576,52 @@ export function HostedExperience({
             <h3 id="hosted-settings-credits-title">Credits and licenses</h3>
             <CreditsNotice />
           </section>
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                updatePreferences({ welcomeDismissed: false });
-                onWelcomeOpenChange(true);
-                onSettingsOpenChange(false);
-              }}
-            >
-              Show welcome
-            </button>
-            <button type="button" className="primary-button" onClick={startTour}>
-              Start quick tour
+          <div className="modal-actions modal-actions-spread">
+            <span className="hosted-settings-footer-left">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  guardSettingsLeave(() => {
+                    updatePreferences({ welcomeDismissed: false });
+                    onWelcomeOpenChange(true);
+                    onSettingsOpenChange(false);
+                  })
+                }
+              >
+                Show welcome
+              </button>
+              <button type="button" className="text-button" onClick={() => guardSettingsLeave(startTour)}>
+                Start quick tour
+              </button>
+            </span>
+            <button type="button" className="primary-button" onClick={saveSettings}>
+              Save
             </button>
           </div>
+          {settingsDirty && (
+            <p className="hosted-setting-hint" role="status">
+              You have unsaved changes.
+            </p>
+          )}
         </div>
       </Modal>
+
+      <ConfirmModal
+        className="discard-settings-dialog"
+        open={discardPrompt !== null}
+        title="Discard unsaved changes?"
+        message="You changed settings but did not save them. If you leave now, those changes are lost."
+        confirmLabel="Discard changes"
+        confirmDanger
+        onConfirm={() => {
+          const leave = discardPrompt;
+          setDiscardPrompt(null);
+          setSettingsDraft(committedSettings);
+          leave?.();
+        }}
+        onCancel={() => setDiscardPrompt(null)}
+      />
 
       {tourStep !== null && currentTour && (
         <div

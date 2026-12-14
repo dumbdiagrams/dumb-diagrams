@@ -124,7 +124,7 @@ ${ui.info("hosted", `${ui.command(HOSTED_STUDIO_URL)} (recommended)`)}
 ${ui.info("local", `${ui.command("dumbdiagrams studio")} (bundled with the CLI)`)}
 ${ui.info("privacy", "Whichever Studio you choose, your diagrams stay on your device. We never upload or store them on our servers.")}
 
-${ui.muted("validate uses sibling requirements.json for diagram.dgm, or <stem>.requirements.json otherwise. Use --requirements <file> for a custom contract or stdin; --json prints a machine-readable report, and --strict fails on routing warnings.")}
+${ui.muted("validate uses sibling requirements.json for diagram.dgm, or <stem>.requirements.json otherwise. Use --requirements <file> for a custom contract or stdin; --json prints a machine-readable report, and --strict fails on routing warnings. A diagram uses one cloud provider plus cloud-agnostic items; pass --allow-mixed-clouds to validate or render to mix providers.")}
 
 ${ui.muted("Tip: dgm is a shorthand alias for dumbdiagrams.")}
 `);
@@ -186,11 +186,11 @@ function cmdStudio(args: ParsedArgs): ResultAsync<number, CliError> {
 function cmdValidate(args: ParsedArgs, stdinText?: string): ResultAsync<number, CliError> {
   if (
     !args.positionals.length ||
-    [...args.flags.keys()].some((flag) => !["strict", "json", "requirements"].includes(flag))
+    [...args.flags.keys()].some((flag) => !["strict", "json", "requirements", ALLOW_MIXED_CLOUDS_FLAG].includes(flag))
   ) {
     return errAsync(
       invalidArguments(
-        "validate expects one or more .dgm file paths (or - for stdin), with optional --strict, --json, and --requirements <file>.",
+        "validate expects one or more .dgm file paths (or - for stdin), with optional --strict, --json, --requirements <file>, and --allow-mixed-clouds.",
         "validate",
       ),
     );
@@ -207,9 +207,15 @@ function cmdValidate(args: ParsedArgs, stdinText?: string): ResultAsync<number, 
   }
   const strict = args.flags.has("strict");
   const json = args.flags.has("json");
+  const allowMixedClouds = allowsMixedClouds(args);
   let failed = false;
   const reports = args.positionals.map((input) =>
-    validateInput(input, typeof requirementsArg === "string" ? requirementsArg : undefined, stdinText),
+    validateInput(
+      input,
+      typeof requirementsArg === "string" ? requirementsArg : undefined,
+      stdinText,
+      allowMixedClouds,
+    ),
   );
   if (json) {
     process.stdout.write(
@@ -246,7 +252,12 @@ interface ValidationFileReport {
   readability: ReadabilityMetrics | null;
 }
 
-function validateInput(input: string, requirementsOverride?: string, stdinText?: string): ValidationFileReport {
+function validateInput(
+  input: string,
+  requirementsOverride?: string,
+  stdinText?: string,
+  allowMixedClouds = false,
+): ValidationFileReport {
   const diagram = input === "-" ? "<stdin>" : displayInputForInput(input);
   const requirements = requirementsOverride
     ? displayInputForInput(requirementsOverride)
@@ -280,7 +291,10 @@ function validateInput(input: string, requirementsOverride?: string, stdinText?:
   }
 
   if (doc) {
-    const semanticIssues = [...validateDocument(doc, getCatalogMap()), ...validateEmbeddedAssets(doc)];
+    const semanticIssues = [
+      ...validateDocument(doc, getCatalogMap(), { allowMixedProviders: allowMixedClouds }),
+      ...validateEmbeddedAssets(doc),
+    ];
     validity.issues.push(
       ...semanticIssues.map((issue) => ({
         code: issue.code,
@@ -363,7 +377,7 @@ function validateInput(input: string, requirementsOverride?: string, stdinText?:
 
   if (doc && validity.status === "pass") {
     try {
-      const compiled = compileDiagramResult(doc);
+      const compiled = compileDiagramResult(doc, { allowMixedProviders: allowMixedClouds });
       if (compiled.isErr()) {
         routing.status = "fail";
         routing.issues.push(
@@ -472,11 +486,11 @@ function issueLine(path: string, code: string, id: string | undefined, message: 
 }
 
 function cmdFormat(args: ParsedArgs): ResultAsync<number, CliError> {
-  const allowed = new Set(["check", "write", "stdout"]);
+  const allowed = new Set(["check", "write", "stdout", ALLOW_MIXED_CLOUDS_FLAG]);
   if (args.positionals.length !== 1 || [...args.flags.keys()].some((flag) => !allowed.has(flag))) {
     return errAsync(
       invalidArguments(
-        "format expects one .dgm file path (or - for stdin), with optional --check, --write, or --stdout.",
+        "format expects one .dgm file path (or - for stdin), with optional --check, --write, --stdout, or --allow-mixed-clouds.",
         "format",
       ),
     );
@@ -495,7 +509,7 @@ function cmdFormat(args: ParsedArgs): ResultAsync<number, CliError> {
   const filePath = input === "-" ? undefined : resolve(process.cwd(), input);
   return toAsync(readSourceResult(input)).andThen((source) =>
     toAsync(parseSourceResult(source, input)).andThen((doc) =>
-      toAsync(compileSourceResult(doc, input)).andThen(() => {
+      toAsync(compileSourceResult(doc, input, allowsMixedClouds(args))).andThen(() => {
         const formatted = formatResult(doc, input);
         if (formatted.isErr()) return errAsync(formatted.error);
         if (args.flags.has("check")) {
@@ -532,11 +546,11 @@ function cmdFormat(args: ParsedArgs): ResultAsync<number, CliError> {
 }
 
 function cmdRender(args: ParsedArgs): ResultAsync<number, CliError> {
-  const allowed = new Set(["output", "o", "stdout", "format"]);
+  const allowed = new Set(["output", "o", "stdout", "format", ALLOW_MIXED_CLOUDS_FLAG]);
   if (args.positionals.length !== 1 || [...args.flags.keys()].some((flag) => !allowed.has(flag))) {
     return errAsync(
       invalidArguments(
-        "render expects one .dgm file path (or - for stdin), with optional --output/-o and --format svg.",
+        "render expects one .dgm file path (or - for stdin), with optional --output/-o, --format svg, and --allow-mixed-clouds.",
         "render",
       ),
     );
@@ -558,7 +572,7 @@ function cmdRender(args: ParsedArgs): ResultAsync<number, CliError> {
 
   return toAsync(readSourceResult(input))
     .andThen((source) => toAsync(parseSourceResult(source, input)))
-    .andThen((doc) => toAsync(compileSourceResult(doc, input)))
+    .andThen((doc) => toAsync(compileSourceResult(doc, input, allowsMixedClouds(args))))
     .andThen(({ doc, result }) =>
       renderPortableSvg(doc, result.layout, { loadCatalogSvg }).mapErr(
         (error): CliError => ({
@@ -614,8 +628,9 @@ function parseSourceResult(source: string, input: string): Result<DiagramDocumen
 function compileSourceResult(
   doc: DiagramDocument,
   input: string,
+  allowMixedClouds = false,
 ): Result<{ doc: DiagramDocument; result: CompiledDiagram }, CliError> {
-  const result = compileDiagramResult(doc);
+  const result = compileDiagramResult(doc, { allowMixedProviders: allowMixedClouds });
   if (result.isErr()) {
     return err({ code: "validation-failed", message: "Diagram failed validation", input, issues: result.error.issues });
   }
@@ -937,6 +952,15 @@ function reportCliError(error: CliError): number {
 
 function displayInputForInput(input: string): string {
   return input === "-" ? "<stdin>" : relativeForLog(resolve(process.cwd(), input));
+}
+
+const ALLOW_MIXED_CLOUDS_FLAG = "allow-mixed-clouds";
+
+/** Mixing providers is opt-in: the flag, or DUMBDIAGRAMS_ALLOW_MIXED_CLOUDS=1 for a whole shell or CI job. */
+function allowsMixedClouds(args: ParsedArgs): boolean {
+  const flag = args.flags.get(ALLOW_MIXED_CLOUDS_FLAG);
+  if (flag !== undefined) return flag !== "false";
+  return process.env.DUMBDIAGRAMS_ALLOW_MIXED_CLOUDS === "1";
 }
 
 function parseArgs(args: string[], command?: string): ParsedArgs {

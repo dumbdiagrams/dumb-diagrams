@@ -5,6 +5,7 @@ import { getCatalogEntry, listBrowsableAssets } from "@dumb-diagrams/runtime/cat
 import { printDgm } from "@dumb-diagrams/runtime/dsl";
 import { compileDiagramSource } from "../diagram-compiler";
 import { createCatalogActions } from "./catalog-actions";
+import { setAllowMixedClouds } from "./mixed-clouds";
 
 function setup() {
   const doc = createEmptyDocument("catalog-test");
@@ -76,6 +77,25 @@ describe("catalog insertion workflow", () => {
     const azure = listBrowsableAssets("azure", "resources")[0]!;
     createCatalogActions({ ...options, context: { ...options.context, doc } }).addCatalogResource(azure);
     expect(commit).not.toHaveBeenCalled();
-    expect(notify).toHaveBeenCalledWith("This diagram uses AWS. Remove its AWS items to add Azure ones.");
+    expect(notify).toHaveBeenCalledWith(
+      "This diagram uses AWS. Remove its AWS items to add Azure ones. You can allow mixing clouds in Settings.",
+    );
+  });
+
+  it("adds a second cloud provider once mixing is allowed", () => {
+    const { options, commit, notify } = setup();
+    createCatalogActions(options).addCatalogResource(getCatalogEntry("aws.aws-lambda")!);
+    const doc = commit.mock.calls[0]![0];
+    commit.mockClear();
+    setAllowMixedClouds(true);
+    try {
+      const azure = listBrowsableAssets("azure", "resources")[0]!;
+      createCatalogActions({ ...options, context: { ...options.context, doc } }).addCatalogResource(azure);
+      expect(notify).not.toHaveBeenCalled();
+      expect(commit).toHaveBeenCalledTimes(1);
+      expect(commit.mock.calls[0]![0].grammar).toBe("aws");
+    } finally {
+      setAllowMixedClouds(false);
+    }
   });
 });

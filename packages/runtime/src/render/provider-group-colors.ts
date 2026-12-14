@@ -51,7 +51,11 @@ const PROVIDER_GROUP_COLORS: Partial<Record<Grammar, Record<string, GroupColorDe
 
 export function resolveProviderGroupColors(grammar: Grammar, type: string | undefined): GroupColorDefaults | null {
   if (!type) return null;
-  return PROVIDER_GROUP_COLORS[grammar]?.[type] ?? null;
+  const own = PROVIDER_GROUP_COLORS[grammar]?.[type];
+  if (own) return own;
+  // A diagram that mixes clouds keeps each cloud's own boundary colors.
+  for (const colors of Object.values(PROVIDER_GROUP_COLORS)) if (colors?.[type]) return colors[type]!;
+  return null;
 }
 
 function palette(stroke: string, alpha = 0.04): GroupColorDefaults {
