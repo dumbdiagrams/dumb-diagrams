@@ -5,6 +5,17 @@ the versioning policy in [docs/RELEASE.md](./docs/RELEASE.md).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-14
+
+### Added
+
+- **editor:** add draft-and-save flow for hosted studio settings ([850c5b1](https://github.com/dumbdiagrams/dumb-diagrams/commit/850c5b1b849292533b7418beceb7eda00940184c))
+- add support for mixing cloud providers in diagrams ([cd28272](https://github.com/dumbdiagrams/dumb-diagrams/commit/cd28272edbe41220ecf80f71d25265cb1dafce27))
+
+### Fixed
+
+- **editor:** respect editor validation options in clipboard operations ([d973178](https://github.com/dumbdiagrams/dumb-diagrams/commit/d973178560f4a4084aae695a5cd9b50b5db50256))
+
 ## [0.5.1] - 2026-12-09
 
 ### Added
