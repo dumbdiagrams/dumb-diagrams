@@ -1873,3 +1873,16 @@
     flex-direction: column;
   }
 }
+
+.hosted-settings .modal-actions-spread { justify-content: space-between; align-items: center; }
+.hosted-settings-footer-left { display: flex; gap: 8px; }
+
+.discard-settings-dialog .modal-actions { justify-content: flex-end; }
+.discard-settings-dialog .modal-actions button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}

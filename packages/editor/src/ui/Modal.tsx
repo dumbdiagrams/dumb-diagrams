@@ -118,6 +118,7 @@ export function ConfirmModal({
   confirmDanger = false,
   onConfirm,
   onCancel,
+  className,
 }: {
   open: boolean;
   title: string;
@@ -126,9 +127,10 @@ export function ConfirmModal({
   confirmDanger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  className?: string;
 }) {
   return (
-    <Modal open={open} title={title} onClose={onCancel} width={420}>
+    <Modal open={open} title={title} onClose={onCancel} width={420} className={className}>
       <div className="confirm-modal">
         <p>{message}</p>
         <div className="modal-actions">

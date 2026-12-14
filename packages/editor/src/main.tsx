@@ -3301,6 +3301,7 @@ function App() {
             onShowSpacingGuidesChange={updateShowSpacingGuides}
             allowMixedClouds={allowMixedClouds}
             onAllowMixedCloudsChange={updateAllowMixedClouds}
+            onSettingsSaved={() => setToast("Your settings were saved")}
             onSelectTourItem={() => {
               const target =
                 navigableEntities.find((entity) => entity.kind === "group") ??
