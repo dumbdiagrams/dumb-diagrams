@@ -5,6 +5,7 @@ import type {
   PlaceOverride,
   Point,
   Side,
+  ValidationOptions,
 } from "@dumb-diagrams/runtime/core";
 import {
   DIAGRAM_LIMITS,
@@ -18,7 +19,6 @@ import { getCatalogMap } from "@dumb-diagrams/runtime/catalog";
 import { ANNOTATION_SIZE_RANGE } from "@dumb-diagrams/runtime/dsl";
 import { resolveAnnotationBounds, sanitizeSvgResult } from "@dumb-diagrams/runtime/render";
 import { err, ok, type Result } from "neverthrow";
-import { editorValidationOptions } from "../state/mixed-clouds";
 
 import { collectChildren, cloneDocument, shiftedPlace, uniqueId } from "./document-structure";
 import { growToHold } from "./grouping";
@@ -158,11 +158,12 @@ export function duplicateSelectionResult(
   selection: Selection,
   layout: LayoutResult,
   explicitOffset?: Point,
+  validation: ValidationOptions = { enforceCatalogRules: false },
 ) {
   return serializeClipboardResult(doc, selection, layout).andThen((payload) => {
     const pieces = duplicatedPieces(doc, selection, layout);
     const offset = explicitOffset ?? findFreeOffset(doc, layout, pieces);
-    return insertClipboard(doc, payload, { offset }).map((copy) => {
+    return insertClipboard(doc, payload, { offset }, validation).map((copy) => {
       const held = pieces.map(({ parent, rect }) => ({
         parent,
         rect: { ...rect, x: rect.x + offset.x, y: rect.y + offset.y },
@@ -210,14 +211,16 @@ export function pasteClipboardResult(
   doc: DiagramDocument,
   payload: string,
   at: Point,
+  validation: ValidationOptions = { enforceCatalogRules: false },
 ): ClipboardResult<ClipboardPasteResult> {
-  return insertClipboard(doc, payload, { at });
+  return insertClipboard(doc, payload, { at }, validation);
 }
 
 function insertClipboard(
   doc: DiagramDocument,
   payload: string,
   target: { at: Point } | { offset: Point },
+  validation: ValidationOptions,
 ): ClipboardResult<ClipboardPasteResult> {
   if (utf8ByteLength(payload) > DIAGRAM_LIMITS.clipboardBytes) {
     return err(clipboardError("clipboard-too-large", "Clipboard payload exceeds the 512 KiB limit"));
@@ -340,7 +343,7 @@ function insertClipboard(
     view.annotations[id] = shiftedPlace(item.place, dx, dy);
     created.push({ kind: "annotation", id });
   }
-  const issues = validateDocument(next, getCatalogMap(), editorValidationOptions());
+  const issues = validateDocument(next, getCatalogMap(), validation);
   if (hasErrors(issues)) {
     return err(clipboardError("clipboard-document-invalid", issues[0]?.message ?? "Clipboard payload is invalid"));
   }

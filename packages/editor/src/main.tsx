@@ -41,6 +41,7 @@ import { readClipboardSelection, writeClipboardText } from "./state/clipboard-ac
 import { importDocumentFiles, validateImportedSource } from "./state/document-import";
 import { useDocumentCommands } from "./state/use-document-commands";
 import {
+  editorValidationOptions,
   enforceSingleProvider,
   getAllowMixedClouds,
   MIXED_CLOUDS_HINT,
@@ -1683,7 +1684,7 @@ function App() {
 
   const duplicateCurrentSelection = (items: Selection = selection) => {
     if (!compiled.ok || items.length === 0) return;
-    const result = duplicateSelectionResult(compiled.doc, items, compiled.layout);
+    const result = duplicateSelectionResult(compiled.doc, items, compiled.layout, undefined, editorValidationOptions());
     if (result.isErr()) {
       setToast(result.error.message);
       return;
@@ -2392,7 +2393,13 @@ function App() {
                     previewMutate((doc) => moveSelection(doc, moving, dx, dy, compiled.layout))
                   }
                   onDuplicateMove={(moving, dx, dy) => {
-                    const result = duplicateSelectionResult(compiled.doc, moving, compiled.layout, { x: dx, y: dy });
+                    const result = duplicateSelectionResult(
+                      compiled.doc,
+                      moving,
+                      compiled.layout,
+                      { x: dx, y: dy },
+                      editorValidationOptions(),
+                    );
                     if (result.isErr()) {
                       setToast(result.error.message);
                       return false;
