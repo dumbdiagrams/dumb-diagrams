@@ -21,6 +21,7 @@ const TABS: Array<[label: string, provider: string | null]> = [
   ["GCP", "gcp"],
   ["SAP", "sap"],
   ["Cloud", "cloud-agnostic"],
+  ["Resources", "resources"],
 ];
 
 function cardCount(drawer: "Resources" | "Boundaries", provider: string | null): number {
@@ -72,12 +73,16 @@ for (const drawerName of ["Resources", "Boundaries"] as const) {
     const drawer = await openDrawer(page, drawerName);
     // A new tab has to be added to TABS (or here), so it cannot ship without the icon check below.
     await expect(drawer.getByRole("tab")).toHaveText([
-      ...TABS.map(([label]) => new RegExp(`${label}$`)),
+      ...TABS.filter(([, provider]) => drawerName === "Resources" || provider !== "resources").map(
+        ([label]) => new RegExp(`${label}$`),
+      ),
       ...(drawerName === "Resources" ? [/Custom$/] : []),
     ]);
   });
 
   for (const [label, provider] of TABS) {
+    // The vendor-neutral Resources provider has no boundaries.
+    if (drawerName === "Boundaries" && provider === "resources") continue;
     test(`shows every icon in ${drawerName} › ${label}`, async ({ page }) => {
       test.setTimeout(150_000);
       const drawer = await openDrawer(page, drawerName);
