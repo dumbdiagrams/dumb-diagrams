@@ -5,6 +5,16 @@ the versioning policy in [docs/RELEASE.md](./docs/RELEASE.md).
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-18
+
+### Added
+
+- **catalog:** add vendor-neutral resources provider ([64e5085](https://github.com/dumbdiagrams/dumb-diagrams/commit/64e5085e45c6b262f6688945766764c620cf40fe))
+
+### Fixed
+
+- **catalog:** keep resources tab out of boundaries and sync CLI notices ([e81b2aa](https://github.com/dumbdiagrams/dumb-diagrams/commit/e81b2aa2acbb687c62c3cdfddb67d9357dc444b2))
+
 ## [0.5.2] - 2026-12-14
 
 ### Added

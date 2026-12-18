@@ -2,7 +2,7 @@
 
 ## Package versions
 
-The current workspace version is `0.5.2` (release tag `v0.5.2`).
+The current workspace version is `0.5.3` (release tag `v0.5.3`).
 
 All workspace packages share one version, bumped together, so the parser,
 renderer, CLI, and editor are always one compatibility line. Only
