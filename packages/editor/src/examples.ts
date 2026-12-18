@@ -30,6 +30,7 @@ const PROVIDERS: Record<string, string> = {
   gcp: "GCP",
   sap: "SAP",
   "cloud-agnostic": "Cloud-agnostic",
+  resources: "Resources",
 };
 const DIFFICULTIES = ["easy", "medium", "hard"];
 

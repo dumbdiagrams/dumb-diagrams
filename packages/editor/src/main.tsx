@@ -234,7 +234,7 @@ function providersOnCanvas(doc: DiagramDocument): Array<keyof typeof PROVIDER_LA
   const collectProvider = (type: string | undefined) => {
     if (!type) return;
     const provider = getCatalogEntry(type)?.provider;
-    if (provider && provider !== "cloud-agnostic") providers.add(provider);
+    if (provider && provider !== "cloud-agnostic" && provider !== "resources") providers.add(provider);
   };
 
   for (const resource of doc.resources) collectProvider(resource.type);

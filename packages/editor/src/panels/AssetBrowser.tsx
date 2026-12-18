@@ -28,6 +28,7 @@ const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
   gcp: "GCP",
   sap: "SAP",
   "cloud-agnostic": "Cloud-agnostic",
+  resources: "Resources",
 };
 
 export const RECENT_KEY = "dumb-diagrams.recent-assets";

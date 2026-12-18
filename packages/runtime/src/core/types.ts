@@ -2,6 +2,8 @@ export type ID = string;
 
 export type FlowDirection = "lr" | "tb";
 export type Grammar = "aws" | "azure" | "gcp" | "sap" | "cloud-agnostic";
+/** Catalog owners: every grammar, plus vendor-neutral open-source resources that fit any diagram. */
+export type CatalogProvider = Grammar | "resources";
 export type ResourceRole = "primary" | "secondary" | "border";
 export type ResourceLabelPosition = "top" | "bottom" | "left" | "right";
 export type GroupLabelPosition = "top-left" | "top-right";
@@ -284,8 +286,8 @@ export interface ValidationIssue {
 
 export interface CatalogRule {
   type: string;
-  /** Provider owning this catalog entry. Cloud-agnostic entries are portable. */
-  provider?: Grammar;
+  /** Provider owning this catalog entry. Cloud-agnostic and resources entries are portable. */
+  provider?: CatalogProvider;
   allowedParents: string[];
   /** Root placement is explicit; an empty parent is not a generic escape hatch. */
   allowRoot?: boolean;

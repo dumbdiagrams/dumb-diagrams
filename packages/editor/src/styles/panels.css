@@ -1927,6 +1927,18 @@
   stroke-width: 1.7;
 }
 
+.provider-mark--resources {
+  background: color-mix(in srgb, var(--muted) 12%, var(--surface-solid));
+}
+
+.provider-mark--resources ellipse,
+.provider-mark--resources path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
 .category-picker {
   position: relative;
   z-index: 5;

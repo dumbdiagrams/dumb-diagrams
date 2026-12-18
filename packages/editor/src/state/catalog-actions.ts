@@ -1,6 +1,6 @@
 import type { DiagramDocument, GroupKind, LayoutResult, Point, Rect } from "@dumb-diagrams/runtime/core";
 import { getDefaultView } from "@dumb-diagrams/runtime/core";
-import { getCatalogEntry, type CatalogEntry } from "@dumb-diagrams/runtime/catalog";
+import { getCatalogEntry, isPortableProvider, type CatalogEntry } from "@dumb-diagrams/runtime/catalog";
 import { addGroupResult, addResourceResult } from "../model/catalog-placement";
 import type { Selection, SelectionItem } from "../model/types";
 import { snapPoint } from "../grid";
@@ -50,7 +50,7 @@ const CLOUD_NAMES: Record<string, string> = { aws: "AWS", azure: "Azure", gcp: "
 export function documentProvider(doc: DiagramDocument): CatalogEntry["provider"] | undefined {
   for (const type of [...doc.resources.map((resource) => resource.type), ...doc.groups.map((group) => group.type)]) {
     const provider = type ? getCatalogEntry(type)?.provider : undefined;
-    if (provider && provider !== "cloud-agnostic") return provider;
+    if (provider && !isPortableProvider(provider)) return provider;
   }
   return undefined;
 }
@@ -64,14 +64,14 @@ export function providerConflict(
   locked: CatalogEntry["provider"] | undefined,
   provider: CatalogEntry["provider"],
 ): string | undefined {
-  if (!locked || provider === "cloud-agnostic" || provider === locked) return undefined;
+  if (!locked || isPortableProvider(provider) || provider === locked) return undefined;
   const current = CLOUD_NAMES[locked] ?? locked;
   return `This diagram uses ${current}. Remove its ${current} items to add ${CLOUD_NAMES[provider] ?? provider} ones. ${MIXED_CLOUDS_SETTINGS_HINT}`;
 }
 
 /** Shown above a catalog that has dimmed cards, which otherwise only explain themselves on hover. */
 export function lockedCatalogNote(locked: CatalogEntry["provider"] | undefined): string | undefined {
-  if (!locked || locked === "cloud-agnostic") return undefined;
+  if (!locked || isPortableProvider(locked)) return undefined;
   const current = CLOUD_NAMES[locked] ?? locked;
   return `Dimmed items belong to other clouds. This diagram uses ${current}; remove its ${current} items to use them. ${MIXED_CLOUDS_SETTINGS_HINT}`;
 }
@@ -88,7 +88,7 @@ export function selectedBoundary(doc: DiagramDocument, selection: Selection): st
 }
 
 function documentForCatalogEntry(doc: DiagramDocument, entry: CatalogEntry): DiagramDocument {
-  if (entry.provider === "cloud-agnostic") return doc;
+  if (isPortableProvider(entry.provider)) return doc;
 
   // An empty canvas adopts the first provider added.
   return documentProvider(doc) || doc.grammar === entry.provider ? doc : { ...doc, grammar: entry.provider };
