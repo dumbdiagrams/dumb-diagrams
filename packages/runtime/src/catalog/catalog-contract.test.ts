@@ -15,8 +15,8 @@ describe("canonical catalog contract", () => {
     expect(manifest.entries.filter((entry) => entry.provider === "azure")).toHaveLength(720);
   });
 
-  it("exposes five libraries and no pre-release type names", () => {
-    expect(listProviders()).toEqual(["aws", "azure", "gcp", "sap", "cloud-agnostic"]);
+  it("exposes six libraries and no pre-release type names", () => {
+    expect(listProviders()).toEqual(["aws", "azure", "gcp", "sap", "cloud-agnostic", "resources"]);
     for (const legacy of ["generic.user", "neutral.region", "aws.lambda", "cloud-agnostic.logical"]) {
       expect(getCatalogEntry(legacy)).toBeUndefined();
     }
@@ -32,6 +32,21 @@ describe("canonical catalog contract", () => {
     for (const type of ["sap.btp", "sap.s4hana", "sap.on-premise", "sap.internet"]) {
       expect(getCatalogEntry(type)).toMatchObject({ provider: "sap", assetKind: "group", allowRoot: true });
     }
+  });
+
+  it("groups vendor-neutral resources by function and keeps them portable", () => {
+    const resources = manifest.entries.filter((entry) => entry.provider === "resources");
+    expect(resources.every((entry) => entry.assetKind === "resource" && entry.allowRoot)).toBe(true);
+    expect(listCategories("resources", "resources")).toEqual(
+      expect.arrayContaining(["Messaging & Streaming", "Relational Databases", "Caching & Search"]),
+    );
+    expect(getCatalogEntry("resources.kafka")).toMatchObject({
+      provider: "resources",
+      category: "Messaging & Streaming",
+      column: "queue",
+    });
+    expect(getCatalogEntry("resources.postgresql")?.category).toBe("Relational Databases");
+    expect(getCatalogEntry("resources.kubernetes")?.category).toBe("Orchestration & Infrastructure");
   });
 
   it("keeps cloud-agnostic groups distinct from similarly named resources", () => {

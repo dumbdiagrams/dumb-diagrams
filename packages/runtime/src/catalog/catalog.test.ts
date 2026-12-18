@@ -17,7 +17,7 @@ describe("generated catalog", () => {
   });
 
   it("lists providers and categories", () => {
-    expect(listProviders()).toEqual(["aws", "azure", "gcp", "sap", "cloud-agnostic"]);
+    expect(listProviders()).toEqual(["aws", "azure", "gcp", "sap", "cloud-agnostic", "resources"]);
     expect(listCategories("aws")).toContain("Databases");
     expect(listCategories("cloud-agnostic", "resources")).toContain("Actors");
   });

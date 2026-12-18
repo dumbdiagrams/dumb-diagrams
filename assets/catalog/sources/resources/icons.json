@@ -1,0 +1,584 @@
+[
+  {
+    "file": "icons/kafka.svg",
+    "type": "resources.kafka",
+    "name": "Apache Kafka",
+    "category": "Messaging & Streaming",
+    "column": "queue",
+    "aliases": [
+      "kafka",
+      "event streaming"
+    ]
+  },
+  {
+    "file": "icons/rabbitmq.svg",
+    "type": "resources.rabbitmq",
+    "name": "RabbitMQ",
+    "category": "Messaging & Streaming",
+    "column": "queue",
+    "aliases": [
+      "amqp",
+      "message broker"
+    ]
+  },
+  {
+    "file": "icons/pulsar.svg",
+    "type": "resources.pulsar",
+    "name": "Apache Pulsar",
+    "category": "Messaging & Streaming",
+    "column": "queue",
+    "aliases": [
+      "pulsar"
+    ]
+  },
+  {
+    "file": "icons/mosquitto.svg",
+    "type": "resources.mosquitto",
+    "name": "Eclipse Mosquitto",
+    "category": "Messaging & Streaming",
+    "column": "queue",
+    "aliases": [
+      "mqtt"
+    ]
+  },
+  {
+    "file": "icons/postgresql.svg",
+    "type": "resources.postgresql",
+    "name": "PostgreSQL",
+    "category": "Relational Databases",
+    "column": "data",
+    "aliases": [
+      "postgres",
+      "pg"
+    ]
+  },
+  {
+    "file": "icons/mysql.svg",
+    "type": "resources.mysql",
+    "name": "MySQL",
+    "category": "Relational Databases",
+    "column": "data",
+    "aliases": [
+      "sql"
+    ]
+  },
+  {
+    "file": "icons/mariadb.svg",
+    "type": "resources.mariadb",
+    "name": "MariaDB",
+    "category": "Relational Databases",
+    "column": "data",
+    "aliases": [
+      "sql"
+    ]
+  },
+  {
+    "file": "icons/sqlite.svg",
+    "type": "resources.sqlite",
+    "name": "SQLite",
+    "category": "Relational Databases",
+    "column": "data",
+    "aliases": [
+      "sql",
+      "embedded"
+    ]
+  },
+  {
+    "file": "icons/cockroachdb.svg",
+    "type": "resources.cockroachdb",
+    "name": "CockroachDB",
+    "category": "Relational Databases",
+    "column": "data",
+    "aliases": [
+      "cockroach",
+      "sql"
+    ]
+  },
+  {
+    "file": "icons/mongodb.svg",
+    "type": "resources.mongodb",
+    "name": "MongoDB",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "mongo",
+      "document database"
+    ]
+  },
+  {
+    "file": "icons/cassandra.svg",
+    "type": "resources.cassandra",
+    "name": "Apache Cassandra",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "cassandra",
+      "wide column"
+    ]
+  },
+  {
+    "file": "icons/neo4j.svg",
+    "type": "resources.neo4j",
+    "name": "Neo4j",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "graph database"
+    ]
+  },
+  {
+    "file": "icons/clickhouse.svg",
+    "type": "resources.clickhouse",
+    "name": "ClickHouse",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "olap",
+      "analytics"
+    ]
+  },
+  {
+    "file": "icons/influxdb.svg",
+    "type": "resources.influxdb",
+    "name": "InfluxDB",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "time series"
+    ]
+  },
+  {
+    "file": "icons/couchbase.svg",
+    "type": "resources.couchbase",
+    "name": "Couchbase",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "document database"
+    ]
+  },
+  {
+    "file": "icons/scylladb.svg",
+    "type": "resources.scylladb",
+    "name": "ScyllaDB",
+    "category": "NoSQL & Analytics Databases",
+    "column": "data",
+    "aliases": [
+      "scylla",
+      "wide column"
+    ]
+  },
+  {
+    "file": "icons/redis.svg",
+    "type": "resources.redis",
+    "name": "Redis",
+    "category": "Caching & Search",
+    "column": "data",
+    "aliases": [
+      "cache",
+      "key value"
+    ]
+  },
+  {
+    "file": "icons/elasticsearch.svg",
+    "type": "resources.elasticsearch",
+    "name": "Elasticsearch",
+    "category": "Caching & Search",
+    "column": "data",
+    "aliases": [
+      "elastic",
+      "search"
+    ]
+  },
+  {
+    "file": "icons/opensearch.svg",
+    "type": "resources.opensearch",
+    "name": "OpenSearch",
+    "category": "Caching & Search",
+    "column": "data",
+    "aliases": [
+      "search"
+    ]
+  },
+  {
+    "file": "icons/solr.svg",
+    "type": "resources.solr",
+    "name": "Apache Solr",
+    "category": "Caching & Search",
+    "column": "data",
+    "aliases": [
+      "solr",
+      "search"
+    ]
+  },
+  {
+    "file": "icons/meilisearch.svg",
+    "type": "resources.meilisearch",
+    "name": "Meilisearch",
+    "category": "Caching & Search",
+    "column": "data",
+    "aliases": [
+      "search"
+    ]
+  },
+  {
+    "file": "icons/kubernetes.svg",
+    "type": "resources.kubernetes",
+    "name": "Kubernetes",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "k8s",
+      "cluster"
+    ]
+  },
+  {
+    "file": "icons/docker.svg",
+    "type": "resources.docker",
+    "name": "Docker",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "container"
+    ]
+  },
+  {
+    "file": "icons/podman.svg",
+    "type": "resources.podman",
+    "name": "Podman",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "container"
+    ]
+  },
+  {
+    "file": "icons/helm.svg",
+    "type": "resources.helm",
+    "name": "Helm",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "chart",
+      "kubernetes"
+    ]
+  },
+  {
+    "file": "icons/nomad.svg",
+    "type": "resources.nomad",
+    "name": "HashiCorp Nomad",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "scheduler"
+    ]
+  },
+  {
+    "file": "icons/rancher.svg",
+    "type": "resources.rancher",
+    "name": "Rancher",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "kubernetes"
+    ]
+  },
+  {
+    "file": "icons/argo.svg",
+    "type": "resources.argo",
+    "name": "Argo",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "argocd",
+      "gitops"
+    ]
+  },
+  {
+    "file": "icons/terraform.svg",
+    "type": "resources.terraform",
+    "name": "Terraform",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "iac",
+      "infrastructure as code"
+    ]
+  },
+  {
+    "file": "icons/ansible.svg",
+    "type": "resources.ansible",
+    "name": "Ansible",
+    "category": "Orchestration & Infrastructure",
+    "column": "compute",
+    "aliases": [
+      "automation"
+    ]
+  },
+  {
+    "file": "icons/etcd.svg",
+    "type": "resources.etcd",
+    "name": "etcd",
+    "category": "Orchestration & Infrastructure",
+    "column": "data",
+    "aliases": [
+      "key value",
+      "coordination"
+    ]
+  },
+  {
+    "file": "icons/nginx.svg",
+    "type": "resources.nginx",
+    "name": "NGINX",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "reverse proxy",
+      "web server"
+    ]
+  },
+  {
+    "file": "icons/envoy.svg",
+    "type": "resources.envoy",
+    "name": "Envoy Proxy",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "envoy",
+      "proxy"
+    ]
+  },
+  {
+    "file": "icons/istio.svg",
+    "type": "resources.istio",
+    "name": "Istio",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "service mesh"
+    ]
+  },
+  {
+    "file": "icons/linkerd.svg",
+    "type": "resources.linkerd",
+    "name": "Linkerd",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "service mesh"
+    ]
+  },
+  {
+    "file": "icons/cilium.svg",
+    "type": "resources.cilium",
+    "name": "Cilium",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "ebpf",
+      "cni"
+    ]
+  },
+  {
+    "file": "icons/haproxy.svg",
+    "type": "resources.haproxy",
+    "name": "HAProxy",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "load balancer"
+    ]
+  },
+  {
+    "file": "icons/traefik.svg",
+    "type": "resources.traefik",
+    "name": "Traefik Proxy",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "traefik",
+      "ingress"
+    ]
+  },
+  {
+    "file": "icons/kong.svg",
+    "type": "resources.kong",
+    "name": "Kong",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "api gateway"
+    ]
+  },
+  {
+    "file": "icons/consul.svg",
+    "type": "resources.consul",
+    "name": "HashiCorp Consul",
+    "category": "Gateways & Service Mesh",
+    "column": "ingress",
+    "aliases": [
+      "service discovery"
+    ]
+  },
+  {
+    "file": "icons/prometheus.svg",
+    "type": "resources.prometheus",
+    "name": "Prometheus",
+    "category": "Observability",
+    "column": "observability",
+    "aliases": [
+      "metrics",
+      "monitoring"
+    ]
+  },
+  {
+    "file": "icons/grafana.svg",
+    "type": "resources.grafana",
+    "name": "Grafana",
+    "category": "Observability",
+    "column": "observability",
+    "aliases": [
+      "dashboards"
+    ]
+  },
+  {
+    "file": "icons/opentelemetry.svg",
+    "type": "resources.opentelemetry",
+    "name": "OpenTelemetry",
+    "category": "Observability",
+    "column": "observability",
+    "aliases": [
+      "otel",
+      "tracing"
+    ]
+  },
+  {
+    "file": "icons/jaeger.svg",
+    "type": "resources.jaeger",
+    "name": "Jaeger",
+    "category": "Observability",
+    "column": "observability",
+    "aliases": [
+      "tracing"
+    ]
+  },
+  {
+    "file": "icons/kibana.svg",
+    "type": "resources.kibana",
+    "name": "Kibana",
+    "category": "Observability",
+    "column": "observability",
+    "aliases": [
+      "logs",
+      "dashboards"
+    ]
+  },
+  {
+    "file": "icons/keycloak.svg",
+    "type": "resources.keycloak",
+    "name": "Keycloak",
+    "category": "Identity & Secrets",
+    "column": "auth",
+    "aliases": [
+      "sso",
+      "oidc",
+      "identity"
+    ]
+  },
+  {
+    "file": "icons/vault.svg",
+    "type": "resources.vault",
+    "name": "HashiCorp Vault",
+    "category": "Identity & Secrets",
+    "column": "auth",
+    "aliases": [
+      "secrets"
+    ]
+  },
+  {
+    "file": "icons/spark.svg",
+    "type": "resources.spark",
+    "name": "Apache Spark",
+    "category": "Data Processing & Storage",
+    "column": "compute",
+    "aliases": [
+      "spark"
+    ]
+  },
+  {
+    "file": "icons/flink.svg",
+    "type": "resources.flink",
+    "name": "Apache Flink",
+    "category": "Data Processing & Storage",
+    "column": "compute",
+    "aliases": [
+      "flink",
+      "stream processing"
+    ]
+  },
+  {
+    "file": "icons/airflow.svg",
+    "type": "resources.airflow",
+    "name": "Apache Airflow",
+    "category": "Data Processing & Storage",
+    "column": "compute",
+    "aliases": [
+      "airflow",
+      "workflow"
+    ]
+  },
+  {
+    "file": "icons/trino.svg",
+    "type": "resources.trino",
+    "name": "Trino",
+    "category": "Data Processing & Storage",
+    "column": "compute",
+    "aliases": [
+      "presto",
+      "sql engine"
+    ]
+  },
+  {
+    "file": "icons/hadoop.svg",
+    "type": "resources.hadoop",
+    "name": "Apache Hadoop",
+    "category": "Data Processing & Storage",
+    "column": "data",
+    "aliases": [
+      "hadoop",
+      "hdfs"
+    ]
+  },
+  {
+    "file": "icons/hive.svg",
+    "type": "resources.hive",
+    "name": "Apache Hive",
+    "category": "Data Processing & Storage",
+    "column": "data",
+    "aliases": [
+      "hive"
+    ]
+  },
+  {
+    "file": "icons/minio.svg",
+    "type": "resources.minio",
+    "name": "MinIO",
+    "category": "Data Processing & Storage",
+    "column": "data",
+    "aliases": [
+      "object storage",
+      "s3"
+    ]
+  },
+  {
+    "file": "icons/ceph.svg",
+    "type": "resources.ceph",
+    "name": "Ceph",
+    "category": "Data Processing & Storage",
+    "column": "data",
+    "aliases": [
+      "object storage",
+      "block storage"
+    ]
+  }
+]

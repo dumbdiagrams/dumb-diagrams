@@ -50,6 +50,7 @@ const SWAP_PROVIDER_LABELS: ReadonlyArray<{ id: CatalogProviderFilter; label: st
   { id: "gcp", label: "GCP" },
   { id: "azure", label: "Azure" },
   { id: "cloud-agnostic", label: "Cloud" },
+  { id: "resources", label: "Resources" },
 ];
 
 // Keep the inline swap grid light on 8 GB laptops (max 24 decoded SVGs mounted at once).
@@ -165,7 +166,10 @@ export function Inspector({
   // A custom icon only borrows a catalog type, so none of that type's name or picture applies.
   const catalogEntry = catalogType && !isCustomResource ? getCatalogEntry(catalogType) : undefined;
   const swapProviders = useMemo(
-    () => SWAP_PROVIDER_LABELS.filter(({ id }) => !lockedProvider || id === lockedProvider || id === "cloud-agnostic"),
+    () =>
+      SWAP_PROVIDER_LABELS.filter(
+        ({ id }) => !lockedProvider || id === lockedProvider || id === "cloud-agnostic" || id === "resources",
+      ),
     [lockedProvider],
   );
   const defaultSwapProvider: CatalogProviderFilter =

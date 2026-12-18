@@ -28,6 +28,7 @@ const PROVIDER_LABELS: Record<"all" | UserCloudProvider, string> = {
   gcp: "GCP",
   sap: "SAP",
   "cloud-agnostic": "Cloud-agnostic",
+  resources: "Resources",
 };
 
 export const RECENT_KEY = "dumb-diagrams.recent-assets";
@@ -476,23 +477,25 @@ export function AssetBrowser({
 
       <div className="asset-browser-controls">
         <div className="provider-tabs" role="tablist">
-          {["all" as const, ...listProviders()].map((item) => (
-            <button
-              key={item}
-              type="button"
-              role="tab"
-              aria-selected={!customActive && provider === item}
-              className={!customActive && provider === item ? "is-active" : ""}
-              onClick={() => {
-                setShowCustom(false);
-                setProvider(item);
-                setCategory("");
-              }}
-            >
-              <ProviderMark provider={item} />
-              <span>{item === "cloud-agnostic" ? "Cloud" : PROVIDER_LABELS[item]}</span>
-            </button>
-          ))}
+          {["all" as const, ...listProviders().filter((item) => mode === "resources" || item !== "resources")].map(
+            (item) => (
+              <button
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={!customActive && provider === item}
+                className={!customActive && provider === item ? "is-active" : ""}
+                onClick={() => {
+                  setShowCustom(false);
+                  setProvider(item);
+                  setCategory("");
+                }}
+              >
+                <ProviderMark provider={item} />
+                <span>{item === "cloud-agnostic" ? "Cloud" : PROVIDER_LABELS[item]}</span>
+              </button>
+            ),
+          )}
           {mode === "resources" && custom && (
             <button
               type="button"

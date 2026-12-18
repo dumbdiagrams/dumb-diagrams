@@ -63,6 +63,18 @@
       "termsUrl": "https://github.com/phosphor-icons/core/blob/main/LICENSE",
       "expectedStructure": ["cloud-agnostic"],
       "minimumCanonicalCount": 12
+    },
+    {
+      "provider": "resources",
+      "sourcePage": "https://github.com/simple-icons/simple-icons",
+      "archiveUrl": "https://registry.npmjs.org/simple-icons/-/simple-icons-16.41.0.tgz",
+      "packageVersion": "16.41.0",
+      "releaseLabel": "Simple Icons 16.41.0 (open-source project logos)",
+      "sha256": "1c3449241d3069e6cdb778f64477ac7e4ebc5fff3e315a46b06d5386eceb42c1",
+      "reviewedAt": "2026-12-18",
+      "termsUrl": "https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md",
+      "expectedStructure": ["icons"],
+      "minimumCanonicalCount": 50
     }
   ]
 }

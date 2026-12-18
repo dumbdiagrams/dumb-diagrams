@@ -911,6 +911,29 @@ function sapEntries(used) {
   });
 }
 
+/** Vendor-neutral open-source resources are vendored by `scripts/import-resource-icons.mjs`. */
+function resourcesEntries(used) {
+  const base = join(ROOT, "assets/catalog/sources/resources");
+  const icons = JSON.parse(readFileSync(join(base, "icons.json"), "utf8"));
+  return icons.map((icon) => {
+    if (used.has(icon.type)) throw new Error(`Duplicate resources type: ${icon.type}`);
+    used.add(icon.type);
+    return entry({
+      type: icon.type,
+      provider: "resources",
+      assetKind: "resource",
+      name: icon.name,
+      category: icon.category,
+      aliases: [icon.name, icon.type, ...icon.aliases],
+      column: icon.column,
+      file: join(base, icon.file),
+      specificity: "unique",
+      allowedParents: ALL_PARENT_KINDS,
+      allowRoot: true,
+    });
+  });
+}
+
 function cloudAgnosticEntries(used, collisionLog) {
   const groups = CLOUD_GROUPS.map(([type, name, relativeIcon, kind]) => {
     const file = join(ROOT, relativeIcon);
@@ -961,6 +984,7 @@ const entries = [
   ...scanGcp(usedTypes, collisionLog),
   ...gcpCuratedEntries(usedTypes, collisionLog),
   ...sapEntries(usedTypes),
+  ...resourcesEntries(usedTypes),
 ];
 
 const iconFiles = new Map();

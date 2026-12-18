@@ -1,13 +1,14 @@
 {
   "schemaVersion": 2,
   "generationVersion": "2026-08-20",
-  "count": 1743,
+  "count": 1798,
   "sources": [
     "aws",
     "azure",
     "gcp",
     "sap",
-    "cloud-agnostic"
+    "cloud-agnostic",
+    "resources"
   ],
   "entries": [
     {
@@ -68855,6 +68856,2568 @@
       "browsable": true
     },
     {
+      "type": "resources.airflow",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Airflow",
+      "serviceName": "Apache Airflow",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "airflow",
+        "Apache Airflow",
+        "resources.airflow",
+        "workflow"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-airflow-b4c0d3a9-5820df75",
+        "sourcePath": "assets/catalog/sources/resources/icons/airflow.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-airflow-b4c0d3a9-5820df75.svg",
+        "sha256": "b4c0d3a9daf65174328c72eaf7551d3bda90a33af87514d188c903475ec75c06",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/airflow.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-airflow-b4c0d3a9-5820df75.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.ansible",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Ansible",
+      "serviceName": "Ansible",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "Ansible",
+        "automation",
+        "resources.ansible"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-ansible-73fa56d4-beaa54c9",
+        "sourcePath": "assets/catalog/sources/resources/icons/ansible.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-ansible-73fa56d4-beaa54c9.svg",
+        "sha256": "73fa56d4cb2bc332de6159695a4cdd9eb45e0a5742bfc1c48faf92ed27115e90",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/ansible.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-ansible-73fa56d4-beaa54c9.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.argo",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Argo",
+      "serviceName": "Argo",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "Argo",
+        "argocd",
+        "gitops",
+        "resources.argo"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-argo-2a77f97f-d99dc26c",
+        "sourcePath": "assets/catalog/sources/resources/icons/argo.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-argo-2a77f97f-d99dc26c.svg",
+        "sha256": "2a77f97fd306c2d128657f7ece8f9406c519c41b203f4ee31e6bd549e3b34151",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/argo.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-argo-2a77f97f-d99dc26c.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.cassandra",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Cassandra",
+      "serviceName": "Apache Cassandra",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "Apache Cassandra",
+        "cassandra",
+        "resources.cassandra",
+        "wide column"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-cassandra-0961b677-bc421962",
+        "sourcePath": "assets/catalog/sources/resources/icons/cassandra.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-cassandra-0961b677-bc421962.svg",
+        "sha256": "0961b677f3b56d5275f7086ecd5cf53a0fa0fd183414d5f06658703007ac038e",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/cassandra.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-cassandra-0961b677-bc421962.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.ceph",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Ceph",
+      "serviceName": "Ceph",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "block storage",
+        "Ceph",
+        "object storage",
+        "resources.ceph"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-ceph-0577ee36-64c82686",
+        "sourcePath": "assets/catalog/sources/resources/icons/ceph.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-ceph-0577ee36-64c82686.svg",
+        "sha256": "0577ee361ec532d3ee9c847c74916ebadc2d249152c98687cab627f0ebad1a02",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/ceph.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-ceph-0577ee36-64c82686.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.cilium",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Cilium",
+      "serviceName": "Cilium",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "Cilium",
+        "cni",
+        "ebpf",
+        "resources.cilium"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-cilium-623b9b80-2fb8def0",
+        "sourcePath": "assets/catalog/sources/resources/icons/cilium.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-cilium-623b9b80-2fb8def0.svg",
+        "sha256": "623b9b80954fdd000bdf9c3d04e1c027fae2caff45cde8fa835b3b1c4b45140d",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/cilium.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-cilium-623b9b80-2fb8def0.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.clickhouse",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "ClickHouse",
+      "serviceName": "ClickHouse",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "analytics",
+        "ClickHouse",
+        "olap",
+        "resources.clickhouse"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-clickhouse-4f00ac39-de0c5990",
+        "sourcePath": "assets/catalog/sources/resources/icons/clickhouse.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-clickhouse-4f00ac39-de0c5990.svg",
+        "sha256": "4f00ac39626ceaf00478833036f670e1c5407d534a9b239ade17e76c92547b9a",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/clickhouse.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-clickhouse-4f00ac39-de0c5990.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.cockroachdb",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "CockroachDB",
+      "serviceName": "CockroachDB",
+      "categories": [
+        "Relational Databases"
+      ],
+      "category": "Relational Databases",
+      "aliases": [
+        "cockroach",
+        "CockroachDB",
+        "resources.cockroachdb",
+        "sql"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-cockroachdb-2c514e7d-e93c8e2a",
+        "sourcePath": "assets/catalog/sources/resources/icons/cockroachdb.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-cockroachdb-2c514e7d-e93c8e2a.svg",
+        "sha256": "2c514e7d840eb20f05d76bff6fce5428523b5a4f88156a3c3bdf0a9de6ff14da",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/cockroachdb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-cockroachdb-2c514e7d-e93c8e2a.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.consul",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "HashiCorp Consul",
+      "serviceName": "HashiCorp Consul",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "HashiCorp Consul",
+        "resources.consul",
+        "service discovery"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-hashicorp-consul-12529728-d8209453",
+        "sourcePath": "assets/catalog/sources/resources/icons/consul.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-hashicorp-consul-12529728-d8209453.svg",
+        "sha256": "125297283bd2e495a283cbe2dc35281599771d3f5bec7a6454e9d474dc897619",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/consul.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-hashicorp-consul-12529728-d8209453.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.couchbase",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Couchbase",
+      "serviceName": "Couchbase",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "Couchbase",
+        "document database",
+        "resources.couchbase"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-couchbase-64bbc188-393790ac",
+        "sourcePath": "assets/catalog/sources/resources/icons/couchbase.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-couchbase-64bbc188-393790ac.svg",
+        "sha256": "64bbc18846057f3f980138dc1fd6c5c07b9c0fc296db1aa8792780ea16f376f9",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/couchbase.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-couchbase-64bbc188-393790ac.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.docker",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Docker",
+      "serviceName": "Docker",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "container",
+        "Docker",
+        "resources.docker"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-docker-d1bd6adc-c2d19057",
+        "sourcePath": "assets/catalog/sources/resources/icons/docker.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-docker-d1bd6adc-c2d19057.svg",
+        "sha256": "d1bd6adcd492fa0322701adf18a4302920e2062709e7b279a508a2e294e648bd",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/docker.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-docker-d1bd6adc-c2d19057.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.elasticsearch",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Elasticsearch",
+      "serviceName": "Elasticsearch",
+      "categories": [
+        "Caching & Search"
+      ],
+      "category": "Caching & Search",
+      "aliases": [
+        "elastic",
+        "Elasticsearch",
+        "resources.elasticsearch",
+        "search"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-elasticsearch-3b641401-35f1934f",
+        "sourcePath": "assets/catalog/sources/resources/icons/elasticsearch.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-elasticsearch-3b641401-35f1934f.svg",
+        "sha256": "3b641401cf8d1e3b94fa5423b46014b5a55d284807115f8a17d0b4b5a603046b",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/elasticsearch.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-elasticsearch-3b641401-35f1934f.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.envoy",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Envoy Proxy",
+      "serviceName": "Envoy Proxy",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "envoy",
+        "Envoy Proxy",
+        "proxy",
+        "resources.envoy"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-envoy-proxy-acf0e20a-3b669ead",
+        "sourcePath": "assets/catalog/sources/resources/icons/envoy.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-envoy-proxy-acf0e20a-3b669ead.svg",
+        "sha256": "acf0e20a8c609f2401b43ca55da1a00011cfba7b7d6aff08f7abcaebf414bce1",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/envoy.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-envoy-proxy-acf0e20a-3b669ead.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.etcd",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "etcd",
+      "serviceName": "etcd",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "coordination",
+        "etcd",
+        "key value",
+        "resources.etcd"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-etcd-b2fdf682-ec36a54a",
+        "sourcePath": "assets/catalog/sources/resources/icons/etcd.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-etcd-b2fdf682-ec36a54a.svg",
+        "sha256": "b2fdf6828f2fb79a05f6d70ffa23b680f3586e8c35febe0ad32c863f3cbc1a80",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/etcd.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-etcd-b2fdf682-ec36a54a.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.flink",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Flink",
+      "serviceName": "Apache Flink",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "Apache Flink",
+        "flink",
+        "resources.flink",
+        "stream processing"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-flink-6d7388e3-479fd99b",
+        "sourcePath": "assets/catalog/sources/resources/icons/flink.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-flink-6d7388e3-479fd99b.svg",
+        "sha256": "6d7388e35297863fcf3f8e1ef99bfaa3ca7dcaea6c600b234590bf5e409e7e4a",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/flink.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-flink-6d7388e3-479fd99b.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.grafana",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Grafana",
+      "serviceName": "Grafana",
+      "categories": [
+        "Observability"
+      ],
+      "category": "Observability",
+      "aliases": [
+        "dashboards",
+        "Grafana",
+        "resources.grafana"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-grafana-bd25c827-bc99d7ea",
+        "sourcePath": "assets/catalog/sources/resources/icons/grafana.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-grafana-bd25c827-bc99d7ea.svg",
+        "sha256": "bd25c827bedabc49feae70f7c2d1b0f5918dde510c698e2741b88c5d658a5444",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/grafana.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-grafana-bd25c827-bc99d7ea.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "observability",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.hadoop",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Hadoop",
+      "serviceName": "Apache Hadoop",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "Apache Hadoop",
+        "hadoop",
+        "hdfs",
+        "resources.hadoop"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-hadoop-4a53c6bd-966a8c17",
+        "sourcePath": "assets/catalog/sources/resources/icons/hadoop.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-hadoop-4a53c6bd-966a8c17.svg",
+        "sha256": "4a53c6bd98a3158efab013147d895387776dcc092212be55f477fa276b2d5b77",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/hadoop.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-hadoop-4a53c6bd-966a8c17.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.haproxy",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "HAProxy",
+      "serviceName": "HAProxy",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "HAProxy",
+        "load balancer",
+        "resources.haproxy"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-haproxy-9833549b-f6e6474e",
+        "sourcePath": "assets/catalog/sources/resources/icons/haproxy.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-haproxy-9833549b-f6e6474e.svg",
+        "sha256": "9833549bf713e03be9a5b22162feba8708603b7f926207e98460a5dc515f6c22",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/haproxy.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-haproxy-9833549b-f6e6474e.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.helm",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Helm",
+      "serviceName": "Helm",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "chart",
+        "Helm",
+        "kubernetes",
+        "resources.helm"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-helm-d439cc3a-c05d677a",
+        "sourcePath": "assets/catalog/sources/resources/icons/helm.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-helm-d439cc3a-c05d677a.svg",
+        "sha256": "d439cc3a76deb8b7d69261a61f3a56812f4ea4f4c990c4ecba538af190201a2a",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/helm.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-helm-d439cc3a-c05d677a.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.hive",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Hive",
+      "serviceName": "Apache Hive",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "Apache Hive",
+        "hive",
+        "resources.hive"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-hive-43e5042d-58f5371e",
+        "sourcePath": "assets/catalog/sources/resources/icons/hive.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-hive-43e5042d-58f5371e.svg",
+        "sha256": "43e5042db350d6c37809d4f9eefb4b30a3b65a7447fca100058bbc86d826d90e",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/hive.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-hive-43e5042d-58f5371e.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.influxdb",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "InfluxDB",
+      "serviceName": "InfluxDB",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "InfluxDB",
+        "resources.influxdb",
+        "time series"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-influxdb-2bffb0f1-d718b97f",
+        "sourcePath": "assets/catalog/sources/resources/icons/influxdb.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-influxdb-2bffb0f1-d718b97f.svg",
+        "sha256": "2bffb0f164dbc6efa5142c16cd436741894efbdb557b54c946768c2dc425b14f",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/influxdb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-influxdb-2bffb0f1-d718b97f.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.istio",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Istio",
+      "serviceName": "Istio",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "Istio",
+        "resources.istio",
+        "service mesh"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-istio-2cb1b737-c86c37d2",
+        "sourcePath": "assets/catalog/sources/resources/icons/istio.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-istio-2cb1b737-c86c37d2.svg",
+        "sha256": "2cb1b73763d7d158d008be644d6d35864f109953d08ed5aaee94546107a98af8",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/istio.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-istio-2cb1b737-c86c37d2.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.jaeger",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Jaeger",
+      "serviceName": "Jaeger",
+      "categories": [
+        "Observability"
+      ],
+      "category": "Observability",
+      "aliases": [
+        "Jaeger",
+        "resources.jaeger",
+        "tracing"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-jaeger-d3e0aebf-0e8cee79",
+        "sourcePath": "assets/catalog/sources/resources/icons/jaeger.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-jaeger-d3e0aebf-0e8cee79.svg",
+        "sha256": "d3e0aebf14edca40c5fd5e73fbae3df8fde14bc237bd22c74d7c0d428bd20286",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/jaeger.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-jaeger-d3e0aebf-0e8cee79.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "observability",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.kafka",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Kafka",
+      "serviceName": "Apache Kafka",
+      "categories": [
+        "Messaging & Streaming"
+      ],
+      "category": "Messaging & Streaming",
+      "aliases": [
+        "Apache Kafka",
+        "event streaming",
+        "kafka",
+        "resources.kafka"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-kafka-bb43b470-11db97b4",
+        "sourcePath": "assets/catalog/sources/resources/icons/kafka.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-kafka-bb43b470-11db97b4.svg",
+        "sha256": "bb43b4707001e8ebc67a80d7af3a7919b96074017b57bd53a8b18e50a49f6044",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/kafka.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-kafka-bb43b470-11db97b4.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "queue",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.keycloak",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Keycloak",
+      "serviceName": "Keycloak",
+      "categories": [
+        "Identity & Secrets"
+      ],
+      "category": "Identity & Secrets",
+      "aliases": [
+        "identity",
+        "Keycloak",
+        "oidc",
+        "resources.keycloak",
+        "sso"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-keycloak-7353ab52-1d0e711e",
+        "sourcePath": "assets/catalog/sources/resources/icons/keycloak.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-keycloak-7353ab52-1d0e711e.svg",
+        "sha256": "7353ab5261ba7f679b852f4f0780c69056f0650e1085ee8023ac6e3907082d2b",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/keycloak.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-keycloak-7353ab52-1d0e711e.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "auth",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.kibana",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Kibana",
+      "serviceName": "Kibana",
+      "categories": [
+        "Observability"
+      ],
+      "category": "Observability",
+      "aliases": [
+        "dashboards",
+        "Kibana",
+        "logs",
+        "resources.kibana"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-kibana-321604ae-371b5698",
+        "sourcePath": "assets/catalog/sources/resources/icons/kibana.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-kibana-321604ae-371b5698.svg",
+        "sha256": "321604ae80ca26d8d67416d077196b4106e545210b2b7f75b9c4329bd1ac5101",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/kibana.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-kibana-321604ae-371b5698.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "observability",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.kong",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Kong",
+      "serviceName": "Kong",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "api gateway",
+        "Kong",
+        "resources.kong"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-kong-fae9cbde-f8511ad1",
+        "sourcePath": "assets/catalog/sources/resources/icons/kong.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-kong-fae9cbde-f8511ad1.svg",
+        "sha256": "fae9cbde5ee4696472055b35b473fe51adc6b794b2f151bc87a5d377e613208e",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/kong.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-kong-fae9cbde-f8511ad1.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.kubernetes",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Kubernetes",
+      "serviceName": "Kubernetes",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "cluster",
+        "k8s",
+        "Kubernetes",
+        "resources.kubernetes"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-kubernetes-3ab51e4e-bb67f260",
+        "sourcePath": "assets/catalog/sources/resources/icons/kubernetes.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-kubernetes-3ab51e4e-bb67f260.svg",
+        "sha256": "3ab51e4e5b623a20c252263d27e3370a946648dcf8b511165b57cd5039190cc1",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/kubernetes.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-kubernetes-3ab51e4e-bb67f260.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.linkerd",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Linkerd",
+      "serviceName": "Linkerd",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "Linkerd",
+        "resources.linkerd",
+        "service mesh"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-linkerd-4d12c895-53d6fe99",
+        "sourcePath": "assets/catalog/sources/resources/icons/linkerd.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-linkerd-4d12c895-53d6fe99.svg",
+        "sha256": "4d12c89549cc4c04bc1515ee2bf5d4b85b14d420e59611c4589bf98633fc69b3",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/linkerd.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-linkerd-4d12c895-53d6fe99.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.mariadb",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "MariaDB",
+      "serviceName": "MariaDB",
+      "categories": [
+        "Relational Databases"
+      ],
+      "category": "Relational Databases",
+      "aliases": [
+        "MariaDB",
+        "resources.mariadb",
+        "sql"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-mariadb-0efcc26f-f1247ef6",
+        "sourcePath": "assets/catalog/sources/resources/icons/mariadb.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-mariadb-0efcc26f-f1247ef6.svg",
+        "sha256": "0efcc26fe7519bcaeaff168fa227f2ce1c688e49441f300c5aab424d9d72c316",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/mariadb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-mariadb-0efcc26f-f1247ef6.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.meilisearch",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Meilisearch",
+      "serviceName": "Meilisearch",
+      "categories": [
+        "Caching & Search"
+      ],
+      "category": "Caching & Search",
+      "aliases": [
+        "Meilisearch",
+        "resources.meilisearch",
+        "search"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-meilisearch-86667d6e-626d5c6d",
+        "sourcePath": "assets/catalog/sources/resources/icons/meilisearch.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-meilisearch-86667d6e-626d5c6d.svg",
+        "sha256": "86667d6e94904e37796f3fc9016bb48b57106389e75f22a13d3b97c86e4b47cc",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/meilisearch.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-meilisearch-86667d6e-626d5c6d.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.minio",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "MinIO",
+      "serviceName": "MinIO",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "MinIO",
+        "object storage",
+        "resources.minio",
+        "s3"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-minio-63c01e7f-437956cd",
+        "sourcePath": "assets/catalog/sources/resources/icons/minio.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-minio-63c01e7f-437956cd.svg",
+        "sha256": "63c01e7f3db4d88b4bb5b7536e188906c1db2eb6a55c20d738b9c4a0accd6b0f",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/minio.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-minio-63c01e7f-437956cd.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.mongodb",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "MongoDB",
+      "serviceName": "MongoDB",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "document database",
+        "mongo",
+        "MongoDB",
+        "resources.mongodb"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-mongodb-8d4a6f48-2d67f761",
+        "sourcePath": "assets/catalog/sources/resources/icons/mongodb.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-mongodb-8d4a6f48-2d67f761.svg",
+        "sha256": "8d4a6f489c6c6d566f3271087a6250eface33bfc2404813563333cb0e6ea5db8",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/mongodb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-mongodb-8d4a6f48-2d67f761.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.mosquitto",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Eclipse Mosquitto",
+      "serviceName": "Eclipse Mosquitto",
+      "categories": [
+        "Messaging & Streaming"
+      ],
+      "category": "Messaging & Streaming",
+      "aliases": [
+        "Eclipse Mosquitto",
+        "mqtt",
+        "resources.mosquitto"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-eclipse-mosquitto-2fa458c6-7e62351f",
+        "sourcePath": "assets/catalog/sources/resources/icons/mosquitto.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-eclipse-mosquitto-2fa458c6-7e62351f.svg",
+        "sha256": "2fa458c64cb96a335ff453fcabb710ef35ada469abb705b87b57209bfc50fc88",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/mosquitto.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-eclipse-mosquitto-2fa458c6-7e62351f.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "queue",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.mysql",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "MySQL",
+      "serviceName": "MySQL",
+      "categories": [
+        "Relational Databases"
+      ],
+      "category": "Relational Databases",
+      "aliases": [
+        "MySQL",
+        "resources.mysql",
+        "sql"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-mysql-e5b67b80-b449a056",
+        "sourcePath": "assets/catalog/sources/resources/icons/mysql.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-mysql-e5b67b80-b449a056.svg",
+        "sha256": "e5b67b80d5743028eb2d9b2c3628886106b6abd0c758dfad961618ece5ed9cbd",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/mysql.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-mysql-e5b67b80-b449a056.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.neo4j",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Neo4j",
+      "serviceName": "Neo4j",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "graph database",
+        "Neo4j",
+        "resources.neo4j"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-neo4j-e1d95374-0cdb8c5c",
+        "sourcePath": "assets/catalog/sources/resources/icons/neo4j.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-neo4j-e1d95374-0cdb8c5c.svg",
+        "sha256": "e1d95374ca1d4ee07b3ee36585512f59849df78b366c4b0a5d80cb9cc8b9f9b7",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/neo4j.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-neo4j-e1d95374-0cdb8c5c.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.nginx",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "NGINX",
+      "serviceName": "NGINX",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "NGINX",
+        "resources.nginx",
+        "reverse proxy",
+        "web server"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-nginx-91aa95c7-93d181b9",
+        "sourcePath": "assets/catalog/sources/resources/icons/nginx.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-nginx-91aa95c7-93d181b9.svg",
+        "sha256": "91aa95c76c73ade66d22861f30574e4f524f016b9a5c806de8cc8478a50b6b9e",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/nginx.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-nginx-91aa95c7-93d181b9.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.nomad",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "HashiCorp Nomad",
+      "serviceName": "HashiCorp Nomad",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "HashiCorp Nomad",
+        "resources.nomad",
+        "scheduler"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-hashicorp-nomad-5d2d97e8-fcd4970d",
+        "sourcePath": "assets/catalog/sources/resources/icons/nomad.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-hashicorp-nomad-5d2d97e8-fcd4970d.svg",
+        "sha256": "5d2d97e864a62f82ed16b47c0a76769ebd5923ef49859276b4b747eec4ee87e8",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/nomad.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-hashicorp-nomad-5d2d97e8-fcd4970d.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.opensearch",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "OpenSearch",
+      "serviceName": "OpenSearch",
+      "categories": [
+        "Caching & Search"
+      ],
+      "category": "Caching & Search",
+      "aliases": [
+        "OpenSearch",
+        "resources.opensearch",
+        "search"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-opensearch-395766c3-a50f7773",
+        "sourcePath": "assets/catalog/sources/resources/icons/opensearch.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-opensearch-395766c3-a50f7773.svg",
+        "sha256": "395766c3cf6ef24fcf1ebdca11e9a1219e96b7344e98c8e3c3abb5078bb570ff",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/opensearch.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-opensearch-395766c3-a50f7773.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.opentelemetry",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "OpenTelemetry",
+      "serviceName": "OpenTelemetry",
+      "categories": [
+        "Observability"
+      ],
+      "category": "Observability",
+      "aliases": [
+        "OpenTelemetry",
+        "otel",
+        "resources.opentelemetry",
+        "tracing"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-opentelemetry-2db9ab76-9483a0b2",
+        "sourcePath": "assets/catalog/sources/resources/icons/opentelemetry.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-opentelemetry-2db9ab76-9483a0b2.svg",
+        "sha256": "2db9ab763037340423bf5042fee6841294b27aae78c7daa499b78af8123d8f5f",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/opentelemetry.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-opentelemetry-2db9ab76-9483a0b2.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "observability",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.podman",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Podman",
+      "serviceName": "Podman",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "container",
+        "Podman",
+        "resources.podman"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-podman-7e4149a4-44219816",
+        "sourcePath": "assets/catalog/sources/resources/icons/podman.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-podman-7e4149a4-44219816.svg",
+        "sha256": "7e4149a406f3395ddea989f17fac22619117659f3b2416478fcff5783a28fa76",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/podman.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-podman-7e4149a4-44219816.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.postgresql",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "PostgreSQL",
+      "serviceName": "PostgreSQL",
+      "categories": [
+        "Relational Databases"
+      ],
+      "category": "Relational Databases",
+      "aliases": [
+        "pg",
+        "postgres",
+        "PostgreSQL",
+        "resources.postgresql"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-postgresql-db84314b-4fe3650c",
+        "sourcePath": "assets/catalog/sources/resources/icons/postgresql.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-postgresql-db84314b-4fe3650c.svg",
+        "sha256": "db84314b15e80088253239ba59f4fa6dd269bf51bd8328035b897dd90c611f74",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/postgresql.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-postgresql-db84314b-4fe3650c.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.prometheus",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Prometheus",
+      "serviceName": "Prometheus",
+      "categories": [
+        "Observability"
+      ],
+      "category": "Observability",
+      "aliases": [
+        "metrics",
+        "monitoring",
+        "Prometheus",
+        "resources.prometheus"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-prometheus-e849a6e5-7563fb5e",
+        "sourcePath": "assets/catalog/sources/resources/icons/prometheus.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-prometheus-e849a6e5-7563fb5e.svg",
+        "sha256": "e849a6e5e4fe5bea3d54836554b08ac5987ac3b6b065d1ab75d7dfda7384be8c",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/prometheus.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-prometheus-e849a6e5-7563fb5e.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "observability",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.pulsar",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Pulsar",
+      "serviceName": "Apache Pulsar",
+      "categories": [
+        "Messaging & Streaming"
+      ],
+      "category": "Messaging & Streaming",
+      "aliases": [
+        "Apache Pulsar",
+        "pulsar",
+        "resources.pulsar"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-pulsar-3ca11767-b927e6c9",
+        "sourcePath": "assets/catalog/sources/resources/icons/pulsar.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-pulsar-3ca11767-b927e6c9.svg",
+        "sha256": "3ca11767af120fb0b93f4e854961cd950bc271598bf9d19047c05fb6d68b8f34",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/pulsar.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-pulsar-3ca11767-b927e6c9.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "queue",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.rabbitmq",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "RabbitMQ",
+      "serviceName": "RabbitMQ",
+      "categories": [
+        "Messaging & Streaming"
+      ],
+      "category": "Messaging & Streaming",
+      "aliases": [
+        "amqp",
+        "message broker",
+        "RabbitMQ",
+        "resources.rabbitmq"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-rabbitmq-c35e9199-ae5a766e",
+        "sourcePath": "assets/catalog/sources/resources/icons/rabbitmq.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-rabbitmq-c35e9199-ae5a766e.svg",
+        "sha256": "c35e9199a493f1a51e48d197d9e1e4c0d64c968b1aac6e65d6c27ae13ae2217f",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/rabbitmq.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-rabbitmq-c35e9199-ae5a766e.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "queue",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.rancher",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Rancher",
+      "serviceName": "Rancher",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "kubernetes",
+        "Rancher",
+        "resources.rancher"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-rancher-3961e7ec-68164704",
+        "sourcePath": "assets/catalog/sources/resources/icons/rancher.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-rancher-3961e7ec-68164704.svg",
+        "sha256": "3961e7ecd26c2fa1fdd4c125eb6b810865fbdc307a137a491bf3cd724bcb1e4f",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/rancher.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-rancher-3961e7ec-68164704.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.redis",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Redis",
+      "serviceName": "Redis",
+      "categories": [
+        "Caching & Search"
+      ],
+      "category": "Caching & Search",
+      "aliases": [
+        "cache",
+        "key value",
+        "Redis",
+        "resources.redis"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-redis-79f7a61d-11cd5faf",
+        "sourcePath": "assets/catalog/sources/resources/icons/redis.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-redis-79f7a61d-11cd5faf.svg",
+        "sha256": "79f7a61d5dab7d9b30d7a000400a628f00a3b02f3ca1d0ad6d113d47992cc03b",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/redis.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-redis-79f7a61d-11cd5faf.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.scylladb",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "ScyllaDB",
+      "serviceName": "ScyllaDB",
+      "categories": [
+        "NoSQL & Analytics Databases"
+      ],
+      "category": "NoSQL & Analytics Databases",
+      "aliases": [
+        "resources.scylladb",
+        "scylla",
+        "ScyllaDB",
+        "wide column"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-scylladb-85370aed-b9d79e10",
+        "sourcePath": "assets/catalog/sources/resources/icons/scylladb.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-scylladb-85370aed-b9d79e10.svg",
+        "sha256": "85370aed60bb8c5d5c4e26cd46286aa59896160777f4952ef91f3384d8dfec93",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/scylladb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-scylladb-85370aed-b9d79e10.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.solr",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Solr",
+      "serviceName": "Apache Solr",
+      "categories": [
+        "Caching & Search"
+      ],
+      "category": "Caching & Search",
+      "aliases": [
+        "Apache Solr",
+        "resources.solr",
+        "search",
+        "solr"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-solr-7d8de121-35a5b991",
+        "sourcePath": "assets/catalog/sources/resources/icons/solr.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-solr-7d8de121-35a5b991.svg",
+        "sha256": "7d8de12149777104e0124effbe3212e76f2b330af6ebe81ab825b492a236a8a3",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/solr.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-solr-7d8de121-35a5b991.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.spark",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Apache Spark",
+      "serviceName": "Apache Spark",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "Apache Spark",
+        "resources.spark",
+        "spark"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-apache-spark-465d0b83-5eb60d1f",
+        "sourcePath": "assets/catalog/sources/resources/icons/spark.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-apache-spark-465d0b83-5eb60d1f.svg",
+        "sha256": "465d0b837f2dd943c1b5527b0d64688f65636735e8cae08f997c37a8c861a4c7",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/spark.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-spark-465d0b83-5eb60d1f.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.sqlite",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "SQLite",
+      "serviceName": "SQLite",
+      "categories": [
+        "Relational Databases"
+      ],
+      "category": "Relational Databases",
+      "aliases": [
+        "embedded",
+        "resources.sqlite",
+        "sql",
+        "SQLite"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-sqlite-310a5263-392387e1",
+        "sourcePath": "assets/catalog/sources/resources/icons/sqlite.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-sqlite-310a5263-392387e1.svg",
+        "sha256": "310a526342208443eaea211e8957b3b07032ab9f9bd73b1c746d1ec587ea61ec",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/sqlite.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-sqlite-310a5263-392387e1.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "data",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.terraform",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Terraform",
+      "serviceName": "Terraform",
+      "categories": [
+        "Orchestration & Infrastructure"
+      ],
+      "category": "Orchestration & Infrastructure",
+      "aliases": [
+        "iac",
+        "infrastructure as code",
+        "resources.terraform",
+        "Terraform"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-terraform-9d3cb2d8-5228ab2b",
+        "sourcePath": "assets/catalog/sources/resources/icons/terraform.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-terraform-9d3cb2d8-5228ab2b.svg",
+        "sha256": "9d3cb2d8369a8a8226da4f29779217e10e2740d08a27f491a1891f4d6037e377",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/terraform.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-terraform-9d3cb2d8-5228ab2b.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.traefik",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Traefik Proxy",
+      "serviceName": "Traefik Proxy",
+      "categories": [
+        "Gateways & Service Mesh"
+      ],
+      "category": "Gateways & Service Mesh",
+      "aliases": [
+        "ingress",
+        "resources.traefik",
+        "traefik",
+        "Traefik Proxy"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-traefik-proxy-c3eb0174-78321fbd",
+        "sourcePath": "assets/catalog/sources/resources/icons/traefik.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-traefik-proxy-c3eb0174-78321fbd.svg",
+        "sha256": "c3eb017488bd64fd82d9d1a4d60a36b5bb55c9b52a906d3830fa0b62e6706ccc",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/traefik.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-traefik-proxy-c3eb0174-78321fbd.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "ingress",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.trino",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "Trino",
+      "serviceName": "Trino",
+      "categories": [
+        "Data Processing & Storage"
+      ],
+      "category": "Data Processing & Storage",
+      "aliases": [
+        "presto",
+        "resources.trino",
+        "sql engine",
+        "Trino"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-trino-2c78dbad-4404011b",
+        "sourcePath": "assets/catalog/sources/resources/icons/trino.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-trino-2c78dbad-4404011b.svg",
+        "sha256": "2c78dbade9a61c4c1aae163082ed4cb552c5684b7b3dc38b4a2306b8d9410579",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/trino.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-trino-2c78dbad-4404011b.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "compute",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
+      "type": "resources.vault",
+      "provider": "resources",
+      "assetKind": "resource",
+      "name": "HashiCorp Vault",
+      "serviceName": "HashiCorp Vault",
+      "categories": [
+        "Identity & Secrets"
+      ],
+      "category": "Identity & Secrets",
+      "aliases": [
+        "HashiCorp Vault",
+        "resources.vault",
+        "secrets"
+      ],
+      "icon": {
+        "sourceId": "resources-resource-hashicorp-vault-05dc97dc-4ccd359b",
+        "sourcePath": "assets/catalog/sources/resources/icons/vault.svg",
+        "browserPath": "catalog-icons/resources/resources-resource-hashicorp-vault-05dc97dc-4ccd359b.svg",
+        "sha256": "05dc97dc8db733666aacec0af20682e9ec16abfe9998f6c9a9d189c6c29a0f10",
+        "specificity": "unique"
+      },
+      "iconPath": "assets/catalog/sources/resources/icons/vault.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-hashicorp-vault-05dc97dc-4ccd359b.svg",
+      "specificity": "unique",
+      "allowedParents": [
+        "logical",
+        "region",
+        "account",
+        "cloud",
+        "subnet-public",
+        "subnet-private",
+        "subnet",
+        "az",
+        "vpc",
+        "auto-scaling",
+        "ec2-instance",
+        "elastic-beanstalk",
+        "spot-fleet",
+        "step-functions"
+      ],
+      "allowRoot": true,
+      "column": "auth",
+      "sizeTier": "primary",
+      "browsable": true
+    },
+    {
       "type": "sap.abap-environment",
       "provider": "sap",
       "assetKind": "resource",
@@ -89986,6 +92549,391 @@
       "sourcePath": "assets/catalog/sources/gcp/Unique Icons/Vertex AI/SVG/VertexAI-512-color.svg",
       "browserPath": "catalog-icons/gcp/gcp-resource-vertex-ai-17922247-50120197.svg",
       "sha256": "17922247f3110026fd637c531d0604c67a00c9a58a6e152030f2242b9fd48a8e",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-ansible-73fa56d4-beaa54c9",
+      "sourcePath": "assets/catalog/sources/resources/icons/ansible.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-ansible-73fa56d4-beaa54c9.svg",
+      "sha256": "73fa56d4cb2bc332de6159695a4cdd9eb45e0a5742bfc1c48faf92ed27115e90",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-airflow-b4c0d3a9-5820df75",
+      "sourcePath": "assets/catalog/sources/resources/icons/airflow.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-airflow-b4c0d3a9-5820df75.svg",
+      "sha256": "b4c0d3a9daf65174328c72eaf7551d3bda90a33af87514d188c903475ec75c06",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-cassandra-0961b677-bc421962",
+      "sourcePath": "assets/catalog/sources/resources/icons/cassandra.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-cassandra-0961b677-bc421962.svg",
+      "sha256": "0961b677f3b56d5275f7086ecd5cf53a0fa0fd183414d5f06658703007ac038e",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-flink-6d7388e3-479fd99b",
+      "sourcePath": "assets/catalog/sources/resources/icons/flink.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-flink-6d7388e3-479fd99b.svg",
+      "sha256": "6d7388e35297863fcf3f8e1ef99bfaa3ca7dcaea6c600b234590bf5e409e7e4a",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-hadoop-4a53c6bd-966a8c17",
+      "sourcePath": "assets/catalog/sources/resources/icons/hadoop.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-hadoop-4a53c6bd-966a8c17.svg",
+      "sha256": "4a53c6bd98a3158efab013147d895387776dcc092212be55f477fa276b2d5b77",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-hive-43e5042d-58f5371e",
+      "sourcePath": "assets/catalog/sources/resources/icons/hive.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-hive-43e5042d-58f5371e.svg",
+      "sha256": "43e5042db350d6c37809d4f9eefb4b30a3b65a7447fca100058bbc86d826d90e",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-kafka-bb43b470-11db97b4",
+      "sourcePath": "assets/catalog/sources/resources/icons/kafka.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-kafka-bb43b470-11db97b4.svg",
+      "sha256": "bb43b4707001e8ebc67a80d7af3a7919b96074017b57bd53a8b18e50a49f6044",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-pulsar-3ca11767-b927e6c9",
+      "sourcePath": "assets/catalog/sources/resources/icons/pulsar.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-pulsar-3ca11767-b927e6c9.svg",
+      "sha256": "3ca11767af120fb0b93f4e854961cd950bc271598bf9d19047c05fb6d68b8f34",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-solr-7d8de121-35a5b991",
+      "sourcePath": "assets/catalog/sources/resources/icons/solr.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-solr-7d8de121-35a5b991.svg",
+      "sha256": "7d8de12149777104e0124effbe3212e76f2b330af6ebe81ab825b492a236a8a3",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-apache-spark-465d0b83-5eb60d1f",
+      "sourcePath": "assets/catalog/sources/resources/icons/spark.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-apache-spark-465d0b83-5eb60d1f.svg",
+      "sha256": "465d0b837f2dd943c1b5527b0d64688f65636735e8cae08f997c37a8c861a4c7",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-argo-2a77f97f-d99dc26c",
+      "sourcePath": "assets/catalog/sources/resources/icons/argo.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-argo-2a77f97f-d99dc26c.svg",
+      "sha256": "2a77f97fd306c2d128657f7ece8f9406c519c41b203f4ee31e6bd549e3b34151",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-ceph-0577ee36-64c82686",
+      "sourcePath": "assets/catalog/sources/resources/icons/ceph.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-ceph-0577ee36-64c82686.svg",
+      "sha256": "0577ee361ec532d3ee9c847c74916ebadc2d249152c98687cab627f0ebad1a02",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-cilium-623b9b80-2fb8def0",
+      "sourcePath": "assets/catalog/sources/resources/icons/cilium.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-cilium-623b9b80-2fb8def0.svg",
+      "sha256": "623b9b80954fdd000bdf9c3d04e1c027fae2caff45cde8fa835b3b1c4b45140d",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-clickhouse-4f00ac39-de0c5990",
+      "sourcePath": "assets/catalog/sources/resources/icons/clickhouse.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-clickhouse-4f00ac39-de0c5990.svg",
+      "sha256": "4f00ac39626ceaf00478833036f670e1c5407d534a9b239ade17e76c92547b9a",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-cockroachdb-2c514e7d-e93c8e2a",
+      "sourcePath": "assets/catalog/sources/resources/icons/cockroachdb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-cockroachdb-2c514e7d-e93c8e2a.svg",
+      "sha256": "2c514e7d840eb20f05d76bff6fce5428523b5a4f88156a3c3bdf0a9de6ff14da",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-couchbase-64bbc188-393790ac",
+      "sourcePath": "assets/catalog/sources/resources/icons/couchbase.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-couchbase-64bbc188-393790ac.svg",
+      "sha256": "64bbc18846057f3f980138dc1fd6c5c07b9c0fc296db1aa8792780ea16f376f9",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-docker-d1bd6adc-c2d19057",
+      "sourcePath": "assets/catalog/sources/resources/icons/docker.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-docker-d1bd6adc-c2d19057.svg",
+      "sha256": "d1bd6adcd492fa0322701adf18a4302920e2062709e7b279a508a2e294e648bd",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-eclipse-mosquitto-2fa458c6-7e62351f",
+      "sourcePath": "assets/catalog/sources/resources/icons/mosquitto.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-eclipse-mosquitto-2fa458c6-7e62351f.svg",
+      "sha256": "2fa458c64cb96a335ff453fcabb710ef35ada469abb705b87b57209bfc50fc88",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-elasticsearch-3b641401-35f1934f",
+      "sourcePath": "assets/catalog/sources/resources/icons/elasticsearch.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-elasticsearch-3b641401-35f1934f.svg",
+      "sha256": "3b641401cf8d1e3b94fa5423b46014b5a55d284807115f8a17d0b4b5a603046b",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-envoy-proxy-acf0e20a-3b669ead",
+      "sourcePath": "assets/catalog/sources/resources/icons/envoy.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-envoy-proxy-acf0e20a-3b669ead.svg",
+      "sha256": "acf0e20a8c609f2401b43ca55da1a00011cfba7b7d6aff08f7abcaebf414bce1",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-etcd-b2fdf682-ec36a54a",
+      "sourcePath": "assets/catalog/sources/resources/icons/etcd.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-etcd-b2fdf682-ec36a54a.svg",
+      "sha256": "b2fdf6828f2fb79a05f6d70ffa23b680f3586e8c35febe0ad32c863f3cbc1a80",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-grafana-bd25c827-bc99d7ea",
+      "sourcePath": "assets/catalog/sources/resources/icons/grafana.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-grafana-bd25c827-bc99d7ea.svg",
+      "sha256": "bd25c827bedabc49feae70f7c2d1b0f5918dde510c698e2741b88c5d658a5444",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-haproxy-9833549b-f6e6474e",
+      "sourcePath": "assets/catalog/sources/resources/icons/haproxy.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-haproxy-9833549b-f6e6474e.svg",
+      "sha256": "9833549bf713e03be9a5b22162feba8708603b7f926207e98460a5dc515f6c22",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-hashicorp-consul-12529728-d8209453",
+      "sourcePath": "assets/catalog/sources/resources/icons/consul.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-hashicorp-consul-12529728-d8209453.svg",
+      "sha256": "125297283bd2e495a283cbe2dc35281599771d3f5bec7a6454e9d474dc897619",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-hashicorp-nomad-5d2d97e8-fcd4970d",
+      "sourcePath": "assets/catalog/sources/resources/icons/nomad.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-hashicorp-nomad-5d2d97e8-fcd4970d.svg",
+      "sha256": "5d2d97e864a62f82ed16b47c0a76769ebd5923ef49859276b4b747eec4ee87e8",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-hashicorp-vault-05dc97dc-4ccd359b",
+      "sourcePath": "assets/catalog/sources/resources/icons/vault.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-hashicorp-vault-05dc97dc-4ccd359b.svg",
+      "sha256": "05dc97dc8db733666aacec0af20682e9ec16abfe9998f6c9a9d189c6c29a0f10",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-helm-d439cc3a-c05d677a",
+      "sourcePath": "assets/catalog/sources/resources/icons/helm.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-helm-d439cc3a-c05d677a.svg",
+      "sha256": "d439cc3a76deb8b7d69261a61f3a56812f4ea4f4c990c4ecba538af190201a2a",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-influxdb-2bffb0f1-d718b97f",
+      "sourcePath": "assets/catalog/sources/resources/icons/influxdb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-influxdb-2bffb0f1-d718b97f.svg",
+      "sha256": "2bffb0f164dbc6efa5142c16cd436741894efbdb557b54c946768c2dc425b14f",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-istio-2cb1b737-c86c37d2",
+      "sourcePath": "assets/catalog/sources/resources/icons/istio.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-istio-2cb1b737-c86c37d2.svg",
+      "sha256": "2cb1b73763d7d158d008be644d6d35864f109953d08ed5aaee94546107a98af8",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-jaeger-d3e0aebf-0e8cee79",
+      "sourcePath": "assets/catalog/sources/resources/icons/jaeger.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-jaeger-d3e0aebf-0e8cee79.svg",
+      "sha256": "d3e0aebf14edca40c5fd5e73fbae3df8fde14bc237bd22c74d7c0d428bd20286",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-keycloak-7353ab52-1d0e711e",
+      "sourcePath": "assets/catalog/sources/resources/icons/keycloak.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-keycloak-7353ab52-1d0e711e.svg",
+      "sha256": "7353ab5261ba7f679b852f4f0780c69056f0650e1085ee8023ac6e3907082d2b",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-kibana-321604ae-371b5698",
+      "sourcePath": "assets/catalog/sources/resources/icons/kibana.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-kibana-321604ae-371b5698.svg",
+      "sha256": "321604ae80ca26d8d67416d077196b4106e545210b2b7f75b9c4329bd1ac5101",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-kong-fae9cbde-f8511ad1",
+      "sourcePath": "assets/catalog/sources/resources/icons/kong.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-kong-fae9cbde-f8511ad1.svg",
+      "sha256": "fae9cbde5ee4696472055b35b473fe51adc6b794b2f151bc87a5d377e613208e",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-kubernetes-3ab51e4e-bb67f260",
+      "sourcePath": "assets/catalog/sources/resources/icons/kubernetes.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-kubernetes-3ab51e4e-bb67f260.svg",
+      "sha256": "3ab51e4e5b623a20c252263d27e3370a946648dcf8b511165b57cd5039190cc1",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-linkerd-4d12c895-53d6fe99",
+      "sourcePath": "assets/catalog/sources/resources/icons/linkerd.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-linkerd-4d12c895-53d6fe99.svg",
+      "sha256": "4d12c89549cc4c04bc1515ee2bf5d4b85b14d420e59611c4589bf98633fc69b3",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-mariadb-0efcc26f-f1247ef6",
+      "sourcePath": "assets/catalog/sources/resources/icons/mariadb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-mariadb-0efcc26f-f1247ef6.svg",
+      "sha256": "0efcc26fe7519bcaeaff168fa227f2ce1c688e49441f300c5aab424d9d72c316",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-meilisearch-86667d6e-626d5c6d",
+      "sourcePath": "assets/catalog/sources/resources/icons/meilisearch.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-meilisearch-86667d6e-626d5c6d.svg",
+      "sha256": "86667d6e94904e37796f3fc9016bb48b57106389e75f22a13d3b97c86e4b47cc",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-minio-63c01e7f-437956cd",
+      "sourcePath": "assets/catalog/sources/resources/icons/minio.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-minio-63c01e7f-437956cd.svg",
+      "sha256": "63c01e7f3db4d88b4bb5b7536e188906c1db2eb6a55c20d738b9c4a0accd6b0f",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-mongodb-8d4a6f48-2d67f761",
+      "sourcePath": "assets/catalog/sources/resources/icons/mongodb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-mongodb-8d4a6f48-2d67f761.svg",
+      "sha256": "8d4a6f489c6c6d566f3271087a6250eface33bfc2404813563333cb0e6ea5db8",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-mysql-e5b67b80-b449a056",
+      "sourcePath": "assets/catalog/sources/resources/icons/mysql.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-mysql-e5b67b80-b449a056.svg",
+      "sha256": "e5b67b80d5743028eb2d9b2c3628886106b6abd0c758dfad961618ece5ed9cbd",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-neo4j-e1d95374-0cdb8c5c",
+      "sourcePath": "assets/catalog/sources/resources/icons/neo4j.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-neo4j-e1d95374-0cdb8c5c.svg",
+      "sha256": "e1d95374ca1d4ee07b3ee36585512f59849df78b366c4b0a5d80cb9cc8b9f9b7",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-nginx-91aa95c7-93d181b9",
+      "sourcePath": "assets/catalog/sources/resources/icons/nginx.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-nginx-91aa95c7-93d181b9.svg",
+      "sha256": "91aa95c76c73ade66d22861f30574e4f524f016b9a5c806de8cc8478a50b6b9e",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-opensearch-395766c3-a50f7773",
+      "sourcePath": "assets/catalog/sources/resources/icons/opensearch.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-opensearch-395766c3-a50f7773.svg",
+      "sha256": "395766c3cf6ef24fcf1ebdca11e9a1219e96b7344e98c8e3c3abb5078bb570ff",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-opentelemetry-2db9ab76-9483a0b2",
+      "sourcePath": "assets/catalog/sources/resources/icons/opentelemetry.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-opentelemetry-2db9ab76-9483a0b2.svg",
+      "sha256": "2db9ab763037340423bf5042fee6841294b27aae78c7daa499b78af8123d8f5f",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-podman-7e4149a4-44219816",
+      "sourcePath": "assets/catalog/sources/resources/icons/podman.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-podman-7e4149a4-44219816.svg",
+      "sha256": "7e4149a406f3395ddea989f17fac22619117659f3b2416478fcff5783a28fa76",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-postgresql-db84314b-4fe3650c",
+      "sourcePath": "assets/catalog/sources/resources/icons/postgresql.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-postgresql-db84314b-4fe3650c.svg",
+      "sha256": "db84314b15e80088253239ba59f4fa6dd269bf51bd8328035b897dd90c611f74",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-prometheus-e849a6e5-7563fb5e",
+      "sourcePath": "assets/catalog/sources/resources/icons/prometheus.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-prometheus-e849a6e5-7563fb5e.svg",
+      "sha256": "e849a6e5e4fe5bea3d54836554b08ac5987ac3b6b065d1ab75d7dfda7384be8c",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-rabbitmq-c35e9199-ae5a766e",
+      "sourcePath": "assets/catalog/sources/resources/icons/rabbitmq.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-rabbitmq-c35e9199-ae5a766e.svg",
+      "sha256": "c35e9199a493f1a51e48d197d9e1e4c0d64c968b1aac6e65d6c27ae13ae2217f",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-rancher-3961e7ec-68164704",
+      "sourcePath": "assets/catalog/sources/resources/icons/rancher.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-rancher-3961e7ec-68164704.svg",
+      "sha256": "3961e7ecd26c2fa1fdd4c125eb6b810865fbdc307a137a491bf3cd724bcb1e4f",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-redis-79f7a61d-11cd5faf",
+      "sourcePath": "assets/catalog/sources/resources/icons/redis.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-redis-79f7a61d-11cd5faf.svg",
+      "sha256": "79f7a61d5dab7d9b30d7a000400a628f00a3b02f3ca1d0ad6d113d47992cc03b",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-scylladb-85370aed-b9d79e10",
+      "sourcePath": "assets/catalog/sources/resources/icons/scylladb.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-scylladb-85370aed-b9d79e10.svg",
+      "sha256": "85370aed60bb8c5d5c4e26cd46286aa59896160777f4952ef91f3384d8dfec93",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-sqlite-310a5263-392387e1",
+      "sourcePath": "assets/catalog/sources/resources/icons/sqlite.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-sqlite-310a5263-392387e1.svg",
+      "sha256": "310a526342208443eaea211e8957b3b07032ab9f9bd73b1c746d1ec587ea61ec",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-terraform-9d3cb2d8-5228ab2b",
+      "sourcePath": "assets/catalog/sources/resources/icons/terraform.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-terraform-9d3cb2d8-5228ab2b.svg",
+      "sha256": "9d3cb2d8369a8a8226da4f29779217e10e2740d08a27f491a1891f4d6037e377",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-traefik-proxy-c3eb0174-78321fbd",
+      "sourcePath": "assets/catalog/sources/resources/icons/traefik.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-traefik-proxy-c3eb0174-78321fbd.svg",
+      "sha256": "c3eb017488bd64fd82d9d1a4d60a36b5bb55c9b52a906d3830fa0b62e6706ccc",
+      "specificity": "unique"
+    },
+    {
+      "sourceId": "resources-resource-trino-2c78dbad-4404011b",
+      "sourcePath": "assets/catalog/sources/resources/icons/trino.svg",
+      "browserPath": "catalog-icons/resources/resources-resource-trino-2c78dbad-4404011b.svg",
+      "sha256": "2c78dbade9a61c4c1aae163082ed4cb552c5684b7b3dc38b4a2306b8d9410579",
       "specificity": "unique"
     },
     {

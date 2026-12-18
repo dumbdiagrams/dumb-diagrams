@@ -129,6 +129,13 @@ const SOURCE_ICON_LIBRARIES = [
     excluded: new Set(),
   },
   {
+    provider: "resources",
+    root: "assets/catalog/sources/resources",
+    include: () => true,
+    kinds: ["resource"],
+    excluded: new Set(),
+  },
+  {
     provider: "cloud-agnostic",
     root: "assets/catalog/sources/cloud-agnostic",
     include: () => true,
@@ -288,7 +295,9 @@ async function check() {
           ? "local source tree"
           : source.sha256 === "pinned-git-commit"
             ? "pinned git commit; refresh with scripts/import-sap-icons.mjs"
-            : "locked; download only during icons:update"
+            : source.provider === "resources"
+              ? "pinned npm tarball; refresh with scripts/import-resource-icons.mjs"
+              : "locked; download only during icons:update"
       }`,
     );
   }
@@ -302,6 +311,10 @@ async function update(name, acceptTerms) {
   const source = sourceFor(name);
   if (name === "sap")
     throw new Error(`sap is vendored from git: node scripts/import-sap-icons.mjs <checkout of ${source.sourcePage}>`);
+  if (name === "resources")
+    throw new Error(
+      "resources is vendored from an npm tarball: node scripts/import-resource-icons.mjs <simple-icons.tgz>",
+    );
   if (!source.archiveUrl)
     throw new Error(`${name} has no archive URL; update its pinned source through the reviewed local workflow`);
   const temp = mkdtempSync(join(tmpdir(), "dumb-diagrams-icons-"));

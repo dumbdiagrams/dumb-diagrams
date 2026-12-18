@@ -2,7 +2,14 @@ import type { CatalogRule } from "../core/index.js";
 import { loadRuntimeManifest } from "./generated/runtime-manifest.js";
 import { rankAssets } from "./search.js";
 
-export type UserCloudProvider = "aws" | "azure" | "gcp" | "sap" | "cloud-agnostic";
+export type UserCloudProvider = "aws" | "azure" | "gcp" | "sap" | "cloud-agnostic" | "resources";
+
+/** Providers whose items fit any diagram and never lock it to one cloud. */
+export function isPortableProvider(
+  provider: UserCloudProvider | undefined,
+): provider is "cloud-agnostic" | "resources" {
+  return provider === "cloud-agnostic" || provider === "resources";
+}
 export type CatalogProviderFilter = UserCloudProvider | "all";
 export type AssetKind = "resource" | "group" | "service" | "category";
 export type IconSpecificity = "unique" | "shared-category" | "semantic-neutral";
@@ -169,7 +176,7 @@ export function getCatalogEntryByBrowserPath(browserPath: string): CatalogEntry 
 }
 
 export function listProviders(): UserCloudProvider[] {
-  return ["aws", "azure", "gcp", "sap", "cloud-agnostic"];
+  return ["aws", "azure", "gcp", "sap", "cloud-agnostic", "resources"];
 }
 
 const nameCollator = new Intl.Collator();

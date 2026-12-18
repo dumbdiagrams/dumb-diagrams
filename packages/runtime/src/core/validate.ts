@@ -110,7 +110,7 @@ export function validateDocument(
       });
     }
 
-    const providerRules = PROVIDER_RULES[rule.provider ?? doc.grammar];
+    const providerRules = PROVIDER_RULES[rule.provider && rule.provider !== "resources" ? rule.provider : doc.grammar];
     if (providerRules.outsideNetwork.has(r.type) && isInsideNetwork(doc, r.parent)) {
       issues.push({
         level: "warning",
@@ -229,7 +229,7 @@ function validateProvider(
   type: string,
   allowMixedProviders: boolean,
 ): ValidationIssue | undefined {
-  if (!provider || provider === "cloud-agnostic" || allowMixedProviders) return undefined;
+  if (!provider || provider === "cloud-agnostic" || provider === "resources" || allowMixedProviders) return undefined;
   if (grammar !== provider) {
     return {
       level: "error",
