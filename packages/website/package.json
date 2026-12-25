@@ -33,11 +33,11 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/mdx": "^8.1.3",
-    "@playwright/test": "^1.65.0",
-    "@types/node": "^26.6.6",
-    "fontkit": "2.0.4",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "fontkit": "3.1.1",
     "pagefind": "1.6.0",
-    "sax": "1.6.1",
+    "sax": "2.0.0",
     "typescript": "^5.7.3",
     "wawoff2": "2.0.1"
   }
